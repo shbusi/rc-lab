@@ -20,7 +20,7 @@
   const TURNS = ["rear", "front", "motor", ...WHEELS];
   const PINIONS = [16, 17, 18, 19, 20], COLORS = 6, SNUG = [55, 85], MESH = [38, 62], FEET = 132;
 
-  const fresh = () => ({ name: "", color: 0, pinion: 18, mesh: 15, turns: {}, on: [], extras: 0, up: [0, 0, 0, 0] });
+  const fresh = () => ({ name: "", color: 0, pinion: 18, mesh: 15, turns: {}, on: [], extras: 0, up: [0, 0, 0, 0, 0, 0] });
   const KINDS = ["bolt", "spring", "gear"], DRIVE = { seconds: 30, speed: 165, half: 40 };
   // Things to make from what you collect. They change how the truck looks, never how fast it is, so races stay fair.
   const EXTRAS = [
@@ -37,17 +37,20 @@
     { name: "Shocks", shot: "front", does: "Rocks slow you down less" },
     { name: "Motor", shot: "cans", does: "Drives faster" },
     { name: "Wheels", shot: "tyres", does: "Turns quicker" },
+    { name: "Body panels", shot: "shell", does: "Lighter, so each drive lasts longer" },
+    { name: "Bumpers", shot: "ends", does: "Knocks rocks out of the way" },
   ];
-  const perks = ([arms, shocks, motor, wheels]) => ({ reach: 15 + arms * 3, slow: [0.9, 0.65, 0.42, 0.2][shocks], lose: [2, 2, 1, 0][shocks], speed: DRIVE.speed * (1 + motor * 0.07), turn: 150 + wheels * 22 });
+  const perks = ([arms, shocks, motor, wheels, body = 0, bumpers = 0]) => ({ seconds: DRIVE.seconds + body * 2, smash: [0, 2, 4, 7][bumpers], reach: 15 + arms * 3, slow: [0.9, 0.65, 0.42, 0.2][shocks], lose: [2, 2, 1, 0][shocks], speed: DRIVE.speed * (1 + motor * 0.07), turn: 150 + wheels * 22 });
   // Sideways movement on the trail: a spring with no overshoot, worked out exactly so it feels the same at any frame rate. turn is the top sideways speed.
   const swerve = (z, vz, want, turn, dt) => { const w = turn / 14, far = (turn * Math.E) / w, gap = Math.max(-far, Math.min(far, z - want)), goal = z - gap, c = (vz + w * gap) * dt, fade = Math.exp(-w * dt); return [goal + (gap + c) * fade, (vz - w * c) * fade]; };
   const TRADES = [{ from: "bolt", to: "spring", take: 5 }, { from: "spring", to: "gear", take: 4 }];
   const canMake = (stash, e) => KINDS.every((k) => (stash[k] || 0) >= (e.cost[k] || 0));
   const pay = (stash, e) => Object.fromEntries(KINDS.map((k) => [k, (stash[k] || 0) - (e.cost[k] || 0)]));
   // What lies on the trail: a winding line of pieces, with rocks beside it, never on it. The same seed gives the same trail.
+  const TRAIL = (DRIVE.seconds + 6) * DRIVE.speed * 1.22; // long enough for the fastest truck on the longest drive
   function course(seed) {
     let s = seed >>> 0; const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const out = [], end = DRIVE.seconds * DRIVE.speed * 1.22, reach = DRIVE.half - 8; let z = 0, goal = 0;
+    const out = [], end = TRAIL, reach = DRIVE.half - 8; let z = 0, goal = 0;
     for (let i = 0, x = 260; x < end; i++, x += 52) {
       if (i % 5 === 0) goal = (rnd() * 2 - 1) * reach;
       z += Math.max(-17, Math.min(17, goal - z));
@@ -95,11 +98,11 @@
   // A finished build as link text: 1_NAME_color_pinion_mesh_turns, then extras and material grades if it has any. Anything out of range is refused.
   const encode = (b) => ["1", cleanName(b.name).trim().replace(/ /g, "-"), b.color, b.pinion, Math.round(b.mesh), TURNS.map((t) => Math.round(b.turns[t])).join("."), ...(b.extras || b.up.some(Boolean) ? [b.extras, b.up.join("")] : [])].join("_");
   function decode(s) {
-    const m = /^1_([A-Z0-9-]{0,10})_(\d)_(\d\d)_(\d{1,3})_(\d{1,3}(?:\.\d{1,3}){6})(?:_(\d\d?)_([0-3]{4}))?$/.exec(String(s));
+    const m = /^1_([A-Z0-9-]{0,10})_(\d)_(\d\d)_(\d{1,3})_(\d{1,3}(?:\.\d{1,3}){6})(?:_(\d\d?)_([0-3]{4}(?:[0-3]{2})?))?$/.exec(String(s));
     if (!m) return null;
-    const t = m[5].split(".").map(Number), b = { ...fresh(), name: cleanName(m[1].replace(/-/g, " ")), color: +m[2], pinion: +m[3], mesh: +m[4], turns: Object.fromEntries(TURNS.map((k, i) => [k, t[i]])), on: PARTS.map((p) => p.id), extras: +(m[6] || 0), up: [...(m[7] || "0000")].map(Number) };
+    const t = m[5].split(".").map(Number), b = { ...fresh(), name: cleanName(m[1].replace(/-/g, " ")), color: +m[2], pinion: +m[3], mesh: +m[4], turns: Object.fromEntries(TURNS.map((k, i) => [k, t[i]])), on: PARTS.map((p) => p.id), extras: +(m[6] || 0), up: [...(m[7] || "").padEnd(6, "0")].map(Number) };
     return b.extras < 16 && b.color < COLORS && PINIONS.includes(b.pinion) && b.mesh <= 100 && t.every((v) => v <= 120) ? b : null;
   }
-  const api = { PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
+  const api = { TRAIL, PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
   if (typeof module !== "undefined") module.exports = api; else root.Build = api;
 })(this);

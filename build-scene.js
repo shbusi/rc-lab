@@ -1,6 +1,6 @@
 // The 3D bench and the drag strip for build.html. Units are centimetres at 1/10 scale: x is forward, y is up, +z is the truck's right side.
 import * as T from "./lib/three.js";
-const { PARTS, WHEELS, DRIVE, missing, perks, swerve } = Build;
+const { TRAIL, PARTS, WHEELS, DRIVE, missing, perks, swerve } = Build;
 export const COLORS = ["#ffd400", "#e0182d", "#ff6a13", "#00a3b0", "#f4f6fc", "#6b3fd4"];
 const INK = 0x141b38, STEEL = 0xaab3c5, BLUE = 0x0b3bd9, PI = Math.PI;
 const V = (x, y, z) => new T.Vector3(x, y, z), ease = (t) => 1 - (1 - t) ** 3;
@@ -27,7 +27,7 @@ function gear(teeth, width, mat, hole = 0.35) {
 // Graded parts and trail pieces, modelled in Blender by tools/blender/parts.py. A GLB is a short JSON list followed by raw numbers.
 const kit = {};
 export async function loadKit() {
-  const res = await fetch("models/truck-parts.glb?v=2"); if (!res.ok) throw new Error("parts: " + res.status);
+  const res = await fetch("models/truck-parts.glb?v=3"); if (!res.ok) throw new Error("parts: " + res.status);
   const buf = await res.arrayBuffer(), size = new DataView(buf).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, size)));
   const read = (i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type]; return new { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType](buf, 28 + size + (v.byteOffset || 0) + (a.byteOffset || 0), n); };
   for (const n of j.nodes) kit[n.name] = j.meshes[n.mesh].primitives.map((p) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(read(p.attributes.POSITION), 3)); g.setAttribute("normal", new T.BufferAttribute(read(p.attributes.NORMAL), 3)); if ("COLOR_0" in p.attributes) g.setAttribute("color", new T.BufferAttribute(read(p.attributes.COLOR_0), 4, j.accessors[p.attributes.COLOR_0].normalized)); g.setIndex(new T.BufferAttribute(read(p.indices), 1)); return [g, j.materials[p.material].name]; });
@@ -37,7 +37,7 @@ const metals = [], metal = (color, rough, more) => { const m = new T.MeshPhysica
 const shiny = metal(0xdfe4ef, 0.28);
 const GRADE = [M(0xa3abc0, 0.75), metal(0xc3cad8, 0.3), metal(0xff3b4e, 0.32), metal(0xc98bff, 0.2, { iridescence: 0.4, iridescenceIOR: 1.7 })], ACCENT = [red, red, M(0xffd400, 0.45), metal(0xffc53a, 0.25)], GOLD = metal(0xffc02e, 0.24);
 const BURNT = metal(0xffffff, 0.2, { vertexColors: true }), copper = metal(0xf0824a, 0.3); // titanium colored by heat: the colors come with the model
-const part = (name, g) => group(...kit[name].map(([geo, mat]) => mesh(geo, { G: geo.attributes.color && g === 3 ? BURNT : GRADE[g], A: ACCENT[g], S: shiny, D: black, C: copper }[mat])));
+const part = (name, g) => group(...kit[name].map(([geo, mat]) => mesh(geo, { G: geo.attributes.color && g === 3 ? BURNT : GRADE[g], A: ACCENT[g], S: shiny, D: black, C: copper, P: black, W: glass, H: rim, T: red }[mat])));
 
 // The pieces, each drawn around its own middle.
 function axle(front, up) { // both arms, the tower and the hubs
@@ -72,19 +72,9 @@ function wheel(up) {
   g.userData.gold = (on) => face.children.forEach((m, i) => { if (kit["wheel" + up][i][1] === "G") m.material = on ? GOLD : plain[i]; });
   return g;
 }
-function body() {
-  const s = new T.Shape(); // side view, nose to the right, with wheel arches cut out
-  s.moveTo(-23, 0); s.lineTo(-20.6, 0); s.absarc(-15.5, -0.6, 6.6, PI * 0.97, PI * 0.03, true); s.lineTo(9, 0); s.absarc(15.5, -0.6, 6.6, PI * 0.97, PI * 0.03, true); s.lineTo(23.4, 0.4); s.lineTo(23.8, 4.4); s.lineTo(22.6, 6.4); s.lineTo(10, 8.4); s.lineTo(4.4, 13.4); s.lineTo(-5.4, 13.6); s.lineTo(-7.4, 8.6); s.lineTo(-22.8, 8.2); s.closePath();
-  const geo = new T.ExtrudeGeometry(s, { depth: 20, bevelEnabled: true, bevelSize: 0.5, bevelThickness: 0.5, bevelSegments: 3, curveSegments: 24 }); geo.translate(0, 0, -10);
-  const p = geo.attributes.position; // the cab leans in above the doors
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 8.7) p.setZ(i, p.getZ(i) * (1 - (y - 8.7) * 0.045)); }
-  geo.computeVertexNormals();
-  const paint = M(COLORS[0], 0.35), g = group(mesh(geo, paint)); g.userData.paint = paint;
-  const pane = (pts, side) => { const m = new T.Mesh(new T.ShapeGeometry(new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y)))), glass.clone()); m.material.side = T.DoubleSide; m.position.z = side * 10.56; const q = m.geometry.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, side * -(q.getY(i) - 8.7) * 0.045 * 10.5); m.geometry.computeVertexNormals(); return m; };
-  for (const z of [-1, 1]) g.add(pane([[8.2, 8.9], [4, 12.6], [0.2, 12.7], [0.2, 8.9]], z), pane([[-0.8, 8.9], [-0.8, 12.7], [-4.8, 12.8], [-6.3, 8.9]], z));
-  const shield = box(0.15, 6, 16.4, glass, 7.5, 11.15, 0); shield.rotation.z = 0.842; g.add(shield);
-  for (const z of [-7, 7]) g.add(box(0.5, 1.5, 4, rim, 23.9, 4, z), box(0.4, 1.6, 2.4, red, -23.4, 5, z));
-  g.add(box(0.4, 2.4, 7.6, black, 24, 3, 0));
+function body(up) {
+  const paint = M(COLORS[0], 0.35), shell = part("body" + up, up), g = group(shell); // the Blender model; its P pieces take the player's paint
+  shell.children.forEach((m, i) => { if (kit["body" + up][i][1] === "P") m.material = paint; });
   const c = document.createElement("canvas"); c.width = 512; c.height = 160; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
   for (const z of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(16, 5), new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5 })); m.position.set(0.2, 5.3, z * 10.56); if (z < 0) m.rotation.y = PI; g.add(m); }
   // Extras made from collected pieces, in the order of their bits
@@ -117,9 +107,9 @@ const LIE = { rshock: [0, 0, PI / 2], fshock: [0, 0, PI / 2], fl: [-PI / 2, 0, 0
 const TOOL = { rear: [V(-AX + 1.5, 7.6, 1.8), V(0, 1, 0)], front: [V(AX + 1.5, 7.6, 1.8), V(0, 1, 0)], motor: [V(-3.9, 8.8, 4), V(0, 0, 1)], fl: [V(AX, 5.5, -16), V(0, 0, -1)], fr: [V(AX, 5.5, 16), V(0, 0, 1)], rl: [V(-AX, 5.5, -16), V(0, 0, -1)], rr: [V(-AX, 5.5, 16), V(0, 0, 1)] };
 
 const trim = (at, b) => { at.body.userData.dress(b.color, b.name); at.body.userData.extras(b.extras || 0); for (const w of WHEELS) at[w].userData.gold(!!(b.extras & 8)); };
-function truck(b) { const t = new T.Group(), at = {}; t.add(chassis()); for (const p of PARTS) { at[p.id] = make(p.id, b); at[p.id].position.copy(HOME[p.id]); if (p.id === "fl" || p.id === "rl") at[p.id].rotation.y = PI; t.add(at[p.id]); } t.userData.at = at; return t; }
-const OWN = { rear: 0, front: 0, rshock: 1, fshock: 1, motor: 2, fl: 3, fr: 3, rl: 3, rr: 3 }; // which grade a part follows
-function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? battery() : id === "body" ? body() : WHEELS.includes(id) ? wheel(up) : shocks(up); }
+function truck(b) { const t = new T.Group(), at = {}; t.add(chassis()); for (const p of PARTS) { at[p.id] = make(p.id, b); at[p.id].position.copy(HOME[p.id]); if (p.id === "fl" || p.id === "rl") at[p.id].rotation.y = PI; t.add(at[p.id]); } t.add(make("bumper", b)); t.userData.at = at; return t; }
+const OWN = { body: 4, bumper: 5, rear: 0, front: 0, rshock: 1, fshock: 1, motor: 2, fl: 3, fr: 3, rl: 3, rr: 3 }; // which grade a part follows
+function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? battery() : id === "body" ? body(up) : id === "bumper" ? part("bumper" + up, up) : WHEELS.includes(id) ? wheel(up) : shocks(up); }
 
 export function scene(canvas, on) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping;
@@ -150,12 +140,13 @@ export function scene(canvas, on) {
   function setPinion() { const was = parts.pinion; const g = pinion(build.pinion); g.userData.id = "pinion"; if (was) { g.position.copy(was.position); g.rotation.copy(was.rotation); bench.remove(was); } parts.pinion = g; bench.add(g); }
   const remake = (id) => { const was = parts[id], g = make(id, build); g.userData.id = id; if (was) { g.position.copy(was.position); g.quaternion.copy(was.quaternion); bench.remove(was); } parts[id] = g; bench.add(g); };
   for (const p of PARTS) { if (p.id === "pinion") setPinion(); else remake(p.id); lay(p.id); }
+  remake("bumper"); // always on the frame, so there is nothing to place
   // Sparks for an upgrade
   const spark = new T.InstancedMesh(new T.BoxGeometry(0.5, 0.5, 0.5), new T.MeshBasicMaterial({ color: 0xffffff }), 90); spark.visible = spark.frustumCulled = false; bench.add(spark);
   function burst(ids, color) {
-    spark.material.color.set(color); spark.visible = true; const d = new T.Object3D(), bits = Array.from({ length: 90 }, (_, i) => ({ p: parts[ids[i % ids.length]].position.clone(), v: V(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).multiplyScalar(60) })); let t0 = null, prev = 0;
+    spark.material.color.set(color); spark.visible = true; const d = new T.Object3D(), bits = Array.from({ length: 90 }, (_, i) => ({ p: ids[0] === "bumper" ? V(i % 2 ? 26 : -26, 5, (Math.random() - 0.5) * 20) : parts[ids[i % ids.length]].position.clone(), v: V(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).multiplyScalar(60) })); let t0 = null, prev = 0;
     anim.push((now) => { t0 ??= now; const t = (now - t0) / 1000, dt = Math.min(0.05, t - prev); prev = t;
-      for (const id of ids) parts[id].scale.setScalar(t > 0.7 || still ? 1 : 1 + 0.55 * Math.exp(-6 * t) * Math.cos(t * 17));
+      for (const id of ids) parts[id].scale.setScalar(t > 0.7 || still ? 1 : 1 + (OWN[id] > 3 ? 0.14 : 0.55) * Math.exp(-6 * t) * Math.cos(t * 17));
       bits.forEach((b, i) => { b.v.y -= 90 * dt; b.p.addScaledVector(b.v, dt); d.position.copy(b.p); d.rotation.set(t * 9 + i, i, 0); d.scale.setScalar(Math.max(0.001, 1.5 * (1 - t / 1.1))); d.updateMatrix(); spark.setMatrixAt(i, d.matrix); }); spark.instanceMatrix.needsUpdate = true; dirty = true;
       if (t < 1.1) return true; spark.visible = false; return false; });
   }
@@ -165,8 +156,8 @@ export function scene(canvas, on) {
   const look = (a, e, r, t) => { Object.assign(want, { a, e, r, t }); if (still) { Object.assign(view, { a, e, r }); view.t.copy(t); } dirty = true; };
   const whole = () => { parts.body.visible = true; (tall ? look(0.12, 0.98, 200, V(0, 0, 8)) : look(0.2, 0.8, 122 * Math.max(1, 1.7 / cam.aspect), V(1, 0, -1))); };
   const near = () => { parts.body.visible = true; look(tall ? 0.45 : 0.5, 0.42, tall ? 112 : 82, V(0, 7, 0)); };
-  const SHOT = { cans: [PI + 0.25, 0.62, 44, V(-3.5, 7, -1)], tyres: [0.42, 0.24, 48, V(AX - 2, 6, 10)], rear: [0.5, 0.75, 62, V(-AX, 6, 0)], front: [0.3, 0.75, 62, V(AX, 6, 0)], motor: [-0.05, 0.28, 46, V(-6, 8, 4)], fl: [PI - 0.35, 0.3, 66, V(AX, 6, -12)], rl: [PI + 0.35, 0.3, 66, V(-AX, 6, -12)], fr: [0.35, 0.3, 66, V(AX, 6, 12)], rr: [-0.35, 0.3, 66, V(-AX, 6, 12)] };
-  const focus = (id) => { parts.body.visible = false; // it would block the view
+  const SHOT = { shell: [0.85, 0.42, 92, V(0, 9, 0)], ends: [1.05, 0.3, 84, V(6, 6, 0)], cans: [PI + 0.25, 0.62, 44, V(-3.5, 7, -1)], tyres: [0.42, 0.24, 48, V(AX - 2, 6, 10)], rear: [0.5, 0.75, 62, V(-AX, 6, 0)], front: [0.3, 0.75, 62, V(AX, 6, 0)], motor: [-0.05, 0.28, 46, V(-6, 8, 4)], fl: [PI - 0.35, 0.3, 66, V(AX, 6, -12)], rl: [PI + 0.35, 0.3, 66, V(-AX, 6, -12)], fr: [0.35, 0.3, 66, V(AX, 6, 12)], rr: [-0.35, 0.3, 66, V(-AX, 6, 12)] };
+  const focus = (id) => { parts.body.visible = id === "shell" || id === "ends"; // it would block the view of anything inside
     const [a, e, r, t] = SHOT[id]; look(a, e, tall ? r * 1.25 : r, t); };
 
   const move = (g, pos, rot, ms, arc, done) => { if (still) ms = 1; const p0 = g.position.clone(), q0 = g.quaternion.clone(), q1 = new T.Quaternion().setFromEuler(new T.Euler(...rot)), t0 = performance.now(); anim.push((now) => { const k = Math.min(1, (now - t0) / ms), s = ease(k); g.position.lerpVectors(p0, pos, s); g.position.y += Math.sin(PI * s) * arc; g.quaternion.slerpQuaternions(q0, q1, s); dirty = true; if (k < 1) return true; done && done(); return false; }); };
@@ -246,7 +237,7 @@ export function scene(canvas, on) {
   }
   // The trail: the truck drives itself, `steer` gives where it should be from -1 (left) to 1 (right).
   const trail = new T.Group(); trail.visible = false; world.add(trail);
-  { const end = DRIVE.seconds * DRIVE.speed * 1.22 + 1500, flat = (w, d, mat, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -PI / 2; m.position.set(end / 2 - 500, y, 0); m.receiveShadow = true; trail.add(m); }; flat(end + 2000, 3000, M(BLUE, 1), -0.3); flat(end, 2 * DRIVE.half + 28, M(0xb9744a, 1), 0);
+  { const end = TRAIL + 1500, flat = (w, d, mat, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -PI / 2; m.position.set(end / 2 - 500, y, 0); m.receiveShadow = true; trail.add(m); }; flat(end + 2000, 3000, M(BLUE, 1), -0.3); flat(end, 2 * DRIVE.half + 28, M(0xb9744a, 1), 0);
     const n = Math.floor(end / 60), post = new T.InstancedMesh(new T.ConeGeometry(3, 9, 14), M(0xffd400), 2 * n), rut = new T.InstancedMesh(new T.BoxGeometry(26, 0.15, 1.2), M(0xa8663f, 1), 2 * n), d = new T.Object3D(); post.frustumCulled = rut.frustumCulled = false;
     for (let i = 0; i < 2 * n; i++) { d.position.set(Math.floor(i / 2) * 60 - 400, 4.5, (i % 2 ? 1 : -1) * (DRIVE.half + 15)); d.updateMatrix(); post.setMatrixAt(i, d.matrix); d.position.set(Math.floor(i / 2) * 60 - 380 + (i % 2) * 30, 0.05, (i % 2 ? 1 : -1) * 12); d.updateMatrix(); rut.setMatrixAt(i, d.matrix); } trail.add(post, rut); }
   const stone = new T.MeshStandardMaterial({ color: 0x59617a, roughness: 1, flatShading: true }), load = new T.Group(); trail.add(load);
@@ -260,10 +251,10 @@ export function scene(canvas, on) {
   function drive(b, result, items, steer, tick, done) {
     for (const o of [...load.children]) load.remove(o);
     bench.visible = strip.visible = false; trail.visible = true; busy = true; world.background.set(0x06206f);
-    const g = truck(b), at = g.userData.at; trim(at, b); load.add(g); for (const id of ["motor", "pinion", "battery"]) at[id].visible = false; // the body hides these
+    const g = truck(b), at = g.userData.at; trim(at, b); load.add(g); for (const id of ["motor", "pinion", "battery", "rshock", "fshock"]) at[id].visible = false; // the body hides these
     g.traverse((m) => { if (metals.includes(m.material)) m.castShadow = false; }); // tires and body make the shadow
-    const can = perks(b.up), list = items.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }), got = []; let prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
-    const last = result.stop === null ? DRIVE.seconds : DRIVE.seconds * result.stop, fault = result.faults[0];
+    const can = perks(b.up), list = items.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }), got = []; let prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, smash = can.smash, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
+    const last = can.seconds * (result.stop ?? 1), fault = result.faults[0];
     for (const i of list) i.o.visible = true; gl.compile(world, cam); // ready every material now, so nothing stutters when a piece first shows up
     anim.push((now) => {
       const real = (now - (prev ?? now)) / 1000, dt = Math.min(0.1, real), ease = (k) => 1 - Math.exp(-k * dt); prev = now; time += dt;
@@ -277,9 +268,9 @@ export function scene(canvas, on) {
       if (over && result.stop !== null && WHEELS.includes(fault.part) && !off) { off = at[fault.part]; load.attach(off); v = V(speed + 60, 60, fault.part.endsWith("r") ? 30 : -30); }
       if (off) { v.y -= 240 * dt; off.position.addScaledVector(v, dt); if (off.position.y < 5.5) { off.position.y = 5.5; v.y = Math.abs(v.y) * 0.5; } v.x *= 1 - dt; off.rotateZ(-v.x * dt * 0.18); }
       g.rotation.set(off ? (fault.part.endsWith("r") ? 0.11 : -0.11) : vz * 0.0009, -vz * 0.0026, hop ? 0.1 : 0);
-      for (const i of list) { i.o.visible = i.x > x - 60 && i.x < x + 620 && !i.took; if (!i.o.visible) continue; if (i.kind !== "rock") i.o.rotation.y += dt * 2.6;
+      for (const i of list) { i.o.visible = i.x > x - 60 && i.x < x + 620 && !i.took; if (!i.o.visible) continue; if (i.fly) { i.fly.y -= 200 * dt; i.o.position.addScaledVector(i.fly, dt); i.o.rotateX(dt * 9); i.o.rotateZ(-dt * 7); continue; } if (i.kind !== "rock") i.o.rotation.y += dt * 2.6;
         if (over || Math.abs(i.x - x) > 22) continue; const side = Math.abs(i.z - z);
-        if (i.kind === "rock") { if (side < 15 && !i.hit) { i.hit = true; slow = can.slow; hop = 0.4; if (can.lose) got.splice(-can.lose); tick(time, last, got, "rock"); } } else if (side < can.reach) { i.took = true; i.o.visible = false; got.push(i.kind); tick(time, last, got, i.kind); } }
+        if (i.kind === "rock") { if (side < 15 && !i.hit && smash > 0) { smash--; i.hit = true; i.fly = V(speed * 1.5, 75, (i.z >= z ? 1 : -1) * 95); tick(time, last, got, "smash"); } else if (side < 15 && !i.hit) { i.hit = true; slow = can.slow; hop = 0.4; if (can.lose) got.splice(-can.lose); tick(time, last, got, "rock"); } } else if (side < can.reach) { i.took = true; i.o.visible = false; got.push(i.kind); tick(time, last, got, i.kind); } }
       const side = cam.aspect < 1.15; cam.position.set(x - (side ? 128 : 100), side ? 92 : 56, look * 0.6); cam.lookAt(x + (side ? 40 : 52), 4, look * 0.45); sun.position.set(x - 30, 90, 50); sun.target.position.set(x + 20, 0, 0); dirty = true;
       tick(Math.min(time, last), last, got, null); if (ended < 1.3) return true; busy = false; done(got); return false;
     });

@@ -28,7 +28,7 @@ test("a build survives the trip through a link, and bad links are refused", () =
   const b = good({ name: "JO 42", color: 3, pinion: 17, mesh: 44 }), s = B.encode(b);
   assert.deepEqual(B.decode(s), b); assert.match(s, /^[\w.-]+$/); assert.ok(B.decode(B.encode(good({ name: "" }))));
   for (const x of ["", "1_<B>_0_18_50_70.70.70.70.70.70.70", s.replace("_3_", "_9_"), s.replace("_17_", "_40_"), s.replace("_44_", "_999_"), s + ".1", null]) assert.equal(B.decode(x), null, x);
-  const x = good({ extras: 10, up: [3, 0, 1, 2] }); assert.deepEqual(B.decode(B.encode(x)), x); assert.equal(B.decode(s + "_16_0000"), null);
+  const x = good({ extras: 10, up: [3, 0, 1, 2, 3, 1] }); assert.deepEqual(B.decode(B.encode(x)), x); assert.deepEqual(B.decode(B.encode(x).slice(0, -2)).up, [3, 0, 1, 2, 0, 0], "links from before bodies had grades"); assert.equal(B.decode(s + "_16_0000"), null);
   assert.equal(B.cleanName("<img onerror=x>riley smith"), "IMG ONERRO");
 });
 test("every trail can be driven clean, and pays for something", () => {
@@ -46,10 +46,10 @@ test("extras cost what they say", () => {
   const e = B.EXTRAS[1]; assert.equal(B.canMake({ bolt: 40, spring: 5 }, e), false); assert.deepEqual(B.pay({ bolt: 45, spring: 6, gear: 2 }, e), { bolt: 5, spring: 0, gear: 2 });
 });
 test("every grade helps on the trail, and never in a race", () => {
-  const P = (i, g) => B.perks([0, 1, 2, 3].map((k) => (k === i ? g : 0)));
-  for (let g = 1; g < B.GRADES.length; g++) { assert.ok(P(0, g).reach > P(0, g - 1).reach); assert.ok(P(1, g).slow < P(1, g - 1).slow && P(1, g).lose <= P(1, g - 1).lose); assert.ok(P(2, g).speed > P(2, g - 1).speed); assert.ok(P(3, g).turn > P(3, g - 1).turn); }
-  assert.ok(P(2, 3).speed * B.DRIVE.seconds <= B.course(1).at(-1).x + 60, "the trail must not run out of pieces");
-  assert.deepEqual(B.race(good({ up: [3, 3, 3, 3] })), B.race(good()));
+  const P = (i, g) => B.perks([0, 1, 2, 3, 4, 5].map((k) => (k === i ? g : 0)));
+  for (let g = 1; g < B.GRADES.length; g++) { assert.ok(P(0, g).reach > P(0, g - 1).reach); assert.ok(P(1, g).slow < P(1, g - 1).slow && P(1, g).lose <= P(1, g - 1).lose); assert.ok(P(2, g).speed > P(2, g - 1).speed); assert.ok(P(3, g).turn > P(3, g - 1).turn); assert.ok(P(4, g).seconds > P(4, g - 1).seconds); assert.ok(P(5, g).smash > P(5, g - 1).smash); }
+  assert.ok(P(2, 3).speed * P(4, 3).seconds <= B.course(1).at(-1).x + 60, "the trail must not run out of pieces"); assert.equal(B.UPS.length, B.fresh().up.length);
+  assert.deepEqual(B.race(good({ up: [3, 3, 3, 3, 3, 3] })), B.race(good()));
 });
 test("steering is quick, never overshoots, and feels the same at any frame rate", () => {
   const go = (fps, t, turn = 150) => { let z = 0, v = 0, top = 0, peak = 0; for (let i = 0; i < Math.round(fps * t); i++) { [z, v] = B.swerve(z, v, 36, turn, 1 / fps); top = Math.max(top, v); peak = Math.max(peak, z); } return { z, top, peak }; };

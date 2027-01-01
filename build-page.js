@@ -1,6 +1,6 @@
 // The steps of the build bench: pick a part, tighten it, set the gears, paint the body, race.
 import { scene, loadKit, COLORS } from "./build-scene.js";
-const { PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
+const { PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
 const $ = (i) => document.getElementById(i), panel = $("panel"), KEY = "rc-build", COLOR_NAMES = ["Yellow", "Red", "Orange", "Teal", "White", "Purple"];
 const HOUSE = decode("1_SHOP-TRUCK_4_17_58_66.74.62.78.66.72.80");
 let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, step = "bench", bench, rival = null;
@@ -146,8 +146,8 @@ function collect() {
   for (const f of FEEL) game.addEventListener(f, touch); addEventListener("keydown", key); addEventListener("keyup", key); pad.focus({ preventScroll: true });
   const sum = (got) => Object.fromEntries(KINDS.map((k) => [k, got.filter((g) => g === k).length]));
   bench.drive(car, run, course(Date.now()), () => { const now = performance.now(), dt = Math.min(0.1, (now - beat) / 1000); beat = now; if (keys) put(aim + keys * 2.7 * dt); return aim; }, (t, last, got, what) => {
-    if (what === "rock") { row = 0; beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what) { if (what === "bolt") { row = t - lastBolt < 1.2 ? Math.min(row + 1, CLIMB.length - 1) : 0; lastBolt = t; gain("bolt", CLIMB[row]); } else gain(what); navigator.vibrate?.(8); }
-    const s = sum(got), text = `<div>${Math.ceil(30 - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}</div>`;
+    if (what === "rock") { row = 0; beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what === "smash") { beep(150, 130, "square", 0.1, 50); beep(620, 90, "triangle", 0.1, 240); navigator.vibrate?.(25); } else if (what) { if (what === "bolt") { row = t - lastBolt < 1.2 ? Math.min(row + 1, CLIMB.length - 1) : 0; lastBolt = t; gain("bolt", CLIMB[row]); } else gain(what); navigator.vibrate?.(8); }
+    const s = sum(got), text = `<div>${Math.ceil(perks(car.up).seconds - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}</div>`;
     if (text !== shown) clock.innerHTML = shown = text;
   }, (got) => {
     for (const f of FEEL) game.removeEventListener(f, touch); removeEventListener("keydown", key); removeEventListener("keyup", key); document.body.classList.remove("racing");
@@ -162,7 +162,7 @@ function hauled(s, run) {
 <div class="row">${f ? '<button type="button" class="go" id="mend">Fix it</button>' : ""}<button type="button" class="go${f ? " alt" : ""}" id="box">${i >= 0 ? "Upgrade your truck" : "Open the workshop"}</button><button type="button" id="drive">Drive again</button><button type="button" id="back">Back to the bench</button></div>`);
   if (f) $("mend").onclick = () => fix(f.part); $("box").onclick = () => workshop(); $("drive").onclick = collect; $("back").onclick = back;
 }
-const SHOTS = ["arm", "shock", "motor", "wheel"]; // pictures from tools/blender/cards.py
+const SHOTS = ["arm", "shock", "motor", "wheel", "body", "bumper"]; // pictures from tools/blender/cards.py
 const grades = (k, fresh) => `<span class="grades" aria-hidden="true">${GRADES.map((_, i) => `<img src="img/parts/${SHOTS[k]}${i}.webp" alt="" width="72" height="72" class="${i === b.up[k] ? (fresh ? "on new" : "on") : i < b.up[k] ? "had" : "yet"}">`).join("")}</span>`;
 const stock = () => `<ul class="stock">${KINDS.map((k) => `<li><img src="img/parts/${k}.webp" alt="" width="44" height="44">${n(k, stash[k])}</li>`).join("")}</ul>`;
 function workshop(said, quietly) {
@@ -182,7 +182,7 @@ function workshop(said, quietly) {
 function upgrade(i) {
   const g = nextUp(i), u = UPS[i], low = u.name.toLowerCase(), gap = matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 750; if (!g) return;
   tune(); const before = grades(i); stash = pay(stash, g); b.up[i]++; save(); count("made", "build");
-  if (built()) { bench.lift(true); bench.focus(u.shot); } else bench.whole();
+  if (built()) { bench.lift(!["shell", "ends"].includes(u.shot)); bench.focus(u.shot); } else bench.whole();
   show("upgrade", `<h2>${g.name} ${low}</h2>${before}<p>Working on it.</p>`, true); inView();
   for (let k = 0; k < 4 && gap; k++) setTimeout(() => { beep(240 + k * 90, 70, "square", 0.05); navigator.vibrate?.(10); }, k * 170);
   setTimeout(() => {
