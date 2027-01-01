@@ -35,7 +35,7 @@ export async function loadKit() {
 // Metals need something to reflect. scene() fills this in.
 const metals = [], metal = (color, rough, more) => { const m = new T.MeshPhysicalMaterial({ color, roughness: rough, metalness: 1, ...more }); metals.push(m); return m; };
 const shiny = metal(0xdfe4ef, 0.28);
-const GRADE = [M(0xa3abc0, 0.75), metal(0xc3cad8, 0.3), metal(0xff3b4e, 0.32), metal(0xc98bff, 0.2, { iridescence: 0.4, iridescenceIOR: 1.7, iridescenceThicknessRange: [200, 330] })], ACCENT = [red, red, M(0xffd400, 0.45), metal(0xffc53a, 0.25)], GOLD = metal(0xffc02e, 0.24);
+const GRADE = [M(0xa3abc0, 0.75), metal(0xc3cad8, 0.3), metal(0xff3b4e, 0.32), metal(0xc98bff, 0.2, { iridescence: 0.4, iridescenceIOR: 1.7 })], ACCENT = [red, red, M(0xffd400, 0.45), metal(0xffc53a, 0.25)], GOLD = metal(0xffc02e, 0.24);
 const part = (name, g) => group(...kit[name].map(([geo, mat]) => mesh(geo, { G: GRADE[g], A: ACCENT[g], S: shiny, D: black }[mat])));
 
 // The pieces, each drawn around its own middle.

@@ -35,7 +35,11 @@ export default {
       return Response.json(await tally(env).all(), { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer", "x-robots-tag": "noindex" } });
     const f = F[p === "/index.html" ? "/" : p] || F[p + ".html"];
     if (!f) return plain("Not found", 404);
-    return new Response(req.method === "HEAD" ? null : f[0], { headers: {
+    // Cloudflare compresses text by itself, but not 3D models.
+    const zip = p.endsWith(".glb") && /\bgzip\b/.test(req.headers.get("accept-encoding") || "");
+    const body = req.method === "HEAD" ? null : zip ? new Response(f[0]).body.pipeThrough(new CompressionStream("gzip")) : f[0];
+    return new Response(body, { ...(zip && { encodeBody: "manual" }), headers: {
+      ...(zip && { "content-encoding": "gzip", vary: "accept-encoding" }),
       "content-type": f[1], "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin",
       "cache-control": /^\/(img|fonts|models)\//.test(p) ? "public, max-age=86400" : "public, max-age=300" } });
   },
