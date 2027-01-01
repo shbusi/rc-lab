@@ -58,6 +58,14 @@ test("topper and rank travel in the link, and older links still open", () => {
   assert.equal(B.decode(B.encode(good({ topper: 13 }))), null); assert.deepEqual(B.race(good({ topper: 12, rank: 5 })), B.race(good()));
   assert.equal(B.decode("1_SHOP-TRUCK_4_17_58_66.74.62.78.66.72.80_0_0000").topper, 0);
 });
+test("every extra stretch has a way through, and the same pieces for everyone", () => {
+  for (let n = 1; n <= B.MOST; n++) for (const seed of [1, 2, 77, 1e9]) {
+    const c = B.stretch(seed, n), rows = Map.groupBy(c.filter((i) => i.kind === "rock"), (i) => i.x); assert.ok([...rows.values()].every((r) => r.length < 3));
+    for (const p of c.filter((i) => i.kind !== "rock")) for (const r of c.filter((i) => i.kind === "rock")) assert.ok(Math.abs(p.x - r.x) > 22 || Math.abs(p.z - r.z) > 15, "a piece inside a rock");
+    assert.deepEqual(B.KINDS.map((k) => c.filter((i) => i.kind === k).length), B.limit([], n)); assert.ok(c[0].x > 400);
+  }
+  assert.ok(B.pace(2) > B.pace(1)); assert.equal(B.total([[1, 1, 1], [1, 0, 0], [0, 0, 1]]), 8 + 2 + 15); assert.equal(B.total([[1, 1, 1]]), 8);
+});
 test("every grade helps on the trail, and never in a race", () => {
   const P = (i, g) => B.perks([0, 1, 2, 3, 4, 5].map((k) => (k === i ? g : 0)));
   for (let g = 1; g < B.GRADES.length; g++) { assert.ok(P(0, g).reach > P(0, g - 1).reach); assert.ok(P(1, g).slow < P(1, g - 1).slow && P(1, g).lose <= P(1, g - 1).lose); assert.ok(P(2, g).speed > P(2, g - 1).speed); assert.ok(P(3, g).turn > P(3, g - 1).turn); assert.ok(P(4, g).seconds > P(4, g - 1).seconds); assert.ok(P(5, g).smash > P(5, g - 1).smash); }

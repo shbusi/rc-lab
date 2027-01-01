@@ -25,11 +25,12 @@ export function makeBoard(sql, B) {
       return { week, ends: Date.parse(week) + 7 * DAY, top: list(week, who, owner ? 500 : TOP, owner), of: sql(`SELECT COUNT(*) AS n ${live}`, week)[0].n, me: who ? place(week, who) : null, last: list(last, who, 3), lastMe: who ? place(last, who) : null };
     },
     // Adds a drive. The points are worked out here, and refused when that truck could not have earned them.
-    add(who, build, got, now) {
-      const b = B.decode(build), most = b && B.limit(b.up), week = monday(now);
-      if (!b || !Array.isArray(got) || got.length !== 3 || !got.every((v, i) => Number.isInteger(v) && v >= 0 && v <= most[i])) return { error: "bad" };
+    // `run` holds the pieces of the drive, then of each extra stretch that was banked.
+    add(who, build, run, now) {
+      const b = B.decode(build), week = monday(now), fits = (got, n) => { const most = B.limit(b.up, n); return Array.isArray(got) && got.length === 3 && got.every((v, i) => Number.isInteger(v) && v >= 0 && v <= most[i]); };
+      if (!b || !Array.isArray(run) || !run.length || run.length > B.MOST + 1 || !run.every(fits)) return { error: "bad" };
       if (!nameOk(b.name)) return { error: "name" };
-      const score = B.worth(got), row = [b.name.trim(), b.color, b.topper, b.rank];
+      const score = B.total(run), row = [b.name.trim(), b.color, b.topper, b.rank];
       if (!score) return { error: "bad" };
       if (sql("SELECT COUNT(*) AS n FROM board WHERE week = ?", week)[0].n >= 20000) return { error: "full" };
       sql("INSERT INTO board (week, who, name, color, topper, rank, score, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET name = excluded.name, color = excluded.color, topper = excluded.topper, rank = excluded.rank, at = CASE WHEN excluded.score > score THEN excluded.at ELSE at END, score = MAX(score, excluded.score)", week, who, ...row, score, now);

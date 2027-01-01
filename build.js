@@ -40,7 +40,8 @@
     { name: "Body panels", shot: "shell", does: "Lighter, so each drive lasts longer" },
     { name: "Bumpers", shot: "ends", does: "Knocks rocks out of the way" },
   ];
-  const perks = ([arms, shocks, motor, wheels, body = 0, bumpers = 0]) => ({ seconds: DRIVE.seconds + body * 2, smash: [0, 2, 4, 7][bumpers], reach: 15 + arms * 3, slow: [0.9, 0.65, 0.42, 0.2][shocks], lose: [2, 2, 1, 0][shocks], speed: DRIVE.speed * (1 + motor * 0.07), turn: 150 + wheels * 22 });
+  // guard: rocks the bumpers take on the extra stretches, for all of them together
+  const perks = ([arms, shocks, motor, wheels, body = 0, bumpers = 0]) => ({ seconds: DRIVE.seconds + body * 2, smash: [0, 2, 4, 7][bumpers], guard: bumpers, reach: 15 + arms * 3, slow: [0.9, 0.65, 0.42, 0.2][shocks], lose: [2, 2, 1, 0][shocks], speed: DRIVE.speed * (1 + motor * 0.07), turn: 150 + wheels * 22 });
   // Sideways movement on the trail: a spring with no overshoot, worked out exactly so it feels the same at any frame rate. turn is the top sideways speed.
   const swerve = (z, vz, want, turn, dt) => { const w = turn / 14, far = (turn * Math.E) / w, gap = Math.max(-far, Math.min(far, z - want)), goal = z - gap, c = (vz + w * gap) * dt, fade = Math.exp(-w * dt); return [goal + (gap + c) * fade, (vz - w * c) * fade]; };
   // Roof toppers. Every drive has one crate, and a crate never holds one you already have. Looks only, like the extras.
@@ -57,9 +58,9 @@
   const pay = (stash, e) => Object.fromEntries(KINDS.map((k) => [k, (stash[k] || 0) - (e.cost[k] || 0)]));
   // What lies on the trail: a winding line of pieces, with rocks beside it, never on it. The same seed gives the same trail.
   const TRAIL = (DRIVE.seconds + 6) * DRIVE.speed * 1.22; // long enough for the fastest truck on the longest drive
+  const dice = (seed) => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   function course(seed) {
-    let s = seed >>> 0; const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const out = [], end = TRAIL, reach = DRIVE.half - 8; let z = 0, goal = 0;
+    const rnd = dice(seed), out = [], end = TRAIL, reach = DRIVE.half - 8; let z = 0, goal = 0;
     for (let i = 0, x = 260; x < end; i++, x += 52) {
       if (i % 5 === 0) goal = (rnd() * 2 - 1) * reach;
       z += Math.max(-17, Math.min(17, goal - z));
@@ -69,9 +70,23 @@
     Object.assign(out.filter((i) => i.kind !== "rock")[25], { kind: "crate" }); // early enough to reach even when the truck breaks down
     return out;
   }
+  // After the drive come extra stretches, as many as the player dares: rows of rocks with a way through, faster and tighter each time.
+  // Every stretch n has the same pieces for every truck, and its points count n + 1 times. One rock the bumpers can't take ends it.
+  const MOST = 9, ROWS = 14, LANE = 27, pace = (n) => 1 + 0.12 * n;
+  function stretch(seed, n) {
+    const rnd = dice(seed + n * 7919), out = [], gap = 212 - 6 * n; let lane = 0;
+    for (let i = 0, x = 430; i < ROWS; i++, x += gap) {
+      const was = lane, two = n > 2 || (n === 2 && i % 2 === 1); do lane = Math.floor(rnd() * 3) - 1; while (lane === was);
+      const shut = [-1, 0, 1].filter((l) => l !== lane); if (!two) shut.splice(rnd() < 0.5 ? 0 : 1, 1);
+      for (const l of shut) out.push({ x, z: l * LANE, kind: "rock" });
+      out.push({ x, z: lane * LANE, kind: i % 7 === 6 ? "gear" : i % 3 === 2 ? "spring" : "bolt" }, { x: x + gap * 0.45, z: lane * LANE, kind: "bolt" });
+    }
+    return out;
+  }
   // Points for a drive on the weekly board, and the most a truck could pick up: every trail has the same pieces at the same distances.
   const POINTS = [1, 2, 5], worth = (got) => got.reduce((s, v, i) => s + v * POINTS[i], 0);
-  const limit = (up) => { const p = perks(up), near = course(1).filter((i) => i.x <= p.speed * p.seconds + 22); return KINDS.map((k) => near.filter((i) => i.kind === k).length); };
+  const total = (run) => run.reduce((s, got, n) => s + worth(got) * (n ? n + 1 : 1), 0); // run: pieces from the drive, then from each stretch that was banked
+  const limit = (up, n = 0) => { if (n) { const all = stretch(1, n); return KINDS.map((k) => all.filter((i) => i.kind === k).length); } const p = perks(up), near = course(1).filter((i) => i.x <= p.speed * p.seconds + 22); return KINDS.map((k) => near.filter((i) => i.kind === k).length); };
   // Parts still missing before this one can go on.
   const missing = (b, id) => PART[id].needs.filter((n) => !b.on.includes(n));
   const grip = (v) => (!(v >= SNUG[0]) ? "loose" : v > SNUG[1] ? "tight" : "snug");
@@ -116,6 +131,6 @@
     const t = m[5].split(".").map(Number), b = { ...fresh(), name: cleanName(m[1].replace(/-/g, " ")), color: +m[2], pinion: +m[3], mesh: +m[4], turns: Object.fromEntries(TURNS.map((k, i) => [k, t[i]])), on: PARTS.map((p) => p.id), extras: +(m[6] || 0), up: [...(m[7] || "").padEnd(6, "0")].map(Number), topper: +(m[8] || 0), rank: +(m[9] || 0) };
     return b.extras < 16 && b.topper <= TOPPERS.length && b.color < COLORS && PINIONS.includes(b.pinion) && b.mesh <= 100 && t.every((v) => v <= 120) ? b : null;
   }
-  const api = { POINTS, worth, limit, TOPPERS, RANKS, ALL, has, open, points, rank, TRAIL, PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
+  const api = { MOST, pace, stretch, total, POINTS, worth, limit, TOPPERS, RANKS, ALL, has, open, points, rank, TRAIL, PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
   if (typeof module !== "undefined") module.exports = api; else root.Build = api;
 })(this);

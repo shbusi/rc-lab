@@ -253,33 +253,36 @@ export function scene(canvas, on) {
     crate: () => { const g = part("crate", 3); g.scale.setScalar(1.2); return g; },
     rock: () => { const m = mesh(new T.SphereGeometry(8, 6, 5), stone, 0, 2, 0, 0.3, Math.random() * 6, 0.2); m.scale.y = 0.75; return group(m); },
   };
-  let sharp = true;
+  let sharp = true; const ease01 = (k) => k * k * (3 - 2 * k);
   function drive(b, result, items, steer, tick, done) {
     for (const o of [...load.children]) load.remove(o);
     bench.visible = strip.visible = false; trail.visible = true; busy = true; world.background.set(0x06206f);
     const g = truck(b), at = g.userData.at; trim(at, b); load.add(g); for (const id of ["motor", "pinion", "battery", "rshock", "fshock"]) at[id].visible = false; // the body hides these
     g.traverse((m) => { if (metals.includes(m.material)) m.castShadow = false; }); // tires and body make the shadow
-    const can = perks(b.up), list = items.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }), got = []; let prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, smash = can.smash, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
+    const can = perks(b.up), put = (a) => a.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }); let list = put(items), got = [], goal = Infinity, quick = 1, crash = false, prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, smash = can.smash, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
     const last = can.seconds * (result.stop ?? 1), fault = result.faults[0];
+    // An extra stretch: the same truck rolls on over new ground, which ends after its last rock or at the first rock the bumpers can't take.
+    const more = (next, faster, take) => { for (const i of list) load.remove(i.o); x %= 60; list = put(next); got = []; goal = Math.max(...next.map((i) => i.x)) + 30; quick = faster; smash = take; prev = null; time = ended = pace = slow = hop = beat = beats = 0; crash = false; busy = true; anim.push(step); };
     for (const i of list) i.o.visible = true; gl.compile(world, cam); // ready every material now, so nothing stutters when a piece first shows up
-    anim.push((now) => {
+    const step = (now) => {
       const real = (now - (prev ?? now)) / 1000, dt = Math.min(0.1, real), ease = (k) => 1 - Math.exp(-k * dt); prev = now; time += dt;
       // A phone that can't keep up gets a slightly softer picture instead of a jerky one.
       if (time > 0.5 && real < 0.25) { beat += real; if (++beats === 24) { const res = gl.getPixelRatio(); if (beat / beats > 0.021 && res > 1.3) { gl.setPixelRatio(Math.max(1.3, res - 0.35)); sharp = false; } beat = beats = 0; } }
       slow = Math.max(0, slow - dt); hop = Math.max(0, hop - dt);
-      const over = time >= last; if (over) ended += dt;
-      pace += ((slow ? 0.45 : 1) - pace) * ease(slow ? 14 : 5); const speed = can.speed * pace * Math.max(0, 1 - ended / 0.9), want = over ? z : steer() * (DRIVE.half - 4);
+      const extra = goal < Infinity, over = extra ? crash || x >= goal : time >= last; if (over) ended += dt;
+      pace += ((slow ? 0.45 : 1) - pace) * ease(slow ? 14 : 5); const speed = can.speed * quick * pace * Math.max(0, 1 - ended / 0.9), want = over ? z : steer() * (DRIVE.half - 4);
       x += speed * dt; [z, vz] = swerve(z, vz, want, can.turn, dt * Math.min(1, speed / 60)); look += (z - look) * ease(7);
       g.position.set(x, Math.sin((hop / 0.4) * PI) * 6, z); for (const w of WHEELS) if (at[w] !== off) at[w].rotation.z -= ((speed * dt) / 5.5) * (w === "fl" || w === "rl" ? -1 : 1);
-      if (over && result.stop !== null && WHEELS.includes(fault.part) && !off) { off = at[fault.part]; load.attach(off); v = V(speed + 60, 60, fault.part.endsWith("r") ? 30 : -30); }
+      if (over && !extra && result.stop !== null && WHEELS.includes(fault.part) && !off) { off = at[fault.part]; load.attach(off); v = V(speed + 60, 60, fault.part.endsWith("r") ? 30 : -30); }
       if (off) { v.y -= 240 * dt; off.position.addScaledVector(v, dt); if (off.position.y < 5.5) { off.position.y = 5.5; v.y = Math.abs(v.y) * 0.5; } v.x *= 1 - dt; off.rotateZ(-v.x * dt * 0.18); }
-      g.rotation.set(off ? (fault.part.endsWith("r") ? 0.11 : -0.11) : vz * 0.0009, -vz * 0.0026, hop ? 0.1 : 0);
+      g.rotation.set(off ? (fault.part.endsWith("r") ? 0.11 : -0.11) : vz * 0.0009, -vz * 0.0026, hop ? 0.1 : 0); if (crash && !still) { const k = Math.min(1, ended / 0.8); g.position.y = Math.sin(k * PI) * 13; g.rotation.x = -2 * PI * ease01(k); } // a full roll, back onto its wheels
       for (const i of list) { i.o.visible = i.x > x - 60 && i.x < x + 620 && !i.took; if (!i.o.visible) continue; if (i.fly) { i.fly.y -= 200 * dt; i.o.position.addScaledVector(i.fly, dt); i.o.rotateX(dt * 9); i.o.rotateZ(-dt * 7); continue; } if (i.kind !== "rock") i.o.rotation.y += dt * 2.6;
         if (over || Math.abs(i.x - x) > 22) continue; const side = Math.abs(i.z - z);
-        if (i.kind === "rock") { if (side < 15 && !i.hit && smash > 0) { smash--; i.hit = true; i.fly = V(speed * 1.5, 75, (i.z >= z ? 1 : -1) * 95); tick(time, last, got, "smash"); } else if (side < 15 && !i.hit) { i.hit = true; slow = can.slow; hop = 0.4; if (can.lose) got.splice(-can.lose); tick(time, last, got, "rock"); } } else if (side < (i.kind === "crate" ? 24 : can.reach)) { i.took = true; i.o.visible = false; if (i.kind !== "crate") got.push(i.kind); tick(time, last, got, i.kind); } }
+        if (i.kind === "rock") { if (side < 15 && !i.hit && smash > 0) { smash--; i.hit = true; i.fly = V(speed * 1.5, 75, (i.z >= z ? 1 : -1) * 95); tick(time, last, got, "smash"); } else if (side < 15 && !i.hit && extra) { i.hit = crash = true; tick(time, last, got, "crash"); break; } else if (side < 15 && !i.hit) { i.hit = true; slow = can.slow; hop = 0.4; if (can.lose) got.splice(-can.lose); tick(time, last, got, "rock"); } } else if (side < (i.kind === "crate" ? 24 : can.reach)) { i.took = true; i.o.visible = false; if (i.kind !== "crate") got.push(i.kind); tick(time, last, got, i.kind); } }
       const side = cam.aspect < 1.15; cam.position.set(x - (side ? 128 : 100), side ? 92 : 56, look * 0.6); cam.lookAt(x + (side ? 40 : 52), 4, look * 0.45); sun.position.set(x - 30, 90, 50); sun.target.position.set(x + 20, 0, 0); dirty = true;
-      tick(Math.min(time, last), last, got, null); if (ended < 1.3) return true; busy = false; done(got); return false;
-    });
+      tick(Math.min(time, last), last, got, null); if (ended < (extra ? 1 : 1.3)) return true; busy = false; done(got, { crash, left: smash, more }); return false;
+    };
+    anim.push(step);
   }
   function home() { strip.visible = trail.visible = false; bench.visible = true; if (!sharp) { sharp = true; gl.setPixelRatio(Math.min(2, devicePixelRatio)); } world.background.set(BLUE); sun.position.set(-30, 90, 50); sun.target.position.set(0, 0, 0); dirty = true; }
 

@@ -19,10 +19,10 @@ export class Tally extends DurableObject {
   view(who, owner) { return this.board.view(who, Date.now(), owner); }
   leave(who) { this.board.leave(who); }
   hide(who) { this.board.hide(who); }
-  enter(who, build, got, from) {
+  enter(who, build, run, from) {
     const now = Date.now(); for (const [k, v] of this.busy) if (now - v.t > 6e5) this.busy.delete(k);
     const v = this.busy.get(from) || { t: now, n: 0 }; this.busy.set(from, v); if (++v.n > 60) return { error: "slow" };
-    return this.board.add(who, build, got, now);
+    return this.board.add(who, build, run, now);
   }
   all() { return this.ctx.storage.sql.exec("SELECT day, step, style AS what, n FROM tally ORDER BY day DESC, step, style").toArray(); }
 }
@@ -42,14 +42,14 @@ async function board(req, env, url) {
   const answer = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" } });
   const owner = !!env.STATS_KEY && url.searchParams.get("key") === env.STATS_KEY, hex = /^[0-9a-f]{32}$/;
   if (owner && req.method === "DELETE" && hex.test(url.searchParams.get("who"))) { await week(env).hide(url.searchParams.get("who")); return answer({ hidden: true }); }
-  if (req.method !== "GET" && (req.headers.get("origin") !== url.origin || +(req.headers.get("content-length") || 0) > 400)) return answer({ error: "bad" }, 400);
+  if (req.method !== "GET" && (req.headers.get("origin") !== url.origin || +(req.headers.get("content-length") || 0) > 600)) return answer({ error: "bad" }, 400);
   const id = req.headers.get("x-player") || "", known = /^[0-9a-f-]{36}$/.test(id);
   const who = known ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)))].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join("") : null;
   if (req.method === "GET") return answer(await week(env).view(who, owner));
   if (!who) return answer({ error: "bad" }, 400);
   if (req.method === "DELETE") { await week(env).leave(who); return answer({ left: true }); }
   const b = await req.json().catch(() => null); if (!b || typeof b.build !== "string") return answer({ error: "bad" }, 400);
-  const out = await week(env).enter(who, b.build, b.got, req.headers.get("cf-connecting-ip") || "");
+  const out = await week(env).enter(who, b.build, b.run || [b.got], req.headers.get("cf-connecting-ip") || "");
   return answer(out, out.error ? { name: 422, slow: 429, full: 503 }[out.error] || 400 : 200);
 }
 export default {
