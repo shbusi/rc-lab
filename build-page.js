@@ -28,7 +28,8 @@ const beep = (f, ms, type = "square", vol = 0.05, to = f) => {
   try { audio ??= new AudioContext(); audio.resume(); const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + ms / 1000); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + ms / 1000); } catch {}
 };
 const SOUNDS = { bolt: 0.3, spring: 0.5, gear: 0.5, upgrade: 0.7, smash: 0.7 }, files = {}, clips = {}; // how loud each one plays
-for (const k in SOUNDS) files[k] = fetch(`sounds/${k}.mp3`).then((x) => (x.ok ? x.arrayBuffer() : null), () => null);
+// Browsers keep a sound for a day: raise v when one changes.
+for (const k in SOUNDS) files[k] = fetch(`sounds/${k}.mp3?v=2`).then((x) => (x.ok ? x.arrayBuffer() : null), () => null);
 // Browsers allow sound only after a tap, so this runs on the button that starts something.
 const tune = () => { try { audio ??= new AudioContext(); audio.resume(); for (const k in files) { const f = files[k]; delete files[k]; f.then((d) => d && audio.decodeAudioData(d)).then((c) => { if (!c) return; const x = c.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < 0.02) i++; clips[k] = { c, from: i / c.sampleRate }; }).catch(() => {}); } } catch {} };
 const gain = (k, rate = 1) => {
