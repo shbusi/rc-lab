@@ -10,12 +10,9 @@ Free gearing tool: [PUT THE PUBLIC SITE LINK HERE]
 
 Speeds are theoretical, no-load figures at 3.7 V per cell. The Slash tire size (109 mm) is our estimate, so measure yours. Check your truck's gear chart before changing pinions.
 
-0:00 Same battery, different speed
-0:07 Stock gearing
-0:19 Speed on paper
-0:28 Gearing for 60 mph
-0:35 Why bigger isn't always better
-0:46 How to gear up safely
+0:00 Same battery, different gearing
+0:19 Speed on paper, and gearing for 60 mph
+0:35 Gearing up without cooking the motor
 0:54 Free tool
 
 Not affiliated with Traxxas or Arrma. Illustrations, narration and music were made with AI tools.
