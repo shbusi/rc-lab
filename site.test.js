@@ -15,7 +15,7 @@ test("the menu is the same on every page, and marks the page you are on", () => 
 test("every local file a page uses exists", () => {
   for (const p of [...PAGES, "site.css"]) {
     const s = read(p), refs = [...all(s, /(?:src|href)="([^"#$]+)"/g), ...all(s, /url\(([^)]+)\)/g), ...all(s, /srcset="([^"]+)"/g).flatMap((x) => x.split(",").map((y) => y.trim().split(" ")[0]))];
-    for (const r of refs) if (!/^https?:/.test(r)) assert.ok(fs.existsSync(`${__dirname}/${r}`), `${p}: ${r}`);
+    for (const r of refs) if (!/^https?:/.test(r)) assert.ok(fs.existsSync(`${__dirname}/${r.split("?")[0]}`), `${p}: ${r}`);
   }
 });
 test("no id is used twice, and the skip link has a target", () => {
@@ -33,4 +33,8 @@ test("colors readers depend on have enough contrast", () => {
   const ratio = (a, b) => { const [x, y] = [lum(v[a]), lum(v[b])].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   for (const [a, b] of [["white", "blue"], ["white", "deep"], ["hot", "blue"], ["hot", "deep"], ["ink", "hot"], ["ink", "tint"], ["muted", "white"], ["blue", "white"], ["bad", "white"]]) assert.ok(ratio(a, b) >= 4.5, `${a} on ${b}: ${ratio(a, b).toFixed(2)}`);
   for (const [a, b] of [["field", "white"]]) assert.ok(ratio(a, b) >= 3, `${a} on ${b}`);
+});
+test("the game's model and part pictures exist, and both places ask for the same model version", () => {
+  const glb = (p) => read(p).match(/models\/truck-parts\.glb\?v=\d+/)[0]; assert.equal(glb("build.html"), glb("build-scene.js"));
+  for (const n of ["bolt", "spring", "gear", ...["arm", "shock", "motor", "wheel"].flatMap((k) => [0, 1, 2, 3].map((g) => k + g))]) assert.ok(fs.existsSync(`${__dirname}/img/parts/${n}.webp`), n);
 });
