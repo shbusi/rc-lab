@@ -11,7 +11,7 @@ tools/blender/setup.sh <folder outside the repo>        # once per machine, abou
 tools/blender/run.py <that folder> <script.py> name=value ...
 ```
 
-- `tools/blender/parts.py` makes `models/truck-parts.glb` (graded truck parts, trail pieces). `tools/blender/cards.py` then makes the pictures in `img/parts`: run it again whenever the parts change. `tools/blender/product.py` makes a picture of the named tray and wheel stand.
+- `tools/blender/parts.py` makes `models/truck-parts.glb` (graded truck parts, trail pieces). `tools/blender/cards.py` then makes the pictures in `img/parts`: run it again whenever the parts change, and raise the `?v=` after `truck-parts.glb` in `build.html` and `build-scene.js`, because browsers keep the old file for a day. `tools/blender/product.py` makes a picture of the named tray and wheel stand.
 - `setup.sh` pins the fork to one commit. To update: sync the fork on GitHub, read the changes, change `REV`, rerun both scripts and compare the results, then commit. Do not update on a schedule.
 - `run.py` sets `DISABLE_TELEMETRY=true`. Keep it. The add-on runs any Python it is given, so never pass it code from a web page or an issue.
 - A render is not a photo. Say so wherever one is shown to buyers.
