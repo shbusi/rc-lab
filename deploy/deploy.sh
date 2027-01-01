@@ -9,6 +9,9 @@ curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-12-01"};type=application/json' \
   -F "worker.js=@deploy/worker.js;filename=worker.js;type=application/javascript+module" \
   -F "index.html=@index.html;filename=index.html;type=$t" \
+  -F "repair-costs.html=@repair-costs.html;filename=repair-costs.html;type=$t" \
+  -F "parts.js.txt=@parts.js;filename=parts.js.txt;type=$t" \
+  -F "crash.jpg.bin=@img/crash.jpg;filename=crash.jpg.bin;type=$b" \
   -F "gear.js.txt=@gear.js;filename=gear.js.txt;type=$t" \
   -F "hero.jpg.bin=@img/hero.jpg;filename=hero.jpg.bin;type=$b" \
   -F "heat.jpg.bin=@img/heat.jpg;filename=heat.jpg.bin;type=$b" \

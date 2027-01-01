@@ -4,7 +4,10 @@
 
 - `index.html` 화면 (빌드 없음, 정적 호스팅에 그대로 올리면 됨)
 - `gear.js` 계산식과 차량 제원
+- `repair-costs.html` 수리비 비교 화면, `parts.js` 부품 번호와 가격
 - `node --test` 계산 검사
+
+부품 가격은 2027-01-01에 traxxas.com과 horizonhobby.com에서 확인했다. 가격을 고치면 `CHECKED`와 `repair-costs.html`의 날짜·설명 문구도 함께 고친다.
 
 차량을 추가할 때는 제조사 매뉴얼로 피니언, 스퍼, 내부비를 확인한다. Slash 타이어 지름(109mm)은 추정값이고 Granite(130mm)는 판매처 한 곳의 표기라 실측 확인이 필요하다.
 

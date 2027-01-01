@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slash vs Granite repair costs</title>
+<meta name="claude:search" content="Repair cost calculator comparing Traxxas Slash 4x4 VXL and Arrma Granite 4x4 3S parts prices. Mark what broke, such as suspension arms, driveshafts, bumpers or diff gears, and see the parts bill for each truck with part numbers and store links. Opens on a crashed RC truck on a clay track, then a blue page with a checklist and two totals.">
+<meta name="description" content="Mark what broke and compare the parts bill for a Slash 4x4 VXL and a Granite 4x4 3S, with part numbers and prices.">
+<link rel="canonical" href="https://rc.trovanc.com/repair-costs.html">
+<meta property="og:title" content="Slash vs Granite: what will it cost to fix?">
+<meta property="og:description" content="Mark what broke and compare the parts bill for both trucks.">
+<meta property="og:url" content="https://rc.trovanc.com/repair-costs.html">
+<meta property="og:image" content="https://rc.trovanc.com/img/crash.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--blue:#0b3bd9;--deep:#06206f;--ink:#0a1230;--hot:#ffd400}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.hero{background:#0b62e0 url(img/crash.jpg) center 75%/cover;color:#fff;aspect-ratio:16/8;max-height:600px;width:100%;padding-block:clamp(16px,2.6vw,36px)}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;font-weight:600;margin-bottom:clamp(8px,1.6vw,20px)}nav img{width:36px;height:36px;border-radius:8px}nav a{color:#fff;padding-block:10px}nav b{display:flex;align-items:center;gap:10px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px;max-width:17ch}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 8px}h3{font-size:20px;margin:0}
+p{max-width:68ch;margin:0 0 12px}
+.top{background:var(--blue);color:#fff}.deep{background:var(--deep);color:#fff}.deep a{color:var(--hot)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px)}
+button{font:600 16px/1.2 Saira,system-ui,sans-serif;min-height:44px;border:0;border-radius:6px;padding:0 16px;cursor:pointer;background:var(--deep);color:#fff}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.pre{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 20px}
+.jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,5vw,72px)}
+.job{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #ffffff40;padding:6px 0}
+.step{display:flex;align-items:center;flex:none}.step button{width:44px;padding:0;font-size:22px}.step button:disabled{opacity:.35;cursor:default}
+.step output{width:36px;text-align:center;font-weight:800;font-size:18px}.on{color:var(--hot);font-weight:800}
+.sum{font-size:clamp(48px,7vw,84px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.bar{height:22px;background:#e4e9fb;margin:8px 0 16px}.bar i{display:block;height:100%;background:var(--blue)}
+ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #d5dcf3;padding:10px 0}li small{display:block;font-size:14px;color:#465072}li a{color:var(--blue);font-weight:600}li>b{flex:none;font-variant-numeric:tabular-nums}
+.verdict{font-size:20px;font-weight:600;margin-bottom:24px}
+@media(max-width:640px){.two,.jobs{grid-template-columns:minmax(0,1fr)}.hero{aspect-ratio:auto;min-height:420px;background:linear-gradient(#0a5fe0 34%,#0a5fe000 52%),url(img/crash.jpg) 50% bottom/auto 66% no-repeat #0a5fe0}}
+</style></head><body>
+<header class="band hero"><div class="in">
+<nav><b><img src="img/icon-180.png" alt="">RC repair costs</b><a href="index.html">Pinion picker</a></nav>
+<h1>Slash vs Granite: what will it cost to fix?</h1></div></header>
+<main>
+<section class="band top"><div class="in">
+<h2>What broke?</h2>
+<p>Set how many of each part you need. The bill below counts whole packs, because that's how the parts are sold.</p>
+<div class="pre" id="pre"></div><div class="jobs" id="jobs"></div></div></section>
+<section class="band"><div class="in">
+<h2>Your parts bill</h2><p class="verdict" id="verdict" role="status"></p>
+<div class="two" id="bills"></div></div></section>
+<section class="band deep"><div class="in two">
+<div><h2>The bills are close, but packs matter</h2>
+<p>Most parts are within $3 of each other. Driveshafts and shock towers differ more, because of how they're packed.</p>
+<p>Slash driveshafts are sold singly at $10. Granite ones come as an $18.99 pair. Break one and the Slash is cheaper. Break both and the Granite is, by about a dollar.</p>
+<p>Granite shock towers come as a front and rear set for $12.99. A single Slash tower is $6.</p>
+<p>Bumpers favor the Granite. One $9.99 set covers front and rear, and the Slash's two cost $21.</p>
+<p>This compares parts prices only. We have no data on which truck breaks more often.</p></div>
+<div><h2>Where the prices come from</h2>
+<p>Prices were checked on January 1, 2027 at traxxas.com and horizonhobby.com. Shipping and tax are extra, and prices change, so check the store page before you order.</p>
+<p>Slash parts are from Traxxas' list for the 68086-4. Its bumpers here are the LED-ready versions. Granite parts are from Arrma's drawings for the V3 (ARA4302V3). Other versions can use different parts, so match the number to your manual.</p>
+<p>Front and rear arms are counted as separate packs. Screws, pins and bearings aren't included.</p>
+<p>Not affiliated with Traxxas, Arrma or Horizon Hobby, and these aren't affiliate links. The picture is an AI-generated illustration.</p></div></div></section>
+</main>
+<script src="parts.js"></script>
+<script>{
+const $=i=>document.getElementById(i),KEY='rc-repair',usd=n=>'$'+n.toFixed(2),{JOBS,bill}=Parts;
+const PRE=[['Front corner hit',{farm:1,chub:1,steer:1}],['Rear corner hit',{rarm:1,rhub:1,rshaft:1}],['Nose-dive',{fbump:1,ftower:1,farm:2}],['Stripped gears',{spur:1,rring:1}],['Clear all',{}]];
+const N={slash:'Traxxas Slash 4x4 VXL',granite:'Arrma Granite 4x4 3S BLX'};
+let S={...PRE[0][1]};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'){S={};for(const j of JOBS)if(Number.isInteger(o[j.id])&&o[j.id]>0)S[j.id]=Math.min(j.max,o[j.id])}}catch{}
+$('pre').innerHTML=PRE.map((p,i)=>`<button type="button" id="pre-${i}">${p[0]}</button>`).join('');
+PRE.forEach((p,i)=>$('pre-'+i).onclick=()=>{S={...p[1]};draw()});
+$('jobs').innerHTML=JOBS.map(j=>`<div class="job"><span id="${j.id}-name">${j.name}</span><div class="step"><button type="button" id="${j.id}-less" aria-label="Fewer: ${j.name}">−</button><output id="${j.id}-n"></output><button type="button" id="${j.id}-more" aria-label="More: ${j.name}">+</button></div></div>`).join('');
+for(const j of JOBS)for(const[k,d]of[['less',-1],['more',1]])$(j.id+'-'+k).onclick=()=>{S[j.id]=Math.min(j.max,Math.max(0,(S[j.id]||0)+d));draw()};
+function draw(){
+ for(const j of JOBS){const n=S[j.id]||0;$(j.id+'-n').textContent=n;$(j.id+'-name').className=n?'on':'';$(j.id+'-less').disabled=!n;$(j.id+'-more').disabled=n>=j.max}
+ const B={slash:bill('slash',S),granite:bill('granite',S)},max=Math.max(B.slash.total,B.granite.total,1),d=Math.round((B.slash.total-B.granite.total)*100)/100;
+ $('verdict').textContent=!B.slash.lines.length?'Nothing marked yet. Add a part above.':d===0?'Same price for both.':`The ${d>0?'Granite':'Slash'} is ${usd(Math.abs(d))} cheaper to fix this time.`;
+ $('bills').innerHTML=Object.keys(N).map(t=>`<div><h3>${N[t]}</h3><div class="sum" id="${t}-sum">${usd(B[t].total)}</div><div class="bar"><i style="width:${B[t].total/max*100}%"></i></div><ul>${B[t].lines.map(({part:p,packs})=>{const j=JOBS.find(j=>j[t].includes(p));return`<li><span><a href="${p.url}" target="_blank" rel="noopener">${p.sku}</a> ${p.share?(p.sku==='ARA320605'?'Bumpers':'Shock towers'):j.name}<small>${[packs>1?packs+' packs':'',p.note,p.was?'was '+p.was:'',p.stock===false?'out of stock when checked':''].filter(Boolean).join(', ')}</small></span><b>${usd(p.price*packs)}</b></li>`}).join('')}</ul></div>`).join('');
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+draw();
+}</script></body></html>
