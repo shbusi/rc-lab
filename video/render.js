@@ -19,7 +19,7 @@ const ff = (a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a], { stdio: "
   const au = M.starts.map((_, i) => ["-i", path.join(here, "audio", i + 1 + ".mp3")]).flat();
   const fl = M.starts.map((s, i) => `[${i + 1}:a]aresample=48000,adelay=${Math.round(s * 1000)}:all=1[v${i}]`).join(";") +
     `;${M.starts.map((_, i) => `[v${i}]`).join("")}amix=inputs=7:normalize=0,apad=whole_dur=${M.total},aformat=channel_layouts=stereo,asplit[vo][key]` +
-    `;[8:a]volume=0.3,atrim=0:${M.total},afade=t=out:st=${M.total - 2}:d=2[mu];[mu][key]sidechaincompress=threshold=0.03:ratio=5:attack=20:release=400[bed]` +
+    `;[8:a]volume=0.15,atrim=0:${M.total},afade=t=out:st=${M.total - 2}:d=2[mu];[mu][key]sidechaincompress=threshold=0.03:ratio=5:attack=20:release=400[bed]` +
     `;[vo][bed]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`;
   ff(["-f", "concat", "-safe", "0", "-i", path.join(tmp, "l.txt"), ...au, "-i", path.join(here, "audio", "music.mp3"), "-filter_complex", fl, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(M.total), "-movflags", "+faststart", out]);
   for (const f of [...parts, path.join(tmp, "l.txt")]) fs.unlinkSync(f);
