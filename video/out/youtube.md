@@ -6,7 +6,7 @@
 
 Same 3S battery, different speed. Here's what stock gearing does to top speed on a Traxxas Slash 4x4 VXL and an Arrma Granite 4x4 3S BLX, and what happens to motor load when you gear up.
 
-Free gearing tool: [PUT THE PUBLIC SITE LINK HERE]
+Free gearing tool: https://rc-pinion-picker.shbusi3790-bdb.workers.dev
 
 Speeds are theoretical, no-load figures at 3.7 V per cell. The Slash tire size (109 mm) is our estimate, so measure yours. Check your truck's gear chart before changing pinions.
 

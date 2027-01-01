@@ -8,6 +8,12 @@
 
 차량을 추가할 때는 제조사 매뉴얼로 피니언, 스퍼, 내부비를 확인한다. Slash 타이어 지름(109mm)은 추정값이고 Granite(130mm)는 판매처 한 곳의 표기라 실측 확인이 필요하다.
 
+## 공개
+
+주소: https://rc-pinion-picker.shbusi3790-bdb.workers.dev
+
+`CLOUDFLARE_ACCOUNT_ID=... deploy/deploy.sh`로 Cloudflare Worker(`rc-pinion-picker`)에 올린다. 푸시해도 자동으로 올라가지는 않는다. 그림을 추가하면 `deploy/worker.js`와 `deploy/deploy.sh`에도 넣어야 한다.
+
 ## 유튜브 영상
 
 - `video/out/`: 썸네일, 영어 자막, 제목·설명 문구

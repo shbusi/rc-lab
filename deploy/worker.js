@@ -1,0 +1,27 @@
+// Serves the site from files bundled into the Worker (see deploy.sh).
+import html from "./index.html";
+import gear from "./gear.js.txt";
+import hero from "./hero.jpg.bin";
+import heat from "./heat.jpg.bin";
+import bench from "./bench.jpg.bin";
+import i32 from "./icon-32.png.bin";
+import i180 from "./icon-180.png.bin";
+const F = {
+  "/": [html, "text/html; charset=utf-8"],
+  "/gear.js": [gear, "text/javascript; charset=utf-8"],
+  "/img/hero.jpg": [hero, "image/jpeg"],
+  "/img/heat.jpg": [heat, "image/jpeg"],
+  "/img/bench.jpg": [bench, "image/jpeg"],
+  "/img/icon-32.png": [i32, "image/png"],
+  "/img/icon-180.png": [i180, "image/png"],
+};
+export default {
+  fetch(req) {
+    if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+    const p = new URL(req.url).pathname, f = F[p === "/index.html" ? "/" : p];
+    if (!f) return new Response("Not found", { status: 404 });
+    return new Response(req.method === "HEAD" ? null : f[0], { headers: {
+      "content-type": f[1], "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": p.startsWith("/img/") ? "public, max-age=86400" : "public, max-age=300" } });
+  },
+};
