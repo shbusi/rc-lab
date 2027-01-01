@@ -1,8 +1,8 @@
 // Serves the site from files bundled into the Worker (see deploy.sh), and counts visits and clicks.
 import { DurableObject } from "cloudflare:workers";
 import F from "./files.js"; // path -> [contents, type], written by deploy.sh
-const PAGES = ["gearing", "batteries", "repairs", "decals", "prints"], STYLES = ["speed", "stencil", "burst"];
-const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"] };
+const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build"], STYLES = ["speed", "stencil", "burst"];
+const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"] };
 // One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {
   constructor(ctx, env) {

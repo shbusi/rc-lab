@@ -1,0 +1,238 @@
+// The 3D bench and the drag strip for build.html. Units are centimetres at 1/10 scale: x is forward, y is up, +z is the truck's right side.
+import * as T from "./lib/three.js";
+const { PARTS, WHEELS, missing } = Build;
+export const COLORS = ["#ffd400", "#e0182d", "#ff6a13", "#00a3b0", "#f4f6fc", "#6b3fd4"];
+const INK = 0x141b38, STEEL = 0xaab3c5, BLUE = 0x0b3bd9, PI = Math.PI;
+const V = (x, y, z) => new T.Vector3(x, y, z), ease = (t) => 1 - (1 - t) ** 3;
+
+const M = (color, rough = 0.6, metal = 0) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+const black = M(INK, 0.7), steel = M(STEEL, 0.35, 0.6), pale = M(0xdfe5f5, 0.5), orange = M(0xff6a13, 0.5), red = M(0xe0182d, 0.5), rubber = M(0x1a1d26, 0.95), rim = M(0xf4f6fc, 0.45), brass = M(0xd9a93a, 0.35, 0.6), glass = M(0x10172f, 0.15, 0.2);
+const mesh = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; return m; };
+const box = (w, h, d, mat, ...at) => mesh(new T.BoxGeometry(w, h, d), mat, ...at);
+const rod = (r, l, mat, ...at) => mesh(new T.CylinderGeometry(r, r, l, 20), mat, ...at); // along y
+const group = (...kids) => { const g = new T.Group(); g.add(...kids); return g; };
+const between = (a, b, r, mat) => { const m = rod(r, a.distanceTo(b), mat); m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); return m; };
+function plate(points, depth, mat, holes = []) {
+  const s = new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)));
+  for (const [x, y, r] of holes) { const p = new T.Path(); p.absarc(x, y, r, 0, 2 * PI, true); s.holes.push(p); }
+  return mesh(new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.15, bevelThickness: 0.15, bevelSegments: 2, curveSegments: 20 }), mat);
+}
+function gear(teeth, width, mat, hole = 0.35) {
+  const R = teeth * 0.075, pts = [];
+  for (let i = 0; i < teeth; i++) for (const [o, r] of [[-0.32, -0.11], [-0.14, 0.11], [0.14, 0.11], [0.32, -0.11]]) { const a = ((i + o) * 2 * PI) / teeth; pts.push([(R + r) * Math.cos(a), (R + r) * Math.sin(a)]); }
+  const s = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y))), h = new T.Path(); h.absarc(0, 0, hole, 0, 2 * PI, true); s.holes.push(h);
+  return mesh(new T.ExtrudeGeometry(s, { depth: width, bevelEnabled: false }), mat, 0, 0, -width / 2);
+}
+
+// The pieces, each drawn around its own middle.
+function axle(front) { // both arms, the tower and the hubs
+  const g = group(box(5, 3.4, 5.4, black, 0, 0.4, 0), plate([[-5, 0], [5, 0], [3.4, 6.4], [1.6, 7.6], [-1.6, 7.6], [-3.4, 6.4]], 0.5, pale, [[0, 2.6, 1.1], [-3.2, 2, 0.5], [3.2, 2, 0.5]]));
+  const tower = g.children[1]; tower.rotation.y = PI / 2; tower.position.set(front ? -2.9 : 2.3, 1.2, 0);
+  for (const s of [-1, 1]) {
+    const arm = plate([[-2.3, 0], [2.3, 0], [1.2, 7], [-1.2, 7]], 0.8, pale, [[0, 2, 0.8], [0, 4.6, 0.6]]);
+    arm.rotation.x = s * (PI / 2); arm.position.set(0, s > 0 ? 0.1 : -0.7, s * 2.6);
+    g.add(arm, box(1.9, 3, 1.3, black, 0, 0.3, s * 10), rod(0.32, 3.4, steel, 0, 0.5, s * 11.4, PI / 2), mesh(new T.CylinderGeometry(0.75, 0.75, 0.6, 6), steel, 0, 0.5, s * 11.2, PI / 2));
+    if (!front) g.add(rod(0.3, 8, steel, 0, 0.7, s * 6, PI / 2)); else g.add(rod(0.22, 7, steel, -1.9, 1.3, s * 6.2, PI / 2));
+    for (const x of [-1.5, 1.5]) g.add(rod(0.35, 0.3, steel, x, 2.2, s * 1.8));
+  }
+  return g;
+}
+const coil = new T.CatmullRomCurve3(Array.from({ length: 73 }, (_, i) => V(0.95 * Math.cos(i * 0.7), i * 0.058, 0.95 * Math.sin(i * 0.7))));
+function shocks() {
+  const g = new T.Group();
+  for (const s of [-1, 1]) {
+    const k = group(rod(0.72, 3.6, brass, 0, 1.9, 0), rod(0.24, 7.6, steel, 0, -0.4, 0), mesh(new T.TubeGeometry(coil, 150, 0.17, 6), red, 0, -3.2, 0), rod(1.05, 0.35, black, 0, -3.4, 0), mesh(new T.SphereGeometry(0.55, 14, 10), black, 0, 3.9, 0), mesh(new T.SphereGeometry(0.55, 14, 10), black, 0, -4.2, 0));
+    k.position.set(0, 0, s * 5.6); k.rotation.x = s * -0.52; g.add(k);
+  }
+  return g;
+}
+function motor() {
+  return group(rod(2.1, 5.4, steel, 0, 0, 0, PI / 2), rod(2.14, 1.2, black, 0, 0, -2.5, PI / 2), rod(2.14, 0.9, pale, 0, 0, 0.4, PI / 2), rod(0.28, 2.8, steel, 0, 0, 3.8, PI / 2), rod(0.9, 0.3, brass, 0, 0, 2.8, PI / 2), rod(0.3, 0.3, black, 0, 1.4, 2.8, PI / 2), rod(0.3, 0.3, black, 0, -1.4, 2.8, PI / 2), between(V(0.8, 0.6, -3), V(3.2, 1.6, -3.4), 0.25, red), between(V(-0.8, 0.6, -3), V(3.2, 2.2, -3.2), 0.25, black));
+}
+const pinion = (t) => group(gear(t, 1.3, brass, 0.28), mesh(new T.CylinderGeometry(0.72, 0.72, 0.9, 20), brass, 0, 0, 1, PI / 2));
+const battery = () => group(box(12.4, 3.4, 4.7, orange), box(12.5, 1.2, 4.8, rim, 0, 0.2, 0), box(0.5, 3.6, 4.9, black, -3.5, 0, 0), box(0.5, 3.6, 4.9, black, 3.5, 0, 0), between(V(-6, 0.8, 0.9), V(-8, 2, 1.2), 0.3, red), between(V(-6, 0.8, -0.9), V(-8, 2, -0.6), 0.3, black));
+function wheel() {
+  const tyre = mesh(new T.LatheGeometry([[3, -2.7], [4.6, -2.9], [5.25, -2.2], [5.3, 0], [5.25, 2.2], [4.6, 2.9], [3, 2.7]].map(([r, y]) => new T.Vector2(r, y)), 40), rubber, 0, 0, 0, PI / 2);
+  const lugs = new T.InstancedMesh(new T.BoxGeometry(0.75, 0.6, 1.7), rubber, 60), d = new T.Object3D();
+  for (let i = 0; i < 60; i++) { const row = (i % 3) - 1, a = ((i + row * 0.5) * 2 * PI) / 60; d.position.set(5.45 * Math.cos(a), 5.45 * Math.sin(a), row * 1.75); d.rotation.set(0, 0, a + PI / 2); d.updateMatrix(); lugs.setMatrixAt(i, d.matrix); }
+  lugs.castShadow = true;
+  const g = group(tyre, lugs, rod(3.15, 3.6, rim, 0, 0, -0.5, PI / 2), mesh(new T.TorusGeometry(3.1, 0.28, 10, 40), rim, 0, 0, 2.5), rod(0.9, 2.2, rim, 0, 0, 1, PI / 2), mesh(new T.CylinderGeometry(0.55, 0.55, 0.6, 6), steel, 0, 0, 2.3, PI / 2));
+  for (let i = 0; i < 5; i++) { const s = box(0.9, 2.8, 0.7, rim, 0, 1.8, 0); const p = group(s); p.position.z = 1.6; p.rotation.z = (i * 2 * PI) / 5; g.add(p); }
+  return g;
+}
+function body() {
+  const s = new T.Shape(); // side view, nose to the right, with wheel arches cut out
+  s.moveTo(-23, 0); s.lineTo(-20.6, 0); s.absarc(-15.5, -0.6, 6.6, PI * 0.97, PI * 0.03, true); s.lineTo(9, 0); s.absarc(15.5, -0.6, 6.6, PI * 0.97, PI * 0.03, true); s.lineTo(23.4, 0.4); s.lineTo(23.8, 4.4); s.lineTo(22.6, 6.4); s.lineTo(10, 8.4); s.lineTo(4.4, 13.4); s.lineTo(-5.4, 13.6); s.lineTo(-7.4, 8.6); s.lineTo(-22.8, 8.2); s.closePath();
+  const geo = new T.ExtrudeGeometry(s, { depth: 20, bevelEnabled: true, bevelSize: 0.5, bevelThickness: 0.5, bevelSegments: 3, curveSegments: 24 }); geo.translate(0, 0, -10);
+  const p = geo.attributes.position; // the cab leans in above the doors
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 8.7) p.setZ(i, p.getZ(i) * (1 - (y - 8.7) * 0.045)); }
+  geo.computeVertexNormals();
+  const paint = M(COLORS[0], 0.35), g = group(mesh(geo, paint)); g.userData.paint = paint;
+  const pane = (pts, side) => { const m = new T.Mesh(new T.ShapeGeometry(new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y)))), glass.clone()); m.material.side = T.DoubleSide; m.position.z = side * 10.56; const q = m.geometry.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, side * -(q.getY(i) - 8.7) * 0.045 * 10.5); m.geometry.computeVertexNormals(); return m; };
+  for (const z of [-1, 1]) g.add(pane([[8.2, 8.9], [4, 12.6], [0.2, 12.7], [0.2, 8.9]], z), pane([[-0.8, 8.9], [-0.8, 12.7], [-4.8, 12.8], [-6.3, 8.9]], z));
+  const shield = box(0.15, 6, 16.4, glass, 7.5, 11.15, 0); shield.rotation.z = 0.842; g.add(shield);
+  for (const z of [-7, 7]) g.add(box(0.5, 1.5, 4, rim, 23.9, 4, z), box(0.4, 1.6, 2.4, red, -23.4, 5, z));
+  g.add(box(0.4, 2.4, 7.6, black, 24, 3, 0));
+  const c = document.createElement("canvas"); c.width = 512; c.height = 160; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+  for (const z of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(16, 5), new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5 })); m.position.set(0.2, 5.3, z * 10.56); if (z < 0) m.rotation.y = PI; g.add(m); }
+  g.userData.dress = (color, name) => {
+    paint.color.set(COLORS[color]); const x = c.getContext("2d"); x.clearRect(0, 0, 512, 160);
+    x.fillStyle = [0, 2, 4].includes(color) ? "#0a1230" : "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
+    let size = 130; do x.font = `800 ${(size -= 6)}px Saira,sans-serif`; while (x.measureText(name).width > 490); x.fillText(name, 256, 84); tex.needsUpdate = true;
+  };
+  return g;
+}
+function chassis() {
+  const g = group(plate([[-19, -3], [-14, -4.6], [12, -4.6], [19, -2.6], [19, 2.6], [12, 4.6], [-14, 4.6], [-19, 3]], 0.6, black, [[-16, 0, 0.8], [2, 3.6, 0.35], [10, 3.6, 0.35], [2, -3.6, 0.35], [10, -3.6, 0.35]]));
+  g.children[0].rotation.x = -PI / 2; g.children[0].position.y = 3.2;
+  const spur = gear(56, 0.9, M(0xe9edf6, 0.6), 0.5); const sg = group(spur, rod(1.5, 1.3, steel, 0, 0, 0, PI / 2)); sg.position.set(-9.6, 8.4, 5.4); sg.name = "spur";
+  g.add(sg, box(5.6, 6.6, 3, black, -10.2, 7, 2.6), plate([[-3, 0], [3.4, 0], [3.4, 6.4], [-3, 6.4]], 0.4, steel, [[0.1, 3.4, 1]]), box(5, 2.8, 4, black, 1.4, 5.2, -6.4), box(13.4, 0.5, 5.6, pale, 6.2, 4.3, 0.6));
+  g.children[3].position.set(-3.5, 4, 2.55);
+  for (const x of [19.6, -19.6]) g.add(box(2, 1.6, 12, black, x, 4.2, 0));
+  return g;
+}
+// Where each piece sits on the truck, where it waits on the bench (wide and tall screens), and where its tool goes.
+const AX = 15.5, MOTOR = V(-3.9, 7.4, 0.9);
+const HOME = { rear: V(-AX, 5, 0), front: V(AX, 5, 0), motor: MOTOR, pinion: V(-3.9, 7.4, 5.4), rshock: V(-AX + 2.3 + 1.1, 8.9, 0), fshock: V(AX - 2.9 - 1, 8.9, 0), battery: V(6.2, 6.3, 0.6), fl: V(AX, 5.5, -13.2), fr: V(AX, 5.5, 13.2), rl: V(-AX, 5.5, -13.2), rr: V(-AX, 5.5, 13.2), body: V(0, 6.2, 0) };
+const WIDE = { rear: [-43, 1.6, 2], front: [43, 1.6, 2], motor: [-30, 2.2, 22], pinion: [-20, 1.4, 27], rshock: [-31, 1.2, -14], fshock: [32, 1.2, -14], battery: [30, 1.8, 24], fl: [14, 3, 30], fr: [2, 3, 30], rl: [-10, 3, 30], rr: [45, 3, 22], body: [0, 0.6, -31] };
+const TALL = { rear: [-14, 1.6, 30], front: [13, 1.6, 30], motor: [-20, 2.2, 47], pinion: [-9, 1.4, 48], rshock: [-14, 1.2, -22], fshock: [13, 1.2, -22], battery: [7, 1.8, 48], fl: [22, 3, 48], fr: [-21, 3, 60], rl: [-7, 3, 60], rr: [7, 3, 60], body: [0, 0.6, -38] };
+const LIE = { rshock: [0, 0, PI / 2], fshock: [0, 0, PI / 2], fl: [-PI / 2, 0, 0], fr: [-PI / 2, 0, 0], rl: [-PI / 2, 0, 0], rr: [-PI / 2, 0, 0], pinion: [-PI / 2, 0, 0] };
+const TOOL = { rear: [V(-AX + 1.5, 7.6, 1.8), V(0, 1, 0)], front: [V(AX + 1.5, 7.6, 1.8), V(0, 1, 0)], motor: [V(-3.9, 8.8, 4), V(0, 0, 1)], fl: [V(AX, 5.5, -16), V(0, 0, -1)], fr: [V(AX, 5.5, 16), V(0, 0, 1)], rl: [V(-AX, 5.5, -16), V(0, 0, -1)], rr: [V(-AX, 5.5, 16), V(0, 0, 1)] };
+
+function truck(pin) { const t = new T.Group(), at = {}; t.add(chassis()); for (const p of PARTS) { at[p.id] = make(p.id, pin); at[p.id].position.copy(HOME[p.id]); if (p.id === "fl" || p.id === "rl") at[p.id].rotation.y = PI; t.add(at[p.id]); } t.userData.at = at; return t; }
+function make(id, pin) { return id === "rear" || id === "front" ? axle(id === "front") : id === "motor" ? motor() : id === "pinion" ? pinion(pin) : id === "battery" ? battery() : id === "body" ? body() : WHEELS.includes(id) ? wheel() : shocks(); }
+
+export function scene(canvas, on) {
+  const gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping;
+  const world = new T.Scene(); world.background = new T.Color(BLUE);
+  const cam = new T.PerspectiveCamera(32, 1, 1, 2000), sun = new T.DirectionalLight(0xffffff, 2.6); sun.position.set(-30, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 }); sun.shadow.bias = -0.0006;
+  world.add(new T.HemisphereLight(0xffffff, 0x8fa4ea, 1.9), sun, sun.target);
+  const bench = new T.Group(), strip = new T.Group(); strip.visible = false; world.add(bench, strip);
+  // The bench: a mat with a printed grid
+  const matTex = document.createElement("canvas"); matTex.width = matTex.height = 128; { const x = matTex.getContext("2d"); x.fillStyle = "#0933bf"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#1c4ae0"; x.lineWidth = 3; x.strokeRect(0, 0, 128, 128); }
+  const mt = new T.CanvasTexture(matTex); mt.wrapS = mt.wrapT = T.RepeatWrapping; mt.repeat.set(60, 60); mt.colorSpace = T.SRGBColorSpace; mt.anisotropy = 8;
+  const floor = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshStandardMaterial({ map: mt, roughness: 0.9 })); floor.rotation.x = -PI / 2; floor.receiveShadow = true; bench.add(floor);
+  bench.add(box(18, 2.6, 7, M(0x06206f), 0, 1.3, 0));
+  const base = chassis(); bench.add(base);
+  let parts = {}, build = Build.fresh(), tall = false, busy = false, dirty = true, hold = null, anim = [], loop = null, ghosts = new T.Group(), still = matchMedia("(prefers-reduced-motion:reduce)").matches, lifted = false;
+  bench.add(ghosts);
+  const ghostMat = new T.MeshBasicMaterial({ color: 0xffd400, transparent: true, opacity: 0.42, depthWrite: false });
+  const driver = group(rod(0.35, 9, steel, 0, 4.5, 0), rod(1.3, 7, red, 0, 12, 0), rod(1.5, 1, black, 0, 15.6, 0), box(0.5, 6, 2.9, black, 0, 12, 0)); driver.visible = false; bench.add(driver);
+
+  const laid = (id) => (tall ? TALL : WIDE)[id];
+  const lay = (id) => { const g = parts[id]; g.position.set(...laid(id)); g.rotation.set(...(LIE[id] || [0, 0, 0])); };
+  const seat = (id) => { const g = parts[id]; g.position.copy(HOME[id]); g.rotation.set(0, id === "fl" || id === "rl" ? PI : 0, 0); if (id === "motor" || id === "pinion") slide(build.mesh); };
+  // The motor moves along its slot, so the gap between the gears is real.
+  const slide = (v) => { const gap = (build.pinion + 56) * 0.075 + 0.02 + (v - 50) * 0.006; for (const id of ["motor", "pinion"]) if (build.on.includes(id)) parts[id].position.x = -9.6 + Math.sqrt(gap * gap - 1) ; dirty = true; };
+  function setPinion() { const was = parts.pinion; const g = pinion(build.pinion); g.userData.id = "pinion"; if (was) { g.position.copy(was.position); g.rotation.copy(was.rotation); bench.remove(was); } parts.pinion = g; bench.add(g); }
+  for (const p of PARTS) { if (p.id === "pinion") setPinion(); else { parts[p.id] = make(p.id); parts[p.id].userData.id = p.id; bench.add(parts[p.id]); } lay(p.id); }
+
+  // Camera: an orbit with a moving target
+  const view = { a: 0.35, e: 0.72, r: 120, t: V(0, 4, 0) }, want = { a: 0.35, e: 0.72, r: 120, t: V(0, 4, 0) };
+  const look = (a, e, r, t) => { Object.assign(want, { a, e, r, t }); if (still) { Object.assign(view, { a, e, r }); view.t.copy(t); } dirty = true; };
+  const whole = () => { parts.body.visible = true; (tall ? look(0.12, 0.98, 200, V(0, 0, 8)) : look(0.2, 0.8, 122 * Math.max(1, 1.7 / cam.aspect), V(1, 0, -1))); };
+  const near = () => { parts.body.visible = true; look(tall ? 0.45 : 0.5, 0.42, tall ? 112 : 82, V(0, 7, 0)); };
+  const SHOT = { rear: [0.5, 0.75, 62, V(-AX, 6, 0)], front: [0.3, 0.75, 62, V(AX, 6, 0)], motor: [-0.05, 0.28, 46, V(-6, 8, 4)], fl: [PI - 0.35, 0.3, 66, V(AX, 6, -12)], rl: [PI + 0.35, 0.3, 66, V(-AX, 6, -12)], fr: [0.35, 0.3, 66, V(AX, 6, 12)], rr: [-0.35, 0.3, 66, V(-AX, 6, 12)] };
+  const focus = (id) => { parts.body.visible = false; // it would block the view
+    const [a, e, r, t] = SHOT[id]; look(a, e, tall ? r * 1.25 : r, t); };
+
+  const move = (g, pos, rot, ms, arc, done) => { if (still) ms = 1; const p0 = g.position.clone(), q0 = g.quaternion.clone(), q1 = new T.Quaternion().setFromEuler(new T.Euler(...rot)), t0 = performance.now(); anim.push((now) => { const k = Math.min(1, (now - t0) / ms), s = ease(k); g.position.lerpVectors(p0, pos, s); g.position.y += Math.sin(PI * s) * arc; g.quaternion.slerpQuaternions(q0, q1, s); dirty = true; if (k < 1) return true; done && done(); return false; }); };
+
+  function showGhosts(id) {
+    ghosts.clear(); dirty = true; if (!id) return;
+    const spots = WHEELS.includes(id) ? WHEELS.filter((w) => !build.on.includes(w) && !missing(build, w).length) : missing(build, id).length ? [] : [id];
+    for (const s of spots) { const g = make(s, build.pinion); g.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } }); g.position.copy(HOME[s]); g.userData.id = s; ghosts.add(g); }
+  }
+  // Pointer: drag a piece to its place, or drag the bench to look around.
+  const ray = new T.Raycaster(), mouse = new T.Vector2(), ground = new T.Plane(V(0, 1, 0), -9), hitAt = V(0, 0, 0);
+  const aim = (e) => { const r = canvas.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2); ray.setFromCamera(mouse, cam); };
+  const screen = (v) => { const p = v.clone().project(cam), r = canvas.getBoundingClientRect(); return [((p.x + 1) / 2) * r.width + r.left, ((1 - p.y) / 2) * r.height + r.top]; };
+  const top = (o) => { while (o && !o.userData.id) o = o.parent; return o; };
+  const grab = (e) => { aim(e); const loose = PARTS.map((p) => p.id).filter((i) => !build.on.includes(i)); const h = ray.intersectObjects(loose.map((i) => parts[i]), true)[0]; if (h) return top(h.object).userData.id;
+    let best = null, d = e.pointerType === "touch" ? 30 : 14; for (const i of loose) { const [x, y] = screen(parts[i].position), k = Math.hypot(x - e.clientX, y - e.clientY); if (k < d) { d = k; best = i; } } return best; };
+  canvas.addEventListener("pointerdown", (e) => {
+    if (busy || hold || e.button) return; const id = on.free() ? grab(e) : null; hold = { id, x: e.clientX, y: e.clientY, a: want.a, e: want.e, p: e.pointerId, moved: false }; canvas.setPointerCapture(e.pointerId);
+    if (id) { canvas.style.cursor = "grabbing"; showGhosts(id); on.pick(id); }
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!hold) { if (!busy && e.pointerType === "mouse") canvas.style.cursor = on.free() && grab(e) ? "grab" : ""; return; }
+    if (e.pointerId !== hold.p) return; if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 6) hold.moved = true;
+    if (!hold.id) { view.a = want.a = hold.a - (e.clientX - hold.x) * 0.008; view.e = want.e = Math.min(1.45, Math.max(0.12, hold.e + (e.clientY - hold.y) * 0.006)); dirty = true; return; }
+    aim(e); if (hold.moved && ray.ray.intersectPlane(ground, hitAt)) { const g = parts[hold.id]; g.position.copy(hitAt); g.rotation.set(0, 0, 0); dirty = true; }
+  });
+  const drop = (e) => {
+    if (!hold || e.pointerId !== hold.p) return; const { id, moved } = hold; hold = null; canvas.style.cursor = ""; if (!id) return;
+    let best = null, d = Math.max(64, canvas.clientWidth * 0.11);
+    for (const g of ghosts.children) { const [x, y] = screen(g.position), k = Math.hypot(x - e.clientX, y - e.clientY); if (k < d) { d = k; best = g.userData.id; } }
+    showGhosts(null);
+    if (!moved) return on.tap(id);
+    if (best && e.type === "pointerup") { if (best !== id) { const a = parts[id]; parts[id] = parts[best]; parts[best] = a; parts[id].userData.id = id; parts[best].userData.id = best; lay(id); } on.place(best, true); }
+    else { move(parts[id], V(...laid(id)), LIE[id] || [0, 0, 0], 300, 3); on.miss(id); }
+  };
+  canvas.addEventListener("pointerup", drop); canvas.addEventListener("pointercancel", drop);
+
+  // The strip: 132 ft is drawn shorter than life, or the finish would be out of sight.
+  const LONG = 900, cars = [];
+  { const clay = new T.Mesh(new T.PlaneGeometry(LONG + 1600, 130), M(0xb9744a, 1)); clay.rotation.x = -PI / 2; clay.position.set(LONG / 2, 0, 0); clay.receiveShadow = true; const grass = new T.Mesh(new T.PlaneGeometry(4000, 3000), M(BLUE, 1)); grass.rotation.x = -PI / 2; grass.position.set(LONG / 2, -0.3, 0); strip.add(grass, clay);
+    const dash = new T.InstancedMesh(new T.BoxGeometry(14, 0.2, 1.6), M(0xf4f6fc), 64), post = new T.InstancedMesh(new T.ConeGeometry(3.4, 10, 18), M(0xffd400), 96), d = new T.Object3D(); post.castShadow = true;
+    for (let i = 0; i < 64; i++) { d.position.set(-300 + i * 26, 0.05, 0); d.updateMatrix(); dash.setMatrixAt(i, d.matrix); }
+    for (let i = 0; i < 96; i++) { d.position.set(-300 + Math.floor(i / 2) * 36, 5, i % 2 ? 60 : -60); d.updateMatrix(); post.setMatrixAt(i, d.matrix); } strip.add(dash, post);
+    const line = (x, n) => { const g = new T.Group(); for (let i = 0; i < 26; i++) for (let j = 0; j < 2; j++) g.add(box(4.6, 0.25, 5, (i + j) % 2 ? rim : black, x + j * 4.6, 0.1, -62.5 + i * 5)); strip.add(g); if (n) for (const z of [-66, 66]) strip.add(rod(1.6, 70, rim, x, 35, z)); if (n) { const c = document.createElement("canvas"); c.width = 1024; c.height = 128; const q = c.getContext("2d"); q.fillStyle = "#ffd400"; q.fillRect(0, 0, 1024, 128); q.fillStyle = "#0a1230"; q.font = "800 92px Saira,sans-serif"; q.textAlign = "center"; q.fillText("FINISH", 512, 98); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const b = new T.Mesh(new T.PlaneGeometry(134, 17), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide })); b.position.set(x, 64, 0); b.rotation.y = -PI / 2; strip.add(b); } };
+    line(28, false); line(LONG, true);
+    strip.add(mesh(new T.CylinderGeometry(60, 60, 128, 40, 1, false), M(0xa8663f, 1), LONG * 0.55, -55.5, 0, PI / 2)); }
+  const jump = (x) => { const c = LONG * 0.55, a = (x - c) / 22; return Math.abs(a) < 1 ? (1 - a * a) * 4.4 : x > c && x < c + 110 ? Math.sin(((x - c - 22) / 88) * PI) * 15 * (x > c + 22 ? 1 : 0) : 0; };
+  const puff = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: 0xd8dcea, transparent: true, opacity: 0.55, depthWrite: false }), 40); puff.frustumCulled = false; strip.add(puff);
+
+  function raceOn(list, tick, done) { // list: [{build, result}], the player first
+    for (const c of cars.splice(0)) strip.remove(c.g);
+    bench.visible = false; strip.visible = true; busy = true; world.background.set(0x06206f);
+    list.forEach(({ build: b, result: r }, i) => { const g = truck(b.pinion); g.userData.at.body.userData.dress(b.color, b.name); g.position.z = list.length > 1 ? (i ? -27 : 27) : 0; strip.add(g); const sag = {}; for (const f of r.faults) sag[f.part] = f; cars.push({ g, b, r, sag, at: g.userData.at, off: null, end: r.stop === null ? LONG : LONG * r.stop }); });
+    const SLOW = 1.5, last = Math.max(...cars.map((c) => c.r.time)) * SLOW * 1000, puffs = [], d = new T.Object3D(); let t0 = null, prev = 0;
+    const reach = (c, s) => { const k = s / c.r.time; return LONG * (k < 1 ? 0.35 * k + 0.65 * k * k : 1 + (k - 1) * 1.65); };
+    const side = innerWidth < 700;
+    anim.push((now) => {
+      t0 ??= now + (still ? 0 : 900); const ms = now - t0, s = Math.max(0, ms / 1000 / SLOW), dt = Math.min(0.05, (now - (prev || now)) / 1000); prev = now;
+      for (const c of cars) {
+        const before = c.g.position.x; let x = reach(c, s);
+        if (c.r.stop !== null && x > c.end) { c.hit ??= s; const q = Math.min(1, (s - c.hit) / 0.8); x = c.end + 70 * (1 - (1 - q) ** 2); } else if (x > LONG) { const q = Math.min(1, (x - LONG) / 500); x = LONG + 150 * (1 - (1 - q) ** 2); }
+        const y = jump(x); c.g.position.set(x, y, c.g.position.z); const spin = (x - before) / 5.5; for (const w of WHEELS) if (c.at[w] !== c.off) c.at[w].rotation.z -= spin * (w === "fl" || w === "rl" ? -1 : 1); c.g.getObjectByName("spur").rotation.z -= spin * 2; c.at.pinion.rotation.z += spin * 5;
+        let pitch = (jump(x + 4) - jump(x - 4)) / 16, roll = 0;
+        const front = c.sag.front, rear = c.sag.rear, landed = x > LONG * 0.55 + 110;
+        if (front && (landed || /loose/.test(front.text))) pitch -= 0.06 + 0.03 * Math.sin(now / 45); if (rear && (landed || /loose/.test(rear.text))) pitch += 0.06 + 0.03 * Math.sin(now / 50);
+        if (c.hit !== undefined) { const f = c.r.faults[0]; if (WHEELS.includes(f.part)) { if (!c.off) { c.off = c.at[f.part]; strip.attach(c.off); c.v = V(150, 70, f.part.endsWith("r") ? 9 : -9); } roll = (f.part.endsWith("r") ? 1 : -1) * 0.11; pitch += f.part[0] === "f" ? -0.09 : 0.09; } }
+        if (c.off) { c.v.y -= 260 * dt; c.off.position.addScaledVector(c.v, dt); if (c.off.position.y < 5.5) { c.off.position.y = 5.5; c.v.y = Math.abs(c.v.y) * 0.55; c.v.x *= 0.985; } c.off.rotateZ(-c.v.x * dt * 0.18); }
+        c.g.rotation.set(roll, 0, pitch);
+        const hot = c.r.faults.some((f) => f.part === "pinion" && !/short/.test(f.text)); if (hot && s > 0.8 && Math.random() < 0.5) puffs.push({ p: V(x - 6, y + 14, c.g.position.z), v: V(-8, 16, 0), k: 0 });
+      }
+      if (puffs.length > 40) puffs.splice(0, puffs.length - 40); for (let i = 0; i < 40; i++) { const p = puffs[i]; if (p) { p.k += dt; p.p.addScaledVector(p.v, dt); d.position.copy(p.p); d.scale.setScalar(Math.max(0.001, 2 + p.k * 5 - Math.max(0, p.k - 1) * 12)); } else d.scale.setScalar(0.001); d.updateMatrix(); puff.setMatrixAt(i, d.matrix); } puff.instanceMatrix.needsUpdate = true;
+      const me = cars[0].g.position, mid = cars.length > 1 ? (me.x * 2 + Math.max(me.x - 90, Math.min(me.x + 90, cars[1].g.position.x))) / 3 : me.x;
+      cam.position.set(mid + (side ? 62 : 46), side ? 62 : 42, side ? 190 : 128); cam.lookAt(mid + (side ? 4 : 14), 12, 0); sun.position.set(mid - 30, 90, 50); sun.target.position.set(mid, 0, 0); dirty = true;
+      tick(s, cars.map((c) => Math.min(1, c.g.position.x / LONG)));
+      if (ms < last + 1500) return true; busy = false; done(); return false;
+    });
+  }
+  function home() { strip.visible = false; bench.visible = true; world.background.set(BLUE); sun.position.set(-30, 90, 50); sun.target.position.set(0, 0, 0); dirty = true; }
+
+  const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const was = tall; tall = w / h < 1.15; gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = tall ? 36 : 32; cam.updateProjectionMatrix(); if (was !== tall) { for (const p of PARTS) if (!build.on.includes(p.id)) lay(p.id); } on.sized(); dirty = true; };
+  function frame(now) {
+    loop = requestAnimationFrame(frame);
+    if (anim.length) { const run = anim; anim = []; anim = [...run.filter((f) => f(now)), ...anim]; }
+    if (!strip.visible) { let d = Math.abs(want.a - view.a) + Math.abs(want.e - view.e) + Math.abs(want.r - view.r) / 50 + want.t.distanceTo(view.t) / 20; if (d > 0.002) { for (const k of ["a", "e", "r"]) view[k] += (want[k] - view[k]) * 0.13; view.t.lerp(want.t, 0.13); dirty = true; }
+      if (dirty) { const c = Math.cos(view.e) * view.r; cam.position.set(view.t.x + Math.sin(view.a) * c, view.t.y + Math.sin(view.e) * view.r, view.t.z + Math.cos(view.a) * c); cam.lookAt(view.t); } }
+    if (dirty) { dirty = false; gl.render(world, cam); }
+  }
+  const api = {
+    load(b) { build = b; lifted = false; driver.visible = false; setPinion(); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
+    dress() { parts.body.userData.dress(build.color, build.name); dirty = true; },
+    pinion() { setPinion(); if (build.on.includes("pinion")) slide(build.mesh); dirty = true; },
+    slide, whole, near, focus, home, race: raceOn,
+    place(id, done) { busy = true; const g = parts[id], flip = id === "fl" || id === "rl"; move(g, HOME[id], [0, flip ? PI : 0, 0], 420, g.position.y > 6 ? 0 : 12, () => { seat(id); busy = false; done(); }); },
+    lift(up) { if (up === lifted) return; lifted = up; if (build.on.includes("body")) move(parts.body, up ? V(...laid("body")) : HOME.body, [0, 0, 0], 420, 14); },
+    tool(id, turn) { driver.visible = !!id; if (id) { const [p, n] = TOOL[id]; driver.position.copy(p); driver.quaternion.setFromUnitVectors(V(0, 1, 0), n); driver.rotateY(-(turn || 0) * 0.16); } dirty = true; },
+    spot(id) { return screen(build.on.includes(id) ? HOME[id] : parts[id].position); }, goal: (id) => screen(HOME[id]), get busy() { return busy || anim.length > 0; },
+  };
+  size(); new ResizeObserver(size).observe(canvas); loop = requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange", () => { cancelAnimationFrame(loop); if (!document.hidden) { dirty = true; loop = requestAnimationFrame(frame); } });
+  document.fonts?.ready.then(() => api.dress());
+  return api;
+}

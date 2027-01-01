@@ -1,6 +1,6 @@
 // Checks what every page shares: links, files, ids, picture sizes and text contrast.
 const test = require("node:test"), assert = require("node:assert"), fs = require("node:fs");
-const PAGES = ["index", "battery-finder", "repair-costs", "decals", "prints"].map((p) => p + ".html");
+const PAGES = ["index", "battery-finder", "repair-costs", "decals", "prints", "build"].map((p) => p + ".html");
 const read = (f) => fs.readFileSync(`${__dirname}/${f}`, "utf8"), css = read("site.css");
 const all = (s, re) => [...s.matchAll(re)].map((m) => m[1]);
 const nav = (s) => s.match(/<nav[\s\S]*?<\/nav>/)[0];
