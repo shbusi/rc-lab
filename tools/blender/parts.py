@@ -402,6 +402,14 @@ def crown():
     ball(0.55, 0, 0, 4.6, "A", seg=12)
 for i, (make_, foot) in enumerate([(cone, "D"), (duck, "D"), (burger, "D"), (donut, "D"), (cactus, "D"), (wrench, "D"), (shark, "S"), (rocket, "S"), (robot, "S"), (dino, "S"), (trophy, "A"), (crown, "A")]):
     rod(1.55, 0, 0.42, foot, 24, c=0.1); make_(); done(f"top{i + 1}", upright=True)
+# The champion's crown, worn by whoever leads the weekly board. It sits on the roof in place of the topper.
+shell([(2.9, 0), (3.5, 0), (3.6, 0.35), (3.45, 0.6), (3.45, 1.5), (3.6, 1.75), (3.5, 2.1), (2.9, 2.1)], "A", 40); lathe([(0.001, 0.4), (2.9, 0.4), (3.0, 2.2), (2.5, 3.6), (1.4, 4.4), (0.001, 4.6)], "#e0182d", 28)
+for i in range(8):
+    a = i * TAU / 8; tall = 5.6 if i % 2 == 0 else 4.3; o = upright([[(-1.25, 1.9), (1.25, 1.9), (0.45, 3.2), (0, tall), (-0.45, 3.2)]], -0.2, 0.2, "A", 0.07); o.data.transform(Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((3.2, 0, 0)) @ Matrix.Rotation(0.1, 4, "Y"))
+    q = 3.2 + tall * 0.1; ball(0.5, q * math.cos(a), q * math.sin(a), tall + 0.2, "A", seg=12); ball(0.42, 3.5 * math.cos(a), 3.5 * math.sin(a), 1.05, ("#ffffff", "#0bb3d9")[i % 2], seg=10)
+    cage([(q * 0.84 * math.cos(a), q * 0.84 * math.sin(a), 2.0), (2.5 * math.cos(a), 2.5 * math.sin(a), 4.3), (0, 0, 5.3)], 0.22, "A", 1) if i % 2 == 0 else None
+ball(0.8, 0, 0, 5.9, "A", seg=14)
+done("champ", upright=True)
 box(-4.6, 4.6, -4.6, 4.6, 0.3, 7.2, "#ffd400", 0.3); box(-5, 5, -5, 5, 6.6, 8.6, "#ffd400", 0.3)
 for s_ in (0, 1): o = box(-1, 1, -5.15, 5.15, 0.2, 8.8, "#0b3bd9", 0.1); o.data.transform(Matrix.Rotation(s_ * math.pi / 2, 4, "Z"))
 for s_ in (-1, 1): bpy.ops.mesh.primitive_torus_add(major_radius=1.5, minor_radius=0.5, major_segments=18, minor_segments=8); add(bpy.context.object, "#0b3bd9", Matrix.Translation((0, s_ * 1.7, 9.9)) @ Matrix.Rotation(s_ * 0.5, 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Y"))

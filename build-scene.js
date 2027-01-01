@@ -27,7 +27,7 @@ function gear(teeth, width, mat, hole = 0.35) {
 // Graded parts and trail pieces, modelled in Blender by tools/blender/parts.py. A GLB is a short JSON list followed by raw numbers.
 const kit = {};
 export async function loadKit() {
-  const res = await fetch("models/truck-parts.glb?v=4"); if (!res.ok) throw new Error("parts: " + res.status);
+  const res = await fetch("models/truck-parts.glb?v=5"); if (!res.ok) throw new Error("parts: " + res.status);
   const buf = await res.arrayBuffer(), size = new DataView(buf).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, size)));
   const read = (i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type]; return new { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType](buf, 28 + size + (v.byteOffset || 0) + (a.byteOffset || 0), n); };
   for (const n of j.nodes) kit[n.name] = j.meshes[n.mesh].primitives.map((p) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(read(p.attributes.POSITION), 3)); g.setAttribute("normal", new T.BufferAttribute(read(p.attributes.NORMAL), 3)); if ("COLOR_0" in p.attributes) g.setAttribute("color", new T.BufferAttribute(read(p.attributes.COLOR_0), 4, j.accessors[p.attributes.COLOR_0].normalized)); g.setIndex(new T.BufferAttribute(read(p.indices), 1)); return [g, j.materials[p.material].name]; });
@@ -86,7 +86,7 @@ function body(up) {
   const wing = group(box(5, 0.5, 21, black, 0, 5.4, 0), box(5.4, 2.6, 0.5, red, 0, 5.2, 10.6), box(5.4, 2.6, 0.5, red, 0, 5.2, -10.6), box(1.4, 5.4, 0.5, black, 0.6, 2.7, 5), box(1.4, 5.4, 0.5, black, 0.6, 2.7, -5)); wing.position.set(-20, 8, 0); wing.children[0].rotation.z = 0.14;
   g.add(flag, bar, wing); g.userData.extras = (n) => [flag, bar, wing].forEach((o, i) => (o.visible = !!(n & (1 << i))));
   const hat = new T.Group(); hat.position.set(-1.4, [13.5, 13.7, 13.35, 13.15][up], 0); g.add(hat);
-  g.userData.topper = (n) => { if (hat.userData.n === n) return; hat.userData.n = n; hat.clear(); if (n) hat.add(part("top" + n, 3)); };
+  g.userData.topper = (n) => { if (hat.userData.n === n) return; hat.userData.n = n; hat.clear(); if (n) hat.add(part(n === CROWN ? "champ" : "top" + n, 3)); };
   g.userData.dress = (color, name, rank = 0) => {
     paint.color.set(COLORS[color]); const x = c.getContext("2d"); x.clearRect(0, 0, 512, 160);
     x.fillStyle = [0, 2, 4].includes(color) ? "#0a1230" : "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
@@ -111,7 +111,8 @@ const TALL = { rear: [-14, 1.6, 30], front: [13, 1.6, 30], motor: [-20, 2.2, 47]
 const LIE = { rshock: [0, 0, PI / 2], fshock: [0, 0, PI / 2], fl: [-PI / 2, 0, 0], fr: [-PI / 2, 0, 0], rl: [-PI / 2, 0, 0], rr: [-PI / 2, 0, 0], pinion: [-PI / 2, 0, 0] };
 const TOOL = { rear: [V(-AX + 1.5, 7.6, 1.8), V(0, 1, 0)], front: [V(AX + 1.5, 7.6, 1.8), V(0, 1, 0)], motor: [V(-3.9, 8.8, 4), V(0, 0, 1)], fl: [V(AX, 5.5, -16), V(0, 0, -1)], fr: [V(AX, 5.5, 16), V(0, 0, 1)], rl: [V(-AX, 5.5, -16), V(0, 0, -1)], rr: [V(-AX, 5.5, 16), V(0, 0, 1)] };
 
-const trim = (at, b) => { at.body.userData.dress(b.color, b.name, b.rank); at.body.userData.topper(b.topper || 0); at.body.userData.extras(b.extras || 0); for (const w of WHEELS) at[w].userData.gold(!!(b.extras & 8)); };
+const CROWN = -1; let king = false, mine = null, out = null; // the leader of the weekly board wears the crown, and only on their own screen
+const trim = (at, b) => { at.body.userData.dress(b.color, b.name, b.rank); at.body.userData.topper(king && b === mine ? CROWN : b.topper || 0); at.body.userData.extras(b.extras || 0); for (const w of WHEELS) at[w].userData.gold(!!(b.extras & 8)); };
 function truck(b) { const t = new T.Group(), at = {}; t.add(chassis()); for (const p of PARTS) { at[p.id] = make(p.id, b); at[p.id].position.copy(HOME[p.id]); if (p.id === "fl" || p.id === "rl") at[p.id].rotation.y = PI; t.add(at[p.id]); } t.add(make("bumper", b)); t.userData.at = at; return t; }
 const OWN = { body: 4, bumper: 5, rear: 0, front: 0, rshock: 1, fshock: 1, motor: 2, fl: 3, fr: 3, rl: 3, rr: 3 }; // which grade a part follows
 function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? battery() : id === "body" ? body(up) : id === "bumper" ? part("bumper" + up, up) : WHEELS.includes(id) ? wheel(up) : shocks(up); }
@@ -257,7 +258,7 @@ export function scene(canvas, on) {
   function drive(b, result, items, steer, tick, done) {
     for (const o of [...load.children]) load.remove(o);
     bench.visible = strip.visible = false; trail.visible = true; busy = true; world.background.set(0x06206f);
-    const g = truck(b), at = g.userData.at; trim(at, b); load.add(g); for (const id of ["motor", "pinion", "battery", "rshock", "fshock"]) at[id].visible = false; // the body hides these
+    const g = truck(b), at = g.userData.at; trim(at, b); load.add(g); out = () => trim(at, b); for (const id of ["motor", "pinion", "battery", "rshock", "fshock"]) at[id].visible = false; // the body hides these
     g.traverse((m) => { if (metals.includes(m.material)) m.castShadow = false; }); // tires and body make the shadow
     const can = perks(b.up), put = (a) => a.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }); let list = put(items), got = [], goal = Infinity, quick = 1, crash = false, prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, smash = can.smash, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
     const last = can.seconds * (result.stop ?? 1), fault = result.faults[0];
@@ -295,10 +296,11 @@ export function scene(canvas, on) {
     if (dirty) { dirty = false; gl.render(world, cam); }
   }
   const api = {
-    load(b) { build = b; lifted = false; driver.visible = false; setPinion(); for (const id in OWN) remake(id); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
+    load(b) { mine = build = b; lifted = false; driver.visible = false; setPinion(); for (const id in OWN) remake(id); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
     dress() { trim(parts, build); dirty = true; },
     pinion() { setPinion(); if (build.on.includes("pinion")) slide(build.mesh); dirty = true; },
     upgrade(k) { const ids = Object.keys(OWN).filter((i) => OWN[i] === k); ids.forEach(remake); api.dress(); for (const i of ids) if (build.on.includes(i)) seat(i); burst(ids, ["#a3abc0", "#ffffff", "#ff5b6b", "#c9b8ff"][build.up[k]]); },
+    crown(on, show) { if (king === on) return; king = on; trim(parts, build); out?.(); dirty = true; if (show) burst(["body"], "#ffd400"); },
     hat() { trim(parts, build); burst(["body"], "#ffd400"); }, // a topper lands on the roof
     photo(w, h) { // the truck from its best side, for the picture to share
       const was = gl.getPixelRatio(), c = document.createElement("canvas"); c.width = w; c.height = h; gl.setPixelRatio(1); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = 32; cam.updateProjectionMatrix();

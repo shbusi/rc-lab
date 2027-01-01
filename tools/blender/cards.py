@@ -26,7 +26,7 @@ def lamp(at, size, power, color=(1, 1, 1)):
     l = bpy.data.lights.new("l", "AREA"); l.size = size; l.energy = power; l.color = color; o = bpy.data.objects.new("l", l); sc.collection.objects.link(o); o.location = at; o.rotation_euler = (-Vector(at)).to_track_quat("-Z", "Y").to_euler()
 lamp((-14, -16, 22), 12, 5200); lamp((20, -10, 6), 7, 2400, (1, 0.9, 0.75)); lamp((4, 18, 12), 10, 4200, (0.75, 0.85, 1)); lamp((-18, -6, -4), 8, 900)
 cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70
-POSE = {"wheel": (0, 0, 22), "shock": (0, 24, 12), "arm": (-62, 0, 32), "motor": (0, 0, 48), "bolt": (0, 28, 0), "spring": (0, 28, 0), "gear": (0, 0, 30), "body": (0, 0, -42), "bumper": (0, 0, -58), "top": (0, 0, -62), "crate": (0, 0, -32)}
+POSE = {"wheel": (0, 0, 22), "shock": (0, 24, 12), "arm": (-62, 0, 32), "motor": (0, 0, 48), "bolt": (0, 28, 0), "spring": (0, 28, 0), "gear": (0, 0, 30), "body": (0, 0, -42), "bumper": (0, 0, -58), "top": (0, 0, -62), "crate": (0, 0, -32), "champ": (0, 0, -20)}
 FIXED = {}
 def fixed(k): # a material named by its color
     if k not in FIXED: FIXED[k] = mat(k, [(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4) for c in (int(k[i:i + 2], 16) / 255 for i in (1, 3, 5))], 0.38, 0)
@@ -34,11 +34,11 @@ def fixed(k): # a material named by its color
 only = ARGS.get("only", "").split("+") if ARGS.get("only") else list(parts)
 for o in parts.values(): o.hide_render = True
 for name in only:
-    o = parts[name]; kind = name.rstrip("0123456789"); g = TRAIL.get(name) or (3 if kind in ("top", "crate") else int(name[-1])); o.hide_render = False
+    o = parts[name]; kind = name.rstrip("0123456789"); g = TRAIL.get(name) or (3 if kind in ("top", "crate", "champ") else int(name[-1])); o.hide_render = False
     for s in o.material_slots: k = s.material.name.split(".")[0]; s.material = fixed(k) if k[0] == "#" else REST.get(k) or (ACCENT[g] if k == "A" else LILAC if name == "gear" else GRADE[g])
     if kind == "bumper": # the front one is enough
         b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.x < 0], context="VERTS"); b.to_mesh(o.data); b.free()
-    if kind in ("body", "bumper", "top", "crate"): o.data.transform(Matrix.Scale(1 if kind in ("top", "crate") else 0.2, 4) @ Matrix.Translation(-sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)))
+    if kind in ("body", "bumper", "top", "crate", "champ"): o.data.transform(Matrix.Scale(1 if kind in ("top", "crate", "champ") else 0.2, 4) @ Matrix.Translation(-sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)))
     o.parent = None; o.rotation_mode = "XYZ"; o.rotation_euler = Euler([math.radians(a) for a in POSE[kind]]); o.location = (0, 0, 0); bpy.context.view_layer.update()
     view = Vector((0, -1, 0.42)).normalized(); quat = (-view).to_track_quat("-Z", "Y"); pts = [quat.inverted() @ (o.matrix_world @ v.co) for v in o.data.vertices]
     lo = [min(p[i] for p in pts) for i in range(3)]; hi = [max(p[i] for p in pts) for i in range(3)]; mid = Vector([(a + b) / 2 for a, b in zip(lo, hi)])

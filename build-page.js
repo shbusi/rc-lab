@@ -3,7 +3,7 @@ import { scene, loadKit, star, COLORS } from "./build-scene.js";
 const { PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, MOST, pace, stretch, total, worth, TOPPERS, RANKS, ALL, has, open, points, rank, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
 const $ = (i) => document.getElementById(i), panel = $("panel"), KEY = "rc-build", COLOR_NAMES = ["Yellow", "Red", "Orange", "Teal", "White", "Purple"];
 const HOUSE = decode("1_SHOP-TRUCK_4_17_58_66.74.62.78.66.72.80");
-let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, found = 0, wk = null, pid = null, step = "bench", bench, rival = null;
+let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, found = 0, wk = null, pid = null, king = null, lead = null, step = "bench", bench, rival = null;
 
 try {
   const o = JSON.parse(localStorage.getItem(KEY)), f = fresh();
@@ -16,9 +16,10 @@ try {
   if (TOPPERS[o?.b?.topper - 1] && has(found, o.b.topper)) b.topper = +o.b.topper;
   if (Array.isArray(o?.wk?.got)) wk = { week: o.wk.week, run: [o.wk.got] }; else if (Array.isArray(o?.wk?.run)) wk = o.wk;
   if (/^[0-9a-f-]{36}$/.test(o?.pid)) pid = o.pid;
+  if (typeof o?.king === "string") king = o.king;
   if (o?.b?.extras) b.extras = o.b.extras & owned;
 } catch {}
-const tallyUp = () => points(b.up, found, owned, best), save = () => { b.rank = rank(tallyUp()); try { localStorage.setItem(KEY, JSON.stringify({ b, best, stash, owned, found, wk, pid })); } catch {} };
+const tallyUp = () => points(b.up, found, owned, best), save = () => { b.rank = rank(tallyUp()); try { localStorage.setItem(KEY, JSON.stringify({ b, best, stash, owned, found, wk, pid, king })); } catch {} };
 b.rank = rank(tallyUp());
 const fromLink = () => decode(new URLSearchParams(location.hash.slice(1)).get("r"));
 rival = fromLink();
@@ -29,14 +30,23 @@ const beep = (f, ms, type = "square", vol = 0.05, to = f) => {
   if (quiet) return;
   try { audio ??= new AudioContext(); audio.resume(); const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + ms / 1000); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + ms / 1000); } catch {}
 };
-const SOUNDS = { bolt: 0.3, spring: 0.5, gear: 0.5, upgrade: 0.7, smash: 0.7 }, files = {}, clips = {}; // how loud each one plays
+const SOUNDS = { bolt: 0.3, spring: 0.5, gear: 0.5, upgrade: 0.7, smash: 0.7, heart: 0.8 }, files = {}, clips = {}; // how loud each one plays
 // Browsers keep a sound for a day: raise v when one changes.
 for (const k in SOUNDS) files[k] = fetch(`sounds/${k}.mp3?v=2`).then((x) => (x.ok ? x.arrayBuffer() : null), () => null);
 // Browsers allow sound only after a tap, so this runs on the button that starts something.
 const tune = () => { try { audio ??= new AudioContext(); audio.resume(); for (const k in files) { const f = files[k]; delete files[k]; f.then((d) => d && audio.decodeAudioData(d)).then((c) => { if (!c) return; const x = c.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < 0.02) i++; clips[k] = { c, from: i / c.sampleRate }; }).catch(() => {}); } } catch {} };
-const gain = (k, rate = 1) => {
-  if (quiet) return; tune(); const clip = clips[k]; if (!clip) return beep({ bolt: 700, spring: 880, gear: 1175, upgrade: 1047, smash: 150 }[k] * rate, 120, "triangle", 0.12);
-  const o = audio.createBufferSource(), g = audio.createGain(); o.buffer = clip.c; o.playbackRate.value = rate; g.gain.value = SOUNDS[k]; o.connect(g).connect(audio.destination); o.start(0, clip.from);
+const gain = (k, rate = 1, vol = 1) => {
+  if (quiet) return; tune(); const clip = clips[k]; if (!clip) return beep({ bolt: 700, spring: 880, gear: 1175, upgrade: 1047, smash: 150, heart: 130 }[k] * rate, 120, "triangle", 0.12);
+  const o = audio.createBufferSource(), g = audio.createGain(); o.buffer = clip.c; o.playbackRate.value = rate; g.gain.value = SOUNDS[k] * vol; o.connect(g).connect(audio.destination); o.start(0, clip.from);
+};
+// The heart beats faster and louder as more points are at stake, and the score beats with it for anyone playing without sound.
+let risky = 0, beating = 0;
+const heart = (points) => { risky = points; if (risky && !beating) thump(); };
+const thump = () => {
+  if (!risky || !document.body.classList.contains("racing")) { beating = 0; return; }
+  const k = Math.min(1, risky / 360);
+  if (!document.hidden) { gain("heart", 1, 0.45 + 0.55 * k); if (!matchMedia("(prefers-reduced-motion:reduce)").matches) $("clock").animate([{ transform: "scale(1)" }, { transform: `scale(${1.04 + 0.06 * k})` }, { transform: "scale(1)" }], 260); }
+  beating = setTimeout(thump, 60000 / (72 + 88 * k));
 };
 let hits = 0; // rocks knocked away: the pitch changes each time, so no two in a row sound the same
 const CLIMB = [0.66, 0.74, 0.88, 0.99, 1.11]; // bolts picked up in a row climb a scale: G A C D E
@@ -157,7 +167,7 @@ function collect() {
   bench.drive(car, run, course(Date.now()), () => { const now = performance.now(), dt = Math.min(0.1, (now - beat) / 1000); beat = now; if (keys) put(aim + keys * 2.7 * dt); return aim; }, (t, last, got, what) => {
     if (what === "crash") { beep(110, 420, "sawtooth", 0.11, 38); navigator.vibrate?.([80, 40, 120]); } else if (what === "rock") { row = 0; beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what === "smash") { gain("smash", [1, 0.9, 1.08][hits++ % 3]); navigator.vibrate?.(25); } else if (what === "crate") { crate = true; gain("upgrade", 1.12); navigator.vibrate?.([20, 30, 40]); } else if (what) { if (what === "bolt") { row = t - lastBolt < 1.2 ? Math.min(row + 1, CLIMB.length - 1) : 0; lastBolt = t; gain("bolt", CLIMB[row]); } else gain(what); navigator.vibrate?.(8); }
     const s = sum(got), text = leg ? `<div>Stretch ${leg}, points x${leg + 1}</div><div class="got"><span>${atStake() + worth(counts(got)) * (leg + 1)} at stake</span><span>${total(pots)} safe</span></div>` : `<div>${Math.ceil(perks(car.up).seconds - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}${crate ? "<span>1 crate</span>" : ""}</div>`;
-    if (text !== shown) clock.innerHTML = shown = text;
+    heart(what === "crash" || !leg ? 0 : atStake() + worth(counts(got)) * (leg + 1)); if (text !== shown) clock.innerHTML = shown = text;
   }, ended);
   // After the drive: the points so far are safe. Extra stretches pay more each time, but what they earn is only yours once you bank it.
   function ended(got, end) {
@@ -166,16 +176,17 @@ function collect() {
     if (end.crash) { const lost = atStake() + worth(now) * (leg + 1); return finish(`You hit a rock and lost the ${lost} points at stake. The other ${total(pots)} are yours.`); }
     if (run.stop !== null) return finish("");
     if (leg === MOST) { pots.push(...stake); return finish("You cleared every stretch there is."); }
+    const goal = pid && built() && lead !== null && king !== monday() ? (total(pots) + atStake() > lead ? ` ${leg ? "Banking" : "Stopping"} now would take the crown.` : ` The crown is at ${lead} points.`) : "";
     const left = leg ? end.left : perks(car.up).guard, risk = atStake(), safe = total(pots);
     beep(660, 110, "triangle", 0.12); setTimeout(() => beep(880, 160, "triangle", 0.12), 110);
     clock.innerHTML = shown = `<div>${safe + risk} points</div>`;
-    show("choice", `<h2>${leg ? `${risk} points at stake` : `${safe} points, and they're safe`}</h2><p role="status">${leg ? `Bank them now, or go for x${leg + 2}. Hit a rock and the ${risk} are gone. Your first ${safe} are safe.` : "Want more? The next stretch is faster and full of rocks, and its points count double."}${left ? ` Your bumpers can take ${left} more ${left === 1 ? "rock" : "rocks"}.` : ""}</p>
+    show("choice", `<h2>${leg ? `${risk} points at stake` : `${safe} points, and they're safe`}</h2><p role="status">${leg ? `Bank them now, or go for x${leg + 2}. Hit a rock and the ${risk} are gone. Your first ${safe} are safe.` : "Want more? The next stretch is faster and full of rocks, and its points count double."}${left ? ` Your bumpers can take ${left} more ${left === 1 ? "rock" : "rocks"}.` : ""}${goal}</p>
 <div class="row"><button type="button" class="go" id="more">One more for x${leg + 2}</button><button type="button" class="go alt" id="bank">${leg ? `Bank ${risk} points` : "Finish here"}</button></div>`); inView();
     $("bank").onclick = () => { const won = leg > 0; pots.push(...stake); if (won) { gain("upgrade"); navigator.vibrate?.([30, 40, 60]); } finish(won ? `You banked ${risk} extra points.` : ""); };
     $("more").onclick = () => { leg++; aim = 0; shown = ""; wheel(`Stretch ${leg}: points x${leg + 1}`); end.more(stretch(Date.now() % 1e9, leg), pace(leg), left); };
   }
   function finish(story) {
-    document.body.classList.remove("racing");
+    heart(0); document.body.classList.remove("racing");
     const s = sum(all), record = built() && total(pots) > (wk?.week === monday() ? total(wk.run) : 0); if (record) wk = { week: monday(), run: pots }; for (const k of KINDS) stash[k] += s[k];
     const was = b.rank, prize = crate ? open(found, Math.random()) : null; if (prize) { found |= 1 << (prize.id - 1); b.topper = prize.id; count("found", "build"); } else if (crate) { stash.gear += 3; s.gear += 3; }
     save(); bench.dress(); const next = () => hauled(s, run, total(pots), record, story); if (prize) unbox(prize, was, next); else next();
@@ -224,7 +235,13 @@ const nextUp = (i) => GRADES[b.up[i] + 1], affordable = () => UPS.findIndex((u, 
 // The weekly board: the best single drive since Monday. Only players who join are on it.
 const monday = () => { const d = Math.floor(Date.now() / 864e5); return new Date((d - ((d + 3) % 7)) * 864e5).toISOString().slice(0, 10); };
 const nth = (v) => v + (v % 100 > 10 && v % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][v % 10] || "th");
-const ask = async (method = "GET") => { const r = await fetch("/board", { method, headers: { ...(pid && { "x-player": pid }), ...(method === "POST" && { "content-type": "application/json" }) }, ...(method === "POST" && { body: JSON.stringify({ build: encode(b), run: wk.run }) }) }); return r.json(); };
+const ask = async (method = "GET") => { const r = await fetch("/board", { method, headers: { ...(pid && { "x-player": pid }), ...(method === "POST" && { "content-type": "application/json" }) }, ...(method === "POST" && { body: JSON.stringify({ build: encode(b), run: wk.run }) }) }); return crown(await r.json()); };
+// Every answer from the board says who leads it. Tells the truck to put the crown on or take it off.
+const crown = (w) => {
+  if (!w.top) return w; lead = w.top[0]?.score || 0; const on = w.me?.place === 1, had = king === w.week;
+  bench.crown(on, on && !had); if (on !== had) { king = on ? w.week : null; save(); w.won = on; w.lost = !on && !!w.me; if (on) gain("upgrade"); } return w;
+};
+const beaten = (w) => `${w.top[0].name} took your crown with ${w.top[0].score} points.`;
 const thisWeek = () => wk?.week === monday() && built(); // there is a drive from this week to send
 const send = () => ask(thisWeek() ? "POST" : "GET");
 function weekly(said) {
@@ -235,15 +252,15 @@ function weekly(said) {
 }
 function drawBoard(w, said) {
   const left = w.ends - Date.now(), d = Math.floor(left / 864e5), h = Math.max(1, Math.round(left / 36e5)), ends = d >= 1 ? `${d} ${d === 1 ? "day" : "days"}` : `${h} ${h === 1 ? "hour" : "hours"}`;
-  const row = (r, i) => `<li${r.me ? ' class="me"' : ""}><b>${i}</b>${r.topper ? `<img src="img/parts/top${r.topper}.webp" alt="" width="40" height="40">` : '<i></i>'}<span><b><i style="background:${COLORS[r.color] || COLORS[0]}"></i>${esc(r.name)}${r.me ? " (you)" : ""}</b><span>${RANKS[r.rank]?.name || ""}</span></span><b>${r.score}</b></li>`;
+  const row = (r, i) => `<li${r.me ? ' class="me"' : ""}><b>${i === 1 ? '<img src="img/parts/champ.webp" alt="1" width="34" height="34">' : i}</b>${r.topper ? `<img src="img/parts/top${r.topper}.webp" alt="" width="40" height="40">` : '<i></i>'}<span><b><i style="background:${COLORS[r.color] || COLORS[0]}"></i>${esc(r.name)}${r.me ? " (you)" : ""}</b><span>${RANKS[r.rank]?.name || ""}</span></span><b>${r.score}</b></li>`;
   const mine = w.me && !w.top.some((r) => r.me) ? `<li class="gap" aria-hidden="true"></li>${row({ ...b, name: called(b, "YOU"), me: true, score: w.me.score }, w.me.place)}` : "";
-  const state = said || (w.me ? `You're ${nth(w.me.place)} of ${w.of}.` : pid ? "Go for a drive to get on this week's board." : w.of ? "Join with your best drive this week." : "Nobody is on it yet this week. The first place is open.");
+  const state = said || (w.lost ? esc(beaten(w)) + " Beat it to get it back." : w.me?.place === 1 ? "The crown is yours until someone beats your score." : w.me ? `You're ${nth(w.me.place)} of ${w.of}.` : pid ? "Go for a drive to get on this week's board." : w.of ? "Join with your best drive this week." : "Nobody is on it yet this week. The first place is open.");
   show("board", `<h2>Weekly board</h2><p role="status">${state}</p><p class="small">Your best drive counts, with every stretch you banked. Bolts are 1 point, springs 2 and gears 5. Ends in ${ends}.${w.lastMe ? ` You came ${nth(w.lastMe.place)} last week.` : ""}</p>
 <div class="row" style="margin-bottom:12px">${pid ? "" : '<button type="button" class="go" id="join">Join the board</button>'}<button type="button" class="go${pid ? "" : " alt"}" id="drive">${built() ? "Go for a drive" : "Drive the shop truck"}</button><button type="button" id="back">Done</button></div>
 ${w.top.length ? `<ol class="board">${w.top.map((r, i) => row(r, i + 1)).join("")}${mine}</ol>` : ""}${w.last.length ? `<h3>Last week's top ${w.last.length === 1 ? "driver" : w.last.length}</h3><ol class="board">${w.last.map((r, i) => row(r, i + 1)).join("")}</ol>` : ""}
 ${pid ? '<button type="button" class="plain" id="leave">Leave the board</button>' : ""}`, true);
   $("drive").onclick = collect; $("back").onclick = back; if ($("join")) $("join").onclick = () => join();
-  if ($("leave")) $("leave").onclick = async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Remove my scores?"; return; } try { if (!(await ask("DELETE")).left) throw 0; pid = null; save(); weekly("You're off the board, and your scores are deleted."); } catch { e.target.textContent = "That didn't work. Try again."; } };
+  if ($("leave")) $("leave").onclick = async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Remove my scores?"; return; } try { if (!(await ask("DELETE")).left) throw 0; pid = king = null; bench.crown(false); save(); weekly("You're off the board, and your scores are deleted."); } catch { e.target.textContent = "That didn't work. Try again."; } };
 }
 function join(said) {
   if (!built()) { show("board", `<h2>Finish your truck first</h2><p>The board shows the truck you built. Fit all ${PARTS.length} parts, then come back.</p><div class="row"><button type="button" class="go" id="bench2">Build it</button><button type="button" id="back">Back</button></div>`); $("bench2").onclick = () => home(); $("back").onclick = () => weekly(); return; }
@@ -257,7 +274,7 @@ function hauled(s, run, points, top, story) {
   show("hauled", `<h2>${tally(s) ? `You brought back ${tally(s)}` : "Nothing this time"}</h2><p role="status" id="place">${story ? story + " " : ""}${points} points${top ? ", your best drive this week" : ""}.</p><p>${f ? `${f.text} That ended the run early.` : tip}</p>
 <div class="row">${f ? '<button type="button" class="go" id="mend">Fix it</button>' : ""}<button type="button" class="go${f ? " alt" : ""}" id="box">${i >= 0 ? "Upgrade your truck" : "Open the workshop"}</button><button type="button" id="drive">Drive again</button><button type="button" id="shelf">Collection</button><button type="button" id="week">Weekly board</button><button type="button" id="back">Back to the bench</button></div>`);
   $("shelf").onclick = () => shelf(); $("week").onclick = () => weekly();
-  if (pid && top) send().then((w) => { if (step === "hauled" && w.me) $("place").textContent += ` That puts you ${nth(w.me.place)} of ${w.of}.`; }, () => {});
+  if (pid && top) send().then((w) => { if (step === "hauled" && w.me) $("place").textContent += w.won ? " You took the crown!" : w.lost ? ` ${beaten(w)}` : w.me.place === 1 ? " The crown is still yours." : ` That puts you ${nth(w.me.place)} of ${w.of}. The crown is at ${lead}.`; }, () => {});
   if (f) $("mend").onclick = () => fix(f.part); $("box").onclick = () => workshop(); $("drive").onclick = collect; $("back").onclick = back;
 }
 const SHOTS = ["arm", "shock", "motor", "wheel", "body", "bumper"]; // pictures from tools/blender/cards.py
@@ -324,6 +341,8 @@ ${mine.faults.length ? `<ul class="faults">${mine.faults.map((f) => `<li><span>$
 try {
   await loadKit();
   bench = scene($("bench"), { free: () => step === "bench", pick: (id) => note(missing(b, id).length ? `Fit the ${id === "body" ? "other parts" : list(missing(b, id).map(low))} first.` : `Drop the ${low(id)} on the yellow shape.`), tap: put, place: put, miss: (id) => note(missing(b, id).length ? `The ${low(id)} can't go on yet.` : `Drop the ${low(id)} closer to the yellow shape.`), sized: () => { if (bench && step === "bench") bench.whole(); else if (bench && step === "shelf" && built()) bench.near(); } });
-  bench.load(b); home(null, true);
+  bench.load(b); if (king && king !== monday()) king = null; bench.crown(!!king); home(null, true);
+  // Someone may have taken the crown since the last visit.
+  if (pid) ask().then((w) => { const p = panel.querySelector("[role=status]"); if (w.lost && (step === "ready" || step === "bench") && p) p.prepend(beaten(w) + " "); }, () => {});
   addEventListener("hashchange", () => { rival = fromLink(); if (step === "bench") home(); else if (step === "ready" || step === "result") ready(); });
 } catch (e) { console.error(e); panel.innerHTML = "<h2>The bench couldn't start</h2><p>Check your connection and reload. If that does not help, this browser may have WebGL turned off: try another one, or turn on hardware acceleration.</p>"; }
