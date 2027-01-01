@@ -119,19 +119,29 @@ const tally = (o) => list(KINDS.filter((k) => o[k]).map((k) => n(k, o[k])));
 const built = () => b.on.length === PARTS.length, back = () => (built() ? ready() : home());
 function collect() {
   const car = built() ? b : HOUSE;
-  const game = $("game"), clock = $("clock"), run = race(car); let aim = 0, keys = 0; count("drive", "build"); bench.tool(null);
+  const game = $("game"), clock = $("clock"), run = race(car); let aim = 0, keys = 0, shown = "", beat = performance.now(); count("drive", "build"); bench.tool(null);
   document.body.classList.add("racing");
-  show("drive", `<h2>Slide to steer</h2><div id="pad" role="slider" tabindex="0" aria-label="Steer" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i><span>${matchMedia("(pointer:coarse)").matches ? "Keep your thumb here" : "Move the mouse, or use the arrow keys"}</span></div>`, true); inView();
-  const pad = $("pad"), put = (v) => { aim = Math.max(-1, Math.min(1, v)); pad.firstChild.style.left = 50 + aim * 42 + "%"; pad.setAttribute("aria-valuenow", Math.round(aim * 100)); };
-  const touch = (e) => { if (e.type === "pointerdown") { pad.classList.add("used"); e.preventDefault(); } else if (e.pointerType === "touch" && !e.buttons) return; const r = game.getBoundingClientRect(); put(((e.clientX - r.left) / r.width - 0.5) * 2.5); };
+  show("drive", `<h2>Slide to steer</h2><div id="pad" role="slider" tabindex="0" aria-label="Steer" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i><span>${matchMedia("(pointer:coarse)").matches ? "Slide your thumb anywhere here" : "Move the mouse, or use the arrow keys"}</span></div>`, true); inView();
+  const pad = $("pad"), knob = pad.firstChild, put = (v) => { aim = Math.max(-1, Math.min(1, v)); knob.style.transform = `translateX(${aim * (pad.clientWidth / 2 - 44)}px)`; const a = Math.round(aim * 100); pad.setAttribute("aria-valuenow", a); };
+  // A thumb steers by how far it slides, so it can land anywhere without the truck jumping. At full lock the start point follows, so turning back answers at once. A mouse points.
+  let hold = null; const sweep = Math.min(150, game.clientWidth * 0.3);
+  const touch = (e) => {
+    if (e.type === "pointerdown") { pad.classList.add("used"); e.preventDefault(); }
+    if (e.pointerType === "mouse") { const r = game.getBoundingClientRect(); return put(((e.clientX - r.left) / r.width - 0.5) * 2.5); }
+    if (e.type === "pointerdown") { hold = { id: e.pointerId, x: e.clientX - aim * sweep }; return; }
+    if (hold?.id !== e.pointerId) return;
+    if (e.type !== "pointermove") { hold = null; return; }
+    put((e.clientX - hold.x) / sweep); hold.x = e.clientX - aim * sweep;
+  }, FEEL = ["pointerdown", "pointermove", "pointerup", "pointercancel"];
   const key = (e) => { const d = { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1 }[e.key]; if (!d) return; e.preventDefault(); keys = e.type === "keydown" ? d : keys === d ? 0 : keys; };
-  game.addEventListener("pointerdown", touch); game.addEventListener("pointermove", touch); addEventListener("keydown", key); addEventListener("keyup", key); pad.focus({ preventScroll: true });
+  for (const f of FEEL) game.addEventListener(f, touch); addEventListener("keydown", key); addEventListener("keyup", key); pad.focus({ preventScroll: true });
   const sum = (got) => Object.fromEntries(KINDS.map((k) => [k, got.filter((g) => g === k).length]));
-  bench.drive(car, run, course(Date.now()), () => { if (keys) put(aim + keys * 0.045); return aim; }, (t, last, got, what) => {
+  bench.drive(car, run, course(Date.now()), () => { const now = performance.now(), dt = Math.min(0.1, (now - beat) / 1000); beat = now; if (keys) put(aim + keys * 2.7 * dt); return aim; }, (t, last, got, what) => {
     if (what === "rock") { beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what) { beep({ bolt: 700, spring: 880, gear: 1175 }[what], 90, "triangle", 0.12); navigator.vibrate?.(8); }
-    const s = sum(got); clock.innerHTML = `<div>${Math.ceil(30 - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}</div>`;
+    const s = sum(got), text = `<div>${Math.ceil(30 - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}</div>`;
+    if (text !== shown) clock.innerHTML = shown = text;
   }, (got) => {
-    game.removeEventListener("pointerdown", touch); game.removeEventListener("pointermove", touch); removeEventListener("keydown", key); removeEventListener("keyup", key); document.body.classList.remove("racing");
+    for (const f of FEEL) game.removeEventListener(f, touch); removeEventListener("keydown", key); removeEventListener("keyup", key); document.body.classList.remove("racing");
     const s = sum(got); for (const k of KINDS) stash[k] += s[k]; save(); hauled(s, run);
   });
 }

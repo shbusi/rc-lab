@@ -1,6 +1,6 @@
 // The 3D bench and the drag strip for build.html. Units are centimetres at 1/10 scale: x is forward, y is up, +z is the truck's right side.
 import * as T from "./lib/three.js";
-const { PARTS, WHEELS, DRIVE, missing, perks } = Build;
+const { PARTS, WHEELS, DRIVE, missing, perks, swerve } = Build;
 export const COLORS = ["#ffd400", "#e0182d", "#ff6a13", "#00a3b0", "#f4f6fc", "#6b3fd4"];
 const INK = 0x141b38, STEEL = 0xaab3c5, BLUE = 0x0b3bd9, PI = Math.PI;
 const V = (x, y, z) => new T.Vector3(x, y, z), ease = (t) => 1 - (1 - t) ** 3;
@@ -255,31 +255,36 @@ export function scene(canvas, on) {
     gear: () => { const g = group(part("gear", 3)); g.children[0].position.y = 6.4; g.scale.setScalar(1.15); return g; },
     rock: () => { const m = mesh(new T.SphereGeometry(8, 6, 5), stone, 0, 2, 0, 0.3, Math.random() * 6, 0.2); m.scale.y = 0.75; return group(m); },
   };
+  let sharp = true;
   function drive(b, result, items, steer, tick, done) {
     for (const o of [...load.children]) load.remove(o);
     bench.visible = strip.visible = false; trail.visible = true; busy = true; world.background.set(0x06206f);
-    const g = truck(b), at = g.userData.at; trim(at, b); load.add(g);
-    const can = perks(b.up), list = items.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }), got = []; let prev = null, time = 0, x = 0, z = 0, vz = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
+    const g = truck(b), at = g.userData.at; trim(at, b); load.add(g); for (const id of ["motor", "pinion", "battery"]) at[id].visible = false; // the body hides these
+    const can = perks(b.up), list = items.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }), got = []; let prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
     const last = result.stop === null ? DRIVE.seconds : DRIVE.seconds * result.stop, fault = result.faults[0];
+    for (const i of list) i.o.visible = true; gl.compile(world, cam); // ready every material now, so nothing stutters when a piece first shows up
     anim.push((now) => {
-      const dt = Math.min(0.1, (now - (prev ?? now)) / 1000); prev = now; time += dt; slow = Math.max(0, slow - dt); hop = Math.max(0, hop - dt);
+      const real = (now - (prev ?? now)) / 1000, dt = Math.min(0.1, real), ease = (k) => 1 - Math.exp(-k * dt); prev = now; time += dt;
+      // A phone that can't keep up gets a slightly softer picture instead of a jerky one.
+      if (time > 0.5 && real < 0.25) { beat += real; if (++beats === 24) { const res = gl.getPixelRatio(); if (beat / beats > 0.021 && res > 1.3) { gl.setPixelRatio(Math.max(1.3, res - 0.35)); sharp = false; } beat = beats = 0; } }
+      slow = Math.max(0, slow - dt); hop = Math.max(0, hop - dt);
       const over = time >= last; if (over) ended += dt;
-      const speed = can.speed * Math.min(1, time / 0.8) * (slow ? 0.45 : 1) * Math.max(0, 1 - ended / 0.9), want = over ? z : steer() * (DRIVE.half - 4);
-      x += speed * dt; const to = Math.max(-can.turn, Math.min(can.turn, (want - z) * 7)); vz += (to - vz) * Math.min(1, dt * 12); z += vz * dt * Math.min(1, speed / 60);
+      pace += ((slow ? 0.45 : 1) - pace) * ease(slow ? 14 : 5); const speed = can.speed * pace * Math.max(0, 1 - ended / 0.9), want = over ? z : steer() * (DRIVE.half - 4);
+      x += speed * dt; [z, vz] = swerve(z, vz, want, can.turn, dt * Math.min(1, speed / 60)); look += (z - look) * ease(7);
       g.position.set(x, Math.sin((hop / 0.4) * PI) * 6, z); for (const w of WHEELS) if (at[w] !== off) at[w].rotation.z -= ((speed * dt) / 5.5) * (w === "fl" || w === "rl" ? -1 : 1);
       if (over && result.stop !== null && WHEELS.includes(fault.part) && !off) { off = at[fault.part]; load.attach(off); v = V(speed + 60, 60, fault.part.endsWith("r") ? 30 : -30); }
       if (off) { v.y -= 240 * dt; off.position.addScaledVector(v, dt); if (off.position.y < 5.5) { off.position.y = 5.5; v.y = Math.abs(v.y) * 0.5; } v.x *= 1 - dt; off.rotateZ(-v.x * dt * 0.18); }
-      g.rotation.set(off ? (fault.part.endsWith("r") ? 0.11 : -0.11) : vz * 0.0011, -vz * 0.0035, hop ? 0.1 : 0);
+      g.rotation.set(off ? (fault.part.endsWith("r") ? 0.11 : -0.11) : vz * 0.0009, -vz * 0.0026, hop ? 0.1 : 0);
       for (const i of list) { i.o.visible = i.x > x - 60 && i.x < x + 620 && !i.took; if (!i.o.visible) continue; if (i.kind !== "rock") i.o.rotation.y += dt * 2.6;
         if (over || Math.abs(i.x - x) > 22) continue; const side = Math.abs(i.z - z);
         if (i.kind === "rock") { if (side < 15 && !i.hit) { i.hit = true; slow = can.slow; hop = 0.4; if (can.lose) got.splice(-can.lose); tick(time, last, got, "rock"); } } else if (side < can.reach) { i.took = true; i.o.visible = false; got.push(i.kind); tick(time, last, got, i.kind); } }
-      const side = cam.aspect < 1.15; cam.position.set(x - (side ? 128 : 100), side ? 92 : 56, z * 0.55); cam.lookAt(x + (side ? 40 : 52), 4, z * 0.35); sun.position.set(x - 30, 90, 50); sun.target.position.set(x + 20, 0, 0); dirty = true;
+      const side = cam.aspect < 1.15; cam.position.set(x - (side ? 128 : 100), side ? 92 : 56, look * 0.6); cam.lookAt(x + (side ? 40 : 52), 4, look * 0.45); sun.position.set(x - 30, 90, 50); sun.target.position.set(x + 20, 0, 0); dirty = true;
       tick(Math.min(time, last), last, got, null); if (ended < 1.3) return true; busy = false; done(got); return false;
     });
   }
-  function home() { strip.visible = trail.visible = false; bench.visible = true; world.background.set(BLUE); sun.position.set(-30, 90, 50); sun.target.position.set(0, 0, 0); dirty = true; }
+  function home() { strip.visible = trail.visible = false; bench.visible = true; if (!sharp) { sharp = true; gl.setPixelRatio(Math.min(2, devicePixelRatio)); } world.background.set(BLUE); sun.position.set(-30, 90, 50); sun.target.position.set(0, 0, 0); dirty = true; }
 
-  const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const was = tall; tall = w / h < 1.15; gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = tall ? 36 : 32; cam.updateProjectionMatrix(); if (was !== tall) { for (const p of PARTS) if (!build.on.includes(p.id)) lay(p.id); } on.sized(); dirty = true; };
+  const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const was = tall; tall = w / h < 1.15; if (sharp) gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = tall ? 36 : 32; cam.updateProjectionMatrix(); if (was !== tall) { for (const p of PARTS) if (!build.on.includes(p.id)) lay(p.id); } on.sized(); dirty = true; };
   function frame(now) {
     loop = requestAnimationFrame(frame);
     if (anim.length) { const run = anim; anim = []; anim = [...run.filter((f) => f(now)), ...anim]; }

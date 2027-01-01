@@ -38,7 +38,9 @@
     { name: "Motor", shot: "cans", does: "Drives faster" },
     { name: "Wheels", shot: "tyres", does: "Turns quicker" },
   ];
-  const perks = ([arms, shocks, motor, wheels]) => ({ reach: 15 + arms * 3, slow: [0.9, 0.65, 0.42, 0.2][shocks], lose: [2, 2, 1, 0][shocks], speed: DRIVE.speed * (1 + motor * 0.07), turn: 90 + wheels * 16 });
+  const perks = ([arms, shocks, motor, wheels]) => ({ reach: 15 + arms * 3, slow: [0.9, 0.65, 0.42, 0.2][shocks], lose: [2, 2, 1, 0][shocks], speed: DRIVE.speed * (1 + motor * 0.07), turn: 150 + wheels * 22 });
+  // Sideways movement on the trail: a spring with no overshoot, worked out exactly so it feels the same at any frame rate. turn is the top sideways speed.
+  const swerve = (z, vz, want, turn, dt) => { const w = turn / 14, far = (turn * Math.E) / w, gap = Math.max(-far, Math.min(far, z - want)), goal = z - gap, c = (vz + w * gap) * dt, fade = Math.exp(-w * dt); return [goal + (gap + c) * fade, (vz - w * c) * fade]; };
   const TRADES = [{ from: "bolt", to: "spring", take: 5 }, { from: "spring", to: "gear", take: 4 }];
   const canMake = (stash, e) => KINDS.every((k) => (stash[k] || 0) >= (e.cost[k] || 0));
   const pay = (stash, e) => Object.fromEntries(KINDS.map((k) => [k, (stash[k] || 0) - (e.cost[k] || 0)]));
@@ -98,6 +100,6 @@
     const t = m[5].split(".").map(Number), b = { ...fresh(), name: cleanName(m[1].replace(/-/g, " ")), color: +m[2], pinion: +m[3], mesh: +m[4], turns: Object.fromEntries(TURNS.map((k, i) => [k, t[i]])), on: PARTS.map((p) => p.id), extras: +(m[6] || 0), up: [...(m[7] || "0000")].map(Number) };
     return b.extras < 16 && b.color < COLORS && PINIONS.includes(b.pinion) && b.mesh <= 100 && t.every((v) => v <= 120) ? b : null;
   }
-  const api = { PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
+  const api = { PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
   if (typeof module !== "undefined") module.exports = api; else root.Build = api;
 })(this);

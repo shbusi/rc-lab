@@ -51,3 +51,9 @@ test("every grade helps on the trail, and never in a race", () => {
   assert.ok(P(2, 3).speed * B.DRIVE.seconds <= B.course(1).at(-1).x + 60, "the trail must not run out of pieces");
   assert.deepEqual(B.race(good({ up: [3, 3, 3, 3] })), B.race(good()));
 });
+test("steering is quick, never overshoots, and feels the same at any frame rate", () => {
+  const go = (fps, t, turn = 150) => { let z = 0, v = 0, top = 0, peak = 0; for (let i = 0; i < Math.round(fps * t); i++) { [z, v] = B.swerve(z, v, 36, turn, 1 / fps); top = Math.max(top, v); peak = Math.max(peak, z); } return { z, top, peak }; };
+  for (const fps of [20, 30, 60, 120]) { const r = go(fps, 1.5); assert.ok(Math.abs(r.z - 36) < 0.5 && r.peak < 36.01 && r.top <= 151, `${fps} ${JSON.stringify(r)}`); }
+  for (const t of [0.1, 0.2, 0.4]) assert.ok(Math.abs(go(30, t).z - go(120, t).z) < 0.5);
+  assert.ok(go(60, 0.3).z > 24, "most of the way in 0.3 s"); assert.ok(go(60, 0.2, B.perks([0, 0, 0, 3]).turn).z > go(60, 0.2).z);
+});
