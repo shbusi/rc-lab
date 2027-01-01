@@ -2,13 +2,18 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RC pinion picker</title>
-<meta name="claude:search" content="RC car gearing tool that puts a Traxxas Slash 4x4 VXL and an Arrma Granite 4x4 side by side. Change pinion, spur, battery and tire size to see final drive ratio, no-load top speed and motor load, or enter a target speed to find the pinion. Blue page with live drawings of meshing gears. Also a gear ratio, FDR and rollout calculator.">
+<meta name="claude:search" content="RC car gearing tool that puts a Traxxas Slash 4x4 VXL and an Arrma Granite 4x4 side by side. Change pinion, spur, battery and tire size to see final drive ratio, no-load top speed and motor load, or enter a target speed to find the pinion. Opens on two RC trucks racing on a clay track, then a blue page with live drawings of meshing gears. Also a gear ratio, FDR and rollout calculator.">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light;--blue:#0b3bd9;--deep:#06206f;--ink:#0a1230;--hot:#ffd400}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.hero{background:#0b62e0 url(img/hero.jpg) center 70%/cover;color:#fff;aspect-ratio:16/8;max-height:680px;width:100%;padding-block:clamp(16px,2.6vw,36px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:clamp(8px,1.6vw,20px)}.brand img{width:36px;height:36px;border-radius:8px}
+.pic{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;margin-bottom:20px}
 .in{max-width:1240px;margin:auto}
 .top{background:var(--blue);color:#fff}
 h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px}
@@ -36,13 +41,15 @@ button{width:auto;cursor:pointer;background:var(--deep);color:#fff;padding:0 18p
 @keyframes s{to{transform:rotate(1turn)}}
 .rev{animation-direction:reverse}
 @media(prefers-reduced-motion:reduce){.gear{animation:none}}
-@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:repeat(2,minmax(0,1fr))}svg{max-height:210px}}
+@media(max-width:640px){.hero{aspect-ratio:auto;min-height:400px;background:linear-gradient(#0a5fe0 30%,#0a5fe000 48%),url(img/hero.jpg) 62% bottom/auto 72% no-repeat #0a5fe0}.two{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:repeat(2,minmax(0,1fr))}svg{max-height:210px}}
 </style></head><body>
-<header class="band top"><div class="in">
-<h1>Slash vs Granite: pick your pinion</h1>
-<p>Set up both trucks the way you run them. Speeds are theoretical, no-load figures at 3.7 V per cell.</p>
-<div class="two" id="trucks"></div></div></header>
+<header class="band hero"><div class="in">
+<div class="brand"><img src="img/icon-180.png" alt="">RC pinion picker</div>
+<h1>Slash vs Granite: pick your pinion</h1></div></header>
 <main>
+<section class="band top"><div class="in">
+<p>Set up both trucks the way you run them. Speeds are theoretical, no-load figures at 3.7 V per cell.</p>
+<div class="two" id="trucks"></div></div></section>
 <section class="band"><div class="in">
 <h2>What pinion gets you there?</h2>
 <p>Yellow is the smallest pinion that reaches your target on paper. Blue is what you have set above.</p>
@@ -51,13 +58,13 @@ button{width:auto;cursor:pointer;background:var(--deep);color:#fff;padding:0 18p
 <button id="share" type="button">Copy link to this setup</button><button id="reset" type="button">Reset</button><span id="msg" role="status"></span></div>
 <div class="two" id="bars"></div></div></section>
 <section class="band deep"><div class="in two">
-<div><h2>Before you buy a bigger pinion</h2>
+<div><img class="pic" src="img/heat.jpg" alt="Illustration of an RC motor glowing hot beside its pinion and spur gear" loading="lazy"><h2>Before you buy a bigger pinion</h2>
 <p>A taller gear makes the motor work harder for the same push. Go up a tooth or two at a time, then check motor and ESC temperature after a short run and stay inside the limits in your manual.</p>
 <p>This tool can't tell whether a pinion fits. Check your truck's gear chart for the sizes that mesh, and match the pitch and motor shaft size.</p></div>
-<div><h2>Where the numbers come from</h2>
+<div><img class="pic" src="img/bench.jpg" alt="Illustration of a workbench with five pinion gears, a hex driver and an infrared thermometer" loading="lazy"><h2>Where the numbers come from</h2>
 <p>Final drive = spur ÷ pinion × internal ratio. Speed = Kv × volts ÷ final drive × tire circumference. Real speed is affected by voltage sag, drag and tires that balloon.</p>
 <p>Granite gearing: <a href="https://wheelspinmodels.co.uk/i/arrma-granite-4x4-3s-blx-326632/">retailer spec sheet</a>. Slash gearing: <a href="https://traxxas.com/media/productattach/C-68386-4/2/68386-4-OM-EN-R00.pdf">Traxxas manual</a>. Granite tire size is from a single store listing and Slash tire size is our estimate, so measure yours. Model years can differ.</p>
-<p>Not affiliated with Traxxas or Arrma.</p></div></div></section>
+<p>Not affiliated with Traxxas or Arrma. Pictures are AI-generated illustrations, not real models.</p></div></div></section>
 </main>
 <script src="gear.js"></script>
 <script>{

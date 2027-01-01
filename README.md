@@ -7,3 +7,11 @@
 - `node --test` 계산 검사
 
 차량을 추가할 때는 제조사 매뉴얼로 피니언, 스퍼, 내부비를 확인한다. Slash 타이어 지름(109mm)은 추정값이고 Granite(130mm)는 판매처 한 곳의 표기라 실측 확인이 필요하다.
+
+## 유튜브 영상
+
+- `video/out/`: 썸네일, 영어 자막, 제목·설명 문구
+- `video/scenes.html`: 장면 (숫자는 `gear.js`에서 계산)
+- `node video/render.js video/out/slash-vs-granite.mp4`: 영상 만들기 (playwright, ffmpeg 필요, 약 1분)
+
+저장소가 공개라서 완성 영상과 음악 원본(`video/audio/music.mp3`)은 올리지 않는다. 음악은 ElevenLabs의 "RC pinion picker - site and YouTube" 플로우에서 다시 받을 수 있다. `img/`의 그림과 내레이션도 ElevenLabs로 만들었다.

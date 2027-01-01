@@ -1,0 +1,91 @@
+1
+00:00:00,400 --> 00:00:03,360
+Your buddy's Granite walks away
+from your Slash on the straight.
+
+2
+00:00:03,840 --> 00:00:06,800
+Same 3S battery.
+So what's going on?
+
+3
+00:00:07,150 --> 00:00:09,230
+A big part of it is gearing.
+
+4
+00:00:09,310 --> 00:00:15,870
+Out of the box, the Slash 4x4 VXL runs
+a 13-tooth pinion on a 54-tooth spur.
+
+5
+00:00:15,950 --> 00:00:19,150
+The Granite 3S runs 15 on 57.
+
+6
+00:00:19,510 --> 00:00:24,070
+On paper, with no load, that's about
+42 miles an hour for the Slash,
+
+7
+00:00:24,190 --> 00:00:26,150
+and about 50 for the Granite.
+
+8
+00:00:26,230 --> 00:00:28,230
+The Granite's taller tires help, too.
+
+9
+00:00:28,580 --> 00:00:29,620
+Want 60?
+
+10
+00:00:29,860 --> 00:00:33,140
+On paper, the Slash needs
+a 19-tooth pinion.
+
+11
+00:00:33,180 --> 00:00:34,900
+The Granite needs an 18.
+
+12
+00:00:35,250 --> 00:00:38,370
+But don't just bolt on
+the biggest gear you can find.
+
+13
+00:00:38,490 --> 00:00:44,690
+Going from 13 teeth to 19 makes the motor
+work about 46% harder for the same push.
+
+14
+00:00:44,770 --> 00:00:46,130
+And that means heat.
+
+15
+00:00:46,490 --> 00:00:48,850
+So go up one or two teeth at a time.
+
+16
+00:00:49,050 --> 00:00:51,690
+Check your truck's gear chart,
+do a short run,
+
+17
+00:00:51,810 --> 00:00:54,250
+then check the motor temperature
+before you go again.
+
+18
+00:00:54,600 --> 00:00:57,720
+We made a free tool that does
+this math for your setup.
+
+19
+00:00:57,840 --> 00:01:02,040
+Change the tires, the battery, or the gears,
+and watch the numbers move.
+
+20
+00:01:02,120 --> 00:01:03,640
+The link is in the description.
+
