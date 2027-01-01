@@ -41,6 +41,6 @@ export default {
     return new Response(body, { ...(zip && { encodeBody: "manual" }), headers: {
       ...(zip && { "content-encoding": "gzip", vary: "accept-encoding" }),
       "content-type": f[1], "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin",
-      "cache-control": /^\/(img|fonts|models)\//.test(p) ? "public, max-age=86400" : "public, max-age=300" } });
+      "cache-control": /^\/(img|fonts|models|sounds)\//.test(p) ? "public, max-age=86400" : "public, max-age=300" } });
   },
 };

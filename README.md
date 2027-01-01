@@ -37,4 +37,4 @@
 
 - `video/bench-short/`: 정비용품 쇼츠(36초, 세로). `node video/bench-short/render.mjs <STL 폴더> <three 패키지 폴더> video/out/rc-bench-short.mp4` (약 3분). 유료 예정 STL은 저장소에 없으므로 따로 받은 묶음의 `stl` 폴더를 지정한다. 제목·설명은 `video/out/rc-bench-short.md`
 
-저장소가 공개라서 완성 영상과 음악 원본(`video/audio/music.mp3`)은 올리지 않는다. 음악은 ElevenLabs의 "RC pinion picker - site and YouTube" 플로우에서 다시 받을 수 있다. `img/`의 그림과 내레이션도 ElevenLabs로 만들었다.
+저장소가 공개라서 완성 영상과 음악 원본(`video/audio/music.mp3`)은 올리지 않는다. 음악은 ElevenLabs의 "RC pinion picker - site and YouTube" 플로우에서 다시 받을 수 있다. `img/`의 그림과 내레이션, `sounds/`의 게임 소리도 ElevenLabs로 만들었다("RC Lab build game - sounds" 플로우).

@@ -18,12 +18,21 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ b, best, s
 const fromLink = () => decode(new URLSearchParams(location.hash.slice(1)).get("r"));
 rival = fromLink();
 
-// Sounds are made on the spot, so there is nothing to download.
+// Small clicks are made on the spot. What you gain has a recorded sound, made with ElevenLabs.
 let audio = null, quiet = false;
 const beep = (f, ms, type = "square", vol = 0.05, to = f) => {
   if (quiet) return;
   try { audio ??= new AudioContext(); audio.resume(); const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + ms / 1000); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + ms / 1000); } catch {}
 };
+const SOUNDS = { bolt: 0.3, spring: 0.5, gear: 0.5, upgrade: 0.7 }, files = {}, clips = {}; // how loud each one plays
+for (const k in SOUNDS) files[k] = fetch(`sounds/${k}.mp3`).then((x) => (x.ok ? x.arrayBuffer() : null), () => null);
+// Browsers allow sound only after a tap, so this runs on the button that starts something.
+const tune = () => { try { audio ??= new AudioContext(); audio.resume(); for (const k in files) { const f = files[k]; delete files[k]; f.then((d) => d && audio.decodeAudioData(d)).then((c) => { if (!c) return; const x = c.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < 0.02) i++; clips[k] = { c, from: i / c.sampleRate }; }).catch(() => {}); } } catch {} };
+const gain = (k, rate = 1) => {
+  if (quiet) return; tune(); const clip = clips[k]; if (!clip) return beep({ bolt: 700, spring: 880, gear: 1175, upgrade: 1047 }[k] * rate, 120, "triangle", 0.12);
+  const o = audio.createBufferSource(), g = audio.createGain(); o.buffer = clip.c; o.playbackRate.value = rate; g.gain.value = SOUNDS[k]; o.connect(g).connect(audio.destination); o.start(0, clip.from);
+};
+const CLIMB = [0.66, 0.74, 0.88, 0.99, 1.11]; // bolts picked up in a row climb a scale: G A C D E
 const snap = () => { beep(190, 90, "triangle", 0.25, 70); navigator.vibrate?.(15); };
 $("mute").onclick = () => { quiet = !quiet; $("mute").setAttribute("aria-pressed", quiet); };
 
@@ -119,7 +128,7 @@ const tally = (o) => list(KINDS.filter((k) => o[k]).map((k) => n(k, o[k])));
 const built = () => b.on.length === PARTS.length, back = () => (built() ? ready() : home());
 function collect() {
   const car = built() ? b : HOUSE;
-  const game = $("game"), clock = $("clock"), run = race(car); let aim = 0, keys = 0, shown = "", beat = performance.now(); count("drive", "build"); bench.tool(null);
+  const game = $("game"), clock = $("clock"), run = race(car); tune(); let row = 0, lastBolt = -9, aim = 0, keys = 0, shown = "", beat = performance.now(); count("drive", "build"); bench.tool(null);
   document.body.classList.add("racing");
   show("drive", `<h2>Slide to steer</h2><div id="pad" role="slider" tabindex="0" aria-label="Steer" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i><span>${matchMedia("(pointer:coarse)").matches ? "Slide your thumb anywhere here" : "Move the mouse, or use the arrow keys"}</span></div>`, true); inView();
   const pad = $("pad"), knob = pad.firstChild, put = (v) => { aim = Math.max(-1, Math.min(1, v)); knob.style.transform = `translateX(${aim * (pad.clientWidth / 2 - 44)}px)`; const a = Math.round(aim * 100); pad.setAttribute("aria-valuenow", a); };
@@ -137,7 +146,7 @@ function collect() {
   for (const f of FEEL) game.addEventListener(f, touch); addEventListener("keydown", key); addEventListener("keyup", key); pad.focus({ preventScroll: true });
   const sum = (got) => Object.fromEntries(KINDS.map((k) => [k, got.filter((g) => g === k).length]));
   bench.drive(car, run, course(Date.now()), () => { const now = performance.now(), dt = Math.min(0.1, (now - beat) / 1000); beat = now; if (keys) put(aim + keys * 2.7 * dt); return aim; }, (t, last, got, what) => {
-    if (what === "rock") { beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what) { beep({ bolt: 700, spring: 880, gear: 1175 }[what], 90, "triangle", 0.12); navigator.vibrate?.(8); }
+    if (what === "rock") { row = 0; beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what) { if (what === "bolt") { row = t - lastBolt < 1.2 ? Math.min(row + 1, CLIMB.length - 1) : 0; lastBolt = t; gain("bolt", CLIMB[row]); } else gain(what); navigator.vibrate?.(8); }
     const s = sum(got), text = `<div>${Math.ceil(30 - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}</div>`;
     if (text !== shown) clock.innerHTML = shown = text;
   }, (got) => {
@@ -165,19 +174,19 @@ function workshop(said, quietly) {
 <h3>For looks</h3><ul class="make">${EXTRAS.map((e) => { const has = owned & e.bit, on = b.extras & e.bit; return row(e.name, has ? "Made" : `Costs ${tally(e.cost)}.`, `<button type="button" data-x="${e.bit}"${!has && !canMake(stash, e) ? " disabled" : ""} aria-label="${has ? (on ? "Take off" : "Put on") : "Make"} ${e.name.toLowerCase()}">${has ? (on ? "Take off" : "Put on") : "Make it"}</button>`); }).join("")}</ul>
 <div class="row"><button type="button" class="go" id="drive">Collect parts</button><button type="button" id="back">Done</button></div>`, quietly);
   panel.querySelectorAll("[data-up]").forEach((x) => (x.onclick = () => upgrade(+x.dataset.up)));
-  panel.querySelectorAll("[data-trade]").forEach((x) => (x.onclick = () => { const t = TRADES[x.dataset.trade]; stash[t.from] -= t.take; stash[t.to]++; beep(880, 90, "triangle", 0.15, 1320); save(); workshop(`Traded for ${n(t.to, 1)}.`, true); panel.querySelector(`[data-trade="${x.dataset.trade}"]`).focus({ preventScroll: true }); }));
-  panel.querySelectorAll("[data-x]").forEach((x) => (x.onclick = () => { const e = EXTRAS.find((i) => i.bit === +x.dataset.x), made = !(owned & e.bit); if (made) { stash = pay(stash, e); owned |= e.bit; b.extras |= e.bit; count("made", "build"); snap(); } else b.extras ^= e.bit; save(); bench.dress(); workshop(made ? `${e.name} made, and it's on your truck.` : ""); inView(); }));
+  panel.querySelectorAll("[data-trade]").forEach((x) => (x.onclick = () => { const t = TRADES[x.dataset.trade]; stash[t.from] -= t.take; stash[t.to]++; gain(t.to); save(); workshop(`Traded for ${n(t.to, 1)}.`, true); panel.querySelector(`[data-trade="${x.dataset.trade}"]`).focus({ preventScroll: true }); }));
+  panel.querySelectorAll("[data-x]").forEach((x) => (x.onclick = () => { const e = EXTRAS.find((i) => i.bit === +x.dataset.x), made = !(owned & e.bit); if (made) { stash = pay(stash, e); owned |= e.bit; b.extras |= e.bit; count("made", "build"); gain("upgrade"); } else b.extras ^= e.bit; save(); bench.dress(); workshop(made ? `${e.name} made, and it's on your truck.` : ""); inView(); }));
   $("drive").onclick = collect; $("back").onclick = back;
 }
 // An upgrade gets its own moment: the camera moves in, a short build-up, then the new part lands with sparks.
 function upgrade(i) {
   const g = nextUp(i), u = UPS[i], low = u.name.toLowerCase(), gap = matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 750; if (!g) return;
-  const before = grades(i); stash = pay(stash, g); b.up[i]++; save(); count("made", "build");
+  tune(); const before = grades(i); stash = pay(stash, g); b.up[i]++; save(); count("made", "build");
   if (built()) { bench.lift(true); bench.focus(u.shot); } else bench.whole();
   show("upgrade", `<h2>${g.name} ${low}</h2>${before}<p>Working on it.</p>`, true); inView();
   for (let k = 0; k < 4 && gap; k++) setTimeout(() => { beep(240 + k * 90, 70, "square", 0.05); navigator.vibrate?.(10); }, k * 170);
   setTimeout(() => {
-    if (step !== "upgrade") return; bench.upgrade(i); [523, 659, 784, 1047].slice(0, b.up[i] + 1).forEach((f, k) => setTimeout(() => beep(f, 220, "triangle", 0.18), k * 95)); navigator.vibrate?.([30, 40, 60]);
+    if (step !== "upgrade") return; bench.upgrade(i); gain("upgrade", [1, 0.89, 1, 1.12][b.up[i]]); navigator.vibrate?.([30, 40, 60]);
     const more = affordable();
     show("upgrade", `<h2>${g.name} ${low}</h2>${grades(i, true)}<p role="status">${u.does}.${nextUp(i) ? ` Next is ${nextUp(i).name.toLowerCase()}, for ${tally(nextUp(i).cost)}.` : " That's the top grade."}</p>
 <div class="row">${more >= 0 ? `<button type="button" class="go" id="more">Next: ${nextUp(more).name.toLowerCase()} ${UPS[more].name.toLowerCase()}</button>` : '<button type="button" class="go" id="drive">Take it for a drive</button>'}<button type="button" id="box">Workshop</button></div>`);
