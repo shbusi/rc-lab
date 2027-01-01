@@ -29,14 +29,15 @@ const kit = {};
 export async function loadKit() {
   const res = await fetch("models/truck-parts.glb"); if (!res.ok) throw new Error("parts: " + res.status);
   const buf = await res.arrayBuffer(), size = new DataView(buf).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, size)));
-  const read = (i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3 }[a.type]; return new { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType](buf, 28 + size + (v.byteOffset || 0) + (a.byteOffset || 0), n); };
-  for (const n of j.nodes) kit[n.name] = j.meshes[n.mesh].primitives.map((p) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(read(p.attributes.POSITION), 3)); g.setAttribute("normal", new T.BufferAttribute(read(p.attributes.NORMAL), 3)); g.setIndex(new T.BufferAttribute(read(p.indices), 1)); return [g, j.materials[p.material].name]; });
+  const read = (i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type]; return new { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType](buf, 28 + size + (v.byteOffset || 0) + (a.byteOffset || 0), n); };
+  for (const n of j.nodes) kit[n.name] = j.meshes[n.mesh].primitives.map((p) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(read(p.attributes.POSITION), 3)); g.setAttribute("normal", new T.BufferAttribute(read(p.attributes.NORMAL), 3)); if ("COLOR_0" in p.attributes) g.setAttribute("color", new T.BufferAttribute(read(p.attributes.COLOR_0), 4, j.accessors[p.attributes.COLOR_0].normalized)); g.setIndex(new T.BufferAttribute(read(p.indices), 1)); return [g, j.materials[p.material].name]; });
 }
 // Metals need something to reflect. scene() fills this in.
 const metals = [], metal = (color, rough, more) => { const m = new T.MeshPhysicalMaterial({ color, roughness: rough, metalness: 1, ...more }); metals.push(m); return m; };
 const shiny = metal(0xdfe4ef, 0.28);
 const GRADE = [M(0xa3abc0, 0.75), metal(0xc3cad8, 0.3), metal(0xff3b4e, 0.32), metal(0xc98bff, 0.2, { iridescence: 0.4, iridescenceIOR: 1.7 })], ACCENT = [red, red, M(0xffd400, 0.45), metal(0xffc53a, 0.25)], GOLD = metal(0xffc02e, 0.24);
-const part = (name, g) => group(...kit[name].map(([geo, mat]) => mesh(geo, { G: GRADE[g], A: ACCENT[g], S: shiny, D: black }[mat])));
+const BURNT = metal(0xffffff, 0.2, { vertexColors: true }), copper = metal(0xf0824a, 0.3); // titanium colored by heat: the colors come with the model
+const part = (name, g) => group(...kit[name].map(([geo, mat]) => mesh(geo, { G: geo.attributes.color && g === 3 ? BURNT : GRADE[g], A: ACCENT[g], S: shiny, D: black, C: copper }[mat])));
 
 // The pieces, each drawn around its own middle.
 function axle(front, up) { // both arms, the tower and the hubs
@@ -67,8 +68,8 @@ function wheel(up) {
   const lugs = new T.InstancedMesh(new T.BoxGeometry(0.75, 0.6, 1.7), rubber, 60), d = new T.Object3D();
   for (let i = 0; i < 60; i++) { const row = (i % 3) - 1, a = ((i + row * 0.5) * 2 * PI) / 60; d.position.set(5.45 * Math.cos(a), 5.45 * Math.sin(a), row * 1.75); d.rotation.set(0, 0, a + PI / 2); d.updateMatrix(); lugs.setMatrixAt(i, d.matrix); }
   lugs.castShadow = true;
-  const face = part("wheel" + up, up), g = group(tyre, lugs, face);
-  g.userData.gold = (on) => face.children.forEach((m, i) => { if (kit["wheel" + up][i][1] === "G") m.material = on ? GOLD : GRADE[up]; });
+  const face = part("wheel" + up, up), plain = face.children.map((m) => m.material), g = group(tyre, lugs, face);
+  g.userData.gold = (on) => face.children.forEach((m, i) => { if (kit["wheel" + up][i][1] === "G") m.material = on ? GOLD : plain[i]; });
   return g;
 }
 function body() {
@@ -260,6 +261,7 @@ export function scene(canvas, on) {
     for (const o of [...load.children]) load.remove(o);
     bench.visible = strip.visible = false; trail.visible = true; busy = true; world.background.set(0x06206f);
     const g = truck(b), at = g.userData.at; trim(at, b); load.add(g); for (const id of ["motor", "pinion", "battery"]) at[id].visible = false; // the body hides these
+    g.traverse((m) => { if (metals.includes(m.material)) m.castShadow = false; }); // tires and body make the shadow
     const can = perks(b.up), list = items.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }), got = []; let prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
     const last = result.stop === null ? DRIVE.seconds : DRIVE.seconds * result.stop, fault = result.faults[0];
     for (const i of list) i.o.visible = true; gl.compile(world, cam); // ready every material now, so nothing stutters when a piece first shows up

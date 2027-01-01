@@ -153,12 +153,14 @@ function hauled(s, run) {
 <div class="row">${f ? '<button type="button" class="go" id="mend">Fix it</button>' : ""}<button type="button" class="go${f ? " alt" : ""}" id="box">${i >= 0 ? "Upgrade your truck" : "Open the workshop"}</button><button type="button" id="drive">Drive again</button><button type="button" id="back">Back to the bench</button></div>`);
   if (f) $("mend").onclick = () => fix(f.part); $("box").onclick = () => workshop(); $("drive").onclick = collect; $("back").onclick = back;
 }
-const pips = (g) => `<span class="pips" aria-hidden="true">${GRADES.map((_, i) => `<i class="g${i <= g ? i : "x"}"></i>`).join("")}</span>`;
+const SHOTS = ["arm", "shock", "motor", "wheel"]; // pictures from tools/blender/cards.py
+const grades = (k, fresh) => `<span class="grades" aria-hidden="true">${GRADES.map((_, i) => `<img src="img/parts/${SHOTS[k]}${i}.webp" alt="" width="72" height="72" class="${i === b.up[k] ? (fresh ? "on new" : "on") : i < b.up[k] ? "had" : "yet"}">`).join("")}</span>`;
+const stock = () => `<ul class="stock">${KINDS.map((k) => `<li><img src="img/parts/${k}.webp" alt="" width="44" height="44">${n(k, stash[k])}</li>`).join("")}</ul>`;
 function workshop(said, quietly) {
   bench.home(); if (built()) { bench.lift(false); bench.near(); } else bench.whole();
   const row = (name, sub, button, extra = "") => `<li><span><b>${name}</b>${extra}<span>${sub}</span></span>${button}</li>`;
-  show("workshop", `<h2>Workshop</h2><p role="status">${said ? said + " " : ""}You have ${KINDS.map((k) => n(k, stash[k])).join(", ")}.</p>
-<ul class="make">${UPS.map((u, i) => { const g = nextUp(i); return row(`${GRADES[b.up[i]].name} ${u.name.toLowerCase()}`, g ? `${u.does}. ${g.name} costs ${tally(g.cost)}.` : `${u.does}. Top grade.`, g ? `<button type="button" data-up="${i}"${canMake(stash, g) ? "" : " disabled"} aria-label="Upgrade ${u.name.toLowerCase()} to ${g.name.toLowerCase()}">Upgrade</button>` : "", pips(b.up[i])); }).join("")}</ul>
+  show("workshop", `<h2>Workshop</h2><p role="status">${said || ""}</p>${stock()}
+<ul class="make">${UPS.map((u, i) => { const g = nextUp(i); return row(`${GRADES[b.up[i]].name} ${u.name.toLowerCase()}`, g ? `${u.does}. ${g.name} costs ${tally(g.cost)}.` : `${u.does}. Top grade.`, g ? `<button type="button" data-up="${i}"${canMake(stash, g) ? "" : " disabled"} aria-label="Upgrade ${u.name.toLowerCase()} to ${g.name.toLowerCase()}">Upgrade</button>` : "", grades(i)); }).join("")}</ul>
 <h3>Trade up</h3><ul class="make">${TRADES.map((t, i) => row(n(t.to, 1).replace(/^1 (.)/, (_, c) => c.toUpperCase()), `Costs ${n(t.from, t.take)}.`, `<button type="button" data-trade="${i}"${stash[t.from] >= t.take ? "" : " disabled"} aria-label="Trade for one ${MANY[t.to][0]}">Trade</button>`)).join("")}</ul>
 <h3>For looks</h3><ul class="make">${EXTRAS.map((e) => { const has = owned & e.bit, on = b.extras & e.bit; return row(e.name, has ? "Made" : `Costs ${tally(e.cost)}.`, `<button type="button" data-x="${e.bit}"${!has && !canMake(stash, e) ? " disabled" : ""} aria-label="${has ? (on ? "Take off" : "Put on") : "Make"} ${e.name.toLowerCase()}">${has ? (on ? "Take off" : "Put on") : "Make it"}</button>`); }).join("")}</ul>
 <div class="row"><button type="button" class="go" id="drive">Collect parts</button><button type="button" id="back">Done</button></div>`, quietly);
@@ -170,14 +172,14 @@ function workshop(said, quietly) {
 // An upgrade gets its own moment: the camera moves in, a short build-up, then the new part lands with sparks.
 function upgrade(i) {
   const g = nextUp(i), u = UPS[i], low = u.name.toLowerCase(), gap = matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 750; if (!g) return;
-  stash = pay(stash, g); b.up[i]++; save(); count("made", "build");
+  const before = grades(i); stash = pay(stash, g); b.up[i]++; save(); count("made", "build");
   if (built()) { bench.lift(true); bench.focus(u.shot); } else bench.whole();
-  show("upgrade", `<h2>${g.name} ${low}</h2><p>Working on it.</p>`, true); inView();
+  show("upgrade", `<h2>${g.name} ${low}</h2>${before}<p>Working on it.</p>`, true); inView();
   for (let k = 0; k < 4 && gap; k++) setTimeout(() => { beep(240 + k * 90, 70, "square", 0.05); navigator.vibrate?.(10); }, k * 170);
   setTimeout(() => {
     if (step !== "upgrade") return; bench.upgrade(i); [523, 659, 784, 1047].slice(0, b.up[i] + 1).forEach((f, k) => setTimeout(() => beep(f, 220, "triangle", 0.18), k * 95)); navigator.vibrate?.([30, 40, 60]);
     const more = affordable();
-    show("upgrade", `<h2>${g.name} ${low}</h2>${pips(b.up[i])}<p role="status" style="margin-top:10px">${u.does}.${nextUp(i) ? ` Next is ${nextUp(i).name.toLowerCase()}, for ${tally(nextUp(i).cost)}.` : " That's the top grade."}</p>
+    show("upgrade", `<h2>${g.name} ${low}</h2>${grades(i, true)}<p role="status">${u.does}.${nextUp(i) ? ` Next is ${nextUp(i).name.toLowerCase()}, for ${tally(nextUp(i).cost)}.` : " That's the top grade."}</p>
 <div class="row">${more >= 0 ? `<button type="button" class="go" id="more">Next: ${nextUp(more).name.toLowerCase()} ${UPS[more].name.toLowerCase()}</button>` : '<button type="button" class="go" id="drive">Take it for a drive</button>'}<button type="button" id="box">Workshop</button></div>`);
     if (more >= 0) $("more").onclick = () => upgrade(more); else $("drive").onclick = () => { bench.lift(false); collect(); }; $("box").onclick = () => workshop();
   }, gap);

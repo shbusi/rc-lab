@@ -8,7 +8,7 @@
 - `battery-finder.html` 배터리 찾기 화면, `batteries.js` 차량별 배터리 칸 치수와 배터리 치수·가격
 - `decals.html` 이름·번호 데칼 화면, `decals.js` 시트 그리기, `glyphs.js` 글자 윤곽(`tools/glyphs.py`로 생성, 글꼴 라이선스는 `FONT-LICENSES.txt`)
 - `prints.html` 3D 프린트 화면, `prints/pinion-tray.stl` 무료 파일(`tools/pinion_tray.py`로 생성). 유료 예정 파일은 저장소가 공개라서 올리지 않는다. 프린터 가격은 2027-01-01에 각 제조사 미국 상점에서 확인했다.
-- `build.html` 온라인 조립 게임. `build.js` 조립 순서·고장·기록 규칙, `build-page.js` 단계별 화면, `build-scene.js` 3D 작업대와 경주, `models/truck-parts.glb` 등급별 부품 모양(`tools/blender/parts.py`로 생성), `lib/three.js` 줄인 three.js(`build-scene.js`에서 새 three.js 기능을 쓰면 `tools/three.sh`로 다시 만든다). 친구 대결은 링크의 `#r=` 뒤에 차 설정을 담아 보내며 서버에 저장하지 않는다.
+- `build.html` 온라인 조립 게임. `build.js` 조립 순서·고장·기록 규칙, `build-page.js` 단계별 화면, `build-scene.js` 3D 작업대와 경주, `models/truck-parts.glb` 등급별 부품 모양(`tools/blender/parts.py`로 생성), `img/parts` 그 부품 그림(`tools/blender/cards.py`로 생성), `lib/three.js` 줄인 three.js(`build-scene.js`에서 새 three.js 기능을 쓰면 `tools/three.sh`로 다시 만든다). 친구 대결은 링크의 `#r=` 뒤에 차 설정을 담아 보내며 서버에 저장하지 않는다.
 - `tools/blender/` 화면 없는 리눅스에서 Blender를 돌리는 도구. `setup.sh <폴더>`로 한 번 준비하고 `run.py <폴더> <스크립트> 이름=값`으로 실행한다. 쓰는 법과 규칙은 `CLAUDE.md`.
 - `site.css` 모든 화면이 함께 쓰는 색, 글꼴, 메뉴, 버튼. 화면별 `<style>`에는 그 화면만의 모양을 둔다. 메뉴를 바꾸면 여섯 화면을 같이 고친다(`site.test.js`가 검사한다).
 - `img/*.webp` 화면에 쓰는 그림(`-720`은 휴대폰용). 같은 이름의 `.jpg`는 원본이자 공유 미리보기용이다.
