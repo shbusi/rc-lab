@@ -45,6 +45,19 @@ test("every trail can be driven clean, and pays for something", () => {
 test("extras cost what they say", () => {
   const e = B.EXTRAS[1]; assert.equal(B.canMake({ bolt: 40, spring: 5 }, e), false); assert.deepEqual(B.pay({ bolt: 45, spring: 6, gear: 2 }, e), { bolt: 5, spring: 0, gear: 2 });
 });
+test("a crate never repeats, and every drive has one", () => {
+  for (const luck of [0, 0.5, 0.999999]) { let found = 0; for (let i = 0; i < B.TOPPERS.length; i++) { const t = B.open(found, luck); assert.ok(t && !B.has(found, t.id)); found |= 1 << (t.id - 1); } assert.equal(found, B.ALL); assert.equal(B.open(found, luck), null); }
+  for (const seed of [1, 7, 99]) { const c = B.course(seed).filter((i) => i.kind === "crate"); assert.equal(c.length, 1); assert.ok(c[0].x < B.DRIVE.speed * B.DRIVE.seconds * 0.4, "reachable before the earliest breakdown"); }
+});
+test("rank goes up with what you own, and its top is exactly everything", () => {
+  const up = [3, 3, 3, 3, 3, 3]; assert.equal(B.RANKS[B.rank(0)].name, "Rookie"); assert.equal(B.points(up, B.ALL, 15, true), B.RANKS.at(-1).at); assert.equal(B.rank(B.points(up, B.ALL, 15, false)), 4);
+  for (let p = 1; p < 40; p++) assert.ok(B.rank(p) >= B.rank(p - 1));
+});
+test("topper and rank travel in the link, and older links still open", () => {
+  for (const more of [{ topper: 12, rank: 5 }, { topper: 0, rank: 1 }, { topper: 3, rank: 0, up: [1, 0, 0, 0, 0, 0] }]) { const b = good(more); assert.deepEqual(B.decode(B.encode(b)), b); }
+  assert.equal(B.decode(B.encode(good({ topper: 13 }))), null); assert.deepEqual(B.race(good({ topper: 12, rank: 5 })), B.race(good()));
+  assert.equal(B.decode("1_SHOP-TRUCK_4_17_58_66.74.62.78.66.72.80_0_0000").topper, 0);
+});
 test("every grade helps on the trail, and never in a race", () => {
   const P = (i, g) => B.perks([0, 1, 2, 3, 4, 5].map((k) => (k === i ? g : 0)));
   for (let g = 1; g < B.GRADES.length; g++) { assert.ok(P(0, g).reach > P(0, g - 1).reach); assert.ok(P(1, g).slow < P(1, g - 1).slow && P(1, g).lose <= P(1, g - 1).lose); assert.ok(P(2, g).speed > P(2, g - 1).speed); assert.ok(P(3, g).turn > P(3, g - 1).turn); assert.ok(P(4, g).seconds > P(4, g - 1).seconds); assert.ok(P(5, g).smash > P(5, g - 1).smash); }

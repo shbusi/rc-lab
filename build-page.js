@@ -1,20 +1,23 @@
 // The steps of the build bench: pick a part, tighten it, set the gears, paint the body, race.
-import { scene, loadKit, COLORS } from "./build-scene.js";
-const { PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
+import { scene, loadKit, star, COLORS } from "./build-scene.js";
+const { PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, TOPPERS, RANKS, ALL, has, open, points, rank, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
 const $ = (i) => document.getElementById(i), panel = $("panel"), KEY = "rc-build", COLOR_NAMES = ["Yellow", "Red", "Orange", "Teal", "White", "Purple"];
 const HOUSE = decode("1_SHOP-TRUCK_4_17_58_66.74.62.78.66.72.80");
-let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, step = "bench", bench, rival = null;
+let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, found = 0, step = "bench", bench, rival = null;
 
 try {
   const o = JSON.parse(localStorage.getItem(KEY)), f = fresh();
-  if (o && o.b) b = { name: cleanName(o.b.name || ""), color: COLORS[o.b.color] ? +o.b.color : 0, pinion: PINIONS.includes(o.b.pinion) ? o.b.pinion : f.pinion, mesh: o.b.mesh >= 0 && o.b.mesh <= 100 ? +o.b.mesh : f.mesh, turns: Object.fromEntries(Build.TURNS.filter((t) => o.b.turns?.[t] >= 0 && o.b.turns[t] <= 120).map((t) => [t, +o.b.turns[t]])), on: [], extras: 0, up: f.up.map((x, i) => (GRADES[o.b.up?.[i]] ? +o.b.up[i] : 0)) };
+  if (o && o.b) b = { name: cleanName(o.b.name || ""), color: COLORS[o.b.color] ? +o.b.color : 0, pinion: PINIONS.includes(o.b.pinion) ? o.b.pinion : f.pinion, mesh: o.b.mesh >= 0 && o.b.mesh <= 100 ? +o.b.mesh : f.mesh, turns: Object.fromEntries(Build.TURNS.filter((t) => o.b.turns?.[t] >= 0 && o.b.turns[t] <= 120).map((t) => [t, +o.b.turns[t]])), on: [], extras: 0, up: f.up.map((x, i) => (GRADES[o.b.up?.[i]] ? +o.b.up[i] : 0)), topper: 0, rank: 0 };
   for (const p of PARTS) if (o?.b?.on?.includes(p.id) && !missing(b, p.id).length) b.on.push(p.id);
   if (o?.best > 0) best = o.best;
   for (const k of KINDS) if (o?.stash?.[k] > 0) stash[k] = Math.floor(o.stash[k]);
   if (o?.owned > 0) owned = o.owned & 15;
+  if (o?.found > 0) found = o.found & ALL;
+  if (TOPPERS[o?.b?.topper - 1] && has(found, o.b.topper)) b.topper = +o.b.topper;
   if (o?.b?.extras) b.extras = o.b.extras & owned;
 } catch {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ b, best, stash, owned })); } catch {} };
+const tallyUp = () => points(b.up, found, owned, best), save = () => { b.rank = rank(tallyUp()); try { localStorage.setItem(KEY, JSON.stringify({ b, best, stash, owned, found })); } catch {} };
+b.rank = rank(tallyUp());
 const fromLink = () => decode(new URLSearchParams(location.hash.slice(1)).get("r"));
 rival = fromLink();
 
@@ -54,7 +57,7 @@ ${b.on.length ? "" : '<p><button type="button" class="alt2" id="drive">Or drive 
   if ($("over")) $("over").onclick = restart; else $("drive").onclick = collect;
 }
 const note = (t) => { if ($("note")) $("note").textContent = t; };
-function restart() { if ($("over").dataset.sure !== "1") { $("over").dataset.sure = "1"; $("over").textContent = "Take everything off?"; return; } b = { ...fresh(), extras: b.extras, up: b.up }; save(); bench.home(); bench.load(b); home(); }
+function restart() { if ($("over").dataset.sure !== "1") { $("over").dataset.sure = "1"; $("over").textContent = "Take everything off?"; return; } b = { ...fresh(), extras: b.extras, up: b.up, topper: b.topper, rank: b.rank }; save(); bench.home(); bench.load(b); home(); }
 
 function put(id) {
   if (bench.busy || step !== "bench") return;
@@ -118,9 +121,9 @@ function paint(first) {
 
 function ready(said) {
   inView();  bench.home(); bench.tool(null); bench.near(); const foe = rival || HOUSE;
-  show("ready", `<h2>${esc(called(b, "Your truck"))} is ready</h2><p role="status">${said ? said + " " : ""}${rival ? `You're up against ${esc(called(rival, "your friend"))}.` : "You're up against the shop truck."}${best ? ` Your best is ${sec(best)}.` : ""}</p>
-<div class="row"><button type="button" class="go" id="race">Race ${esc(called(foe, "your friend"))}</button><button type="button" class="go alt" id="drive">Collect parts</button><button type="button" id="box">Workshop</button><button type="button" id="regear">Change the gears</button><button type="button" id="repaint">Name and color</button><button type="button" class="plain" id="over">Start over</button></div>`);
-  $("race").onclick = go; $("drive").onclick = collect; $("box").onclick = () => workshop(); $("regear").onclick = () => fix("pinion"); $("repaint").onclick = () => paint(false); $("over").onclick = restart;
+  show("ready", `<h2>${esc(called(b, "Your truck"))} is ready</h2><p role="status">${RANKS[b.rank].name}. ${said ? said + " " : ""}${rival ? `You're up against ${esc(called(rival, "your friend"))}${rival.rank ? `, ${RANKS[rival.rank].name}` : ""}.` : "You're up against the shop truck."}${best ? ` Your best is ${sec(best)}.` : ""}</p>
+<div class="row"><button type="button" class="go" id="race">Race ${esc(called(foe, "your friend"))}</button><button type="button" class="go alt" id="drive">Collect parts</button><button type="button" id="box">Workshop</button><button type="button" id="shelf">Collection</button><button type="button" id="regear">Change the gears</button><button type="button" id="repaint">Name and color</button><button type="button" class="plain" id="over">Start over</button></div>`);
+  $("race").onclick = go; $("drive").onclick = collect; $("box").onclick = () => workshop(); $("shelf").onclick = () => shelf(); $("regear").onclick = () => fix("pinion"); $("repaint").onclick = () => paint(false); $("over").onclick = restart;
 }
 
 // Collecting: the truck drives itself, one thumb (or the arrow keys) steers.
@@ -129,7 +132,7 @@ const tally = (o) => list(KINDS.filter((k) => o[k]).map((k) => n(k, o[k])));
 const built = () => b.on.length === PARTS.length, back = () => (built() ? ready() : home());
 function collect() {
   const car = built() ? b : HOUSE;
-  const game = $("game"), clock = $("clock"), run = race(car); tune(); let row = 0, lastBolt = -9, aim = 0, keys = 0, shown = "", beat = performance.now(); count("drive", "build"); bench.tool(null);
+  const game = $("game"), clock = $("clock"), run = race(car); tune(); let crate = false, row = 0, lastBolt = -9, aim = 0, keys = 0, shown = "", beat = performance.now(); count("drive", "build"); bench.tool(null);
   document.body.classList.add("racing");
   show("drive", `<h2>Slide to steer</h2><div id="pad" role="slider" tabindex="0" aria-label="Steer" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i><span>${matchMedia("(pointer:coarse)").matches ? "Slide your thumb anywhere here" : "Move the mouse, or use the arrow keys"}</span></div>`, true); inView();
   const pad = $("pad"), knob = pad.firstChild, put = (v) => { aim = Math.max(-1, Math.min(1, v)); knob.style.transform = `translateX(${aim * (pad.clientWidth / 2 - 44)}px)`; const a = Math.round(aim * 100); pad.setAttribute("aria-valuenow", a); };
@@ -147,20 +150,61 @@ function collect() {
   for (const f of FEEL) game.addEventListener(f, touch); addEventListener("keydown", key); addEventListener("keyup", key); pad.focus({ preventScroll: true });
   const sum = (got) => Object.fromEntries(KINDS.map((k) => [k, got.filter((g) => g === k).length]));
   bench.drive(car, run, course(Date.now()), () => { const now = performance.now(), dt = Math.min(0.1, (now - beat) / 1000); beat = now; if (keys) put(aim + keys * 2.7 * dt); return aim; }, (t, last, got, what) => {
-    if (what === "rock") { row = 0; beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what === "smash") { gain("smash", [1, 0.9, 1.08][hits++ % 3]); navigator.vibrate?.(25); } else if (what) { if (what === "bolt") { row = t - lastBolt < 1.2 ? Math.min(row + 1, CLIMB.length - 1) : 0; lastBolt = t; gain("bolt", CLIMB[row]); } else gain(what); navigator.vibrate?.(8); }
-    const s = sum(got), text = `<div>${Math.ceil(perks(car.up).seconds - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}</div>`;
+    if (what === "rock") { row = 0; beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what === "smash") { gain("smash", [1, 0.9, 1.08][hits++ % 3]); navigator.vibrate?.(25); } else if (what === "crate") { crate = true; gain("upgrade", 1.12); navigator.vibrate?.([20, 30, 40]); } else if (what) { if (what === "bolt") { row = t - lastBolt < 1.2 ? Math.min(row + 1, CLIMB.length - 1) : 0; lastBolt = t; gain("bolt", CLIMB[row]); } else gain(what); navigator.vibrate?.(8); }
+    const s = sum(got), text = `<div>${Math.ceil(perks(car.up).seconds - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}${crate ? "<span>1 crate</span>" : ""}</div>`;
     if (text !== shown) clock.innerHTML = shown = text;
   }, (got) => {
     for (const f of FEEL) game.removeEventListener(f, touch); removeEventListener("keydown", key); removeEventListener("keyup", key); document.body.classList.remove("racing");
-    const s = sum(got); for (const k of KINDS) stash[k] += s[k]; save(); hauled(s, run);
+    const s = sum(got); for (const k of KINDS) stash[k] += s[k]; const was = b.rank, prize = crate ? open(found, Math.random()) : null; if (prize) { found |= 1 << (prize.id - 1); b.topper = prize.id; count("found", "build"); } else if (crate) { stash.gear += 3; s.gear += 3; }
+    save(); bench.dress(); if (prize) unbox(prize, was, () => hauled(s, run)); else hauled(s, run);
   });
+}
+const howMany = () => TOPPERS.filter((t) => has(found, t.id)).length;
+const risen = (was) => (b.rank > was ? `<p class="rise">You're a ${RANKS[b.rank].name} now.</p>` : "");
+// The crate opens on the bench, and what was in it lands on the roof.
+function unbox(t, was, next) {
+  bench.home(); bench.lift(false); if (built()) bench.near(); else bench.whole();
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, left = TOPPERS.length - howMany();
+  show("unbox", `<div class="prize"><img src="img/parts/crate.webp" alt="" width="144" height="144" class="shake"><div><h2>Opening the crate</h2></div></div>`, true); inView();
+  setTimeout(() => {
+    if (step !== "unbox") return; bench.hat(); gain("upgrade"); navigator.vibrate?.([30, 40, 60]); if (b.rank > was) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 180, "triangle", 0.13), 700 + i * 110));
+    show("unbox", `<div class="prize"><img src="img/parts/top${t.id}.webp" alt="" width="144" height="144" class="new"><div><h2>${t.name}</h2>${risen(was)}<p role="status">${t.rare}. It's on your roof. ${left ? `You have ${howMany()} of ${TOPPERS.length}.` : "That's all twelve."}</p></div></div>
+<div class="row"><button type="button" class="go" id="next">See what you collected</button><button type="button" id="card">Show it off</button></div>`);
+    $("next").onclick = next; $("card").onclick = () => showOff(next);
+  }, calm ? 0 : 900);
+}
+function shelf(said, quietly) {
+  bench.home(); bench.lift(false); if (built()) bench.near(); else bench.whole();
+  const p = tallyUp(), r = RANKS[b.rank], up = RANKS[b.rank + 1], full = up ? (p - r.at) / (up.at - r.at) : 1;
+  show("shelf", `<h2>${r.name}</h2><div class="rank"><div aria-hidden="true"><i style="width:${Math.round(full * 100)}%"></i></div><p>${up ? `${up.at - p} more ${up.at - p === 1 ? "point" : "points"} to ${up.name}. Every grade, topper and extra is a point${best ? "" : ", and finishing a race is two"}.` : "That's the top rank."}</p></div>
+<h3>Roof toppers, ${howMany()} of ${TOPPERS.length}</h3><p role="status">${said || (howMany() === TOPPERS.length ? "You have them all. Crates now hold 3 titanium gears." : "There's a yellow crate on every drive, and it always holds a new one.")}</p>
+<ul class="tops">${TOPPERS.map((t) => `<li class="${t.rare.toLowerCase()}">${has(found, t.id) ? `<button type="button" data-top="${t.id}" aria-pressed="${b.topper === t.id}"><img src="img/parts/top${t.id}.webp" alt="" width="96" height="96"><b>${t.name}</b><span>${b.topper === t.id ? "On the roof" : t.rare}</span></button>` : `<div><img src="img/parts/top${t.id}.webp" alt="" width="96" height="96" class="hidden"><b>Not found yet</b><span>${t.rare}</span></div>`}</li>`).join("")}</ul>
+<div class="row"><button type="button" class="go" id="drive">${howMany() < TOPPERS.length ? "Find the next one" : "Collect parts"}</button><button type="button" id="card">Show off your truck</button><button type="button" id="back">Done</button></div>`, quietly);
+  panel.querySelectorAll("[data-top]").forEach((x) => (x.onclick = () => { const id = +x.dataset.top, on = b.topper !== id; b.topper = on ? id : 0; save(); if (on) { snap(); bench.hat(); } else bench.dress(); shelf(on ? `${TOPPERS[id - 1].name} is on the roof.` : "Roof cleared.", true); panel.querySelector(`[data-top="${id}"]`).focus({ preventScroll: true }); }));
+  $("drive").onclick = collect; $("card").onclick = () => showOff(() => shelf()); $("back").onclick = back;
+}
+// A picture of the truck, its rank and the collection, made in the browser. Nothing is uploaded.
+async function showOff(then) {
+  if (!built()) { show("card", `<h2>Finish your truck first</h2><p>Fit all ${PARTS.length} parts, and you can make a picture of it.</p><div class="row"><button type="button" class="go" id="bench2">Build it</button><button type="button" id="back">Back</button></div>`); $("bench2").onclick = () => home(); $("back").onclick = then; return; }
+  show("card", "<h2>Taking the picture</h2>", true); bench.home(); bench.lift(false); await new Promise((f) => setTimeout(f, 500)); if (step !== "card") return;
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d"), font = (w, s) => (x.font = `${w} ${s}px Saira,sans-serif`);
+  x.drawImage(bench.photo(1080, 900), 0, 0); x.fillStyle = "#06206f"; x.fillRect(0, 900, 1080, 450);
+  x.fillStyle = "#fff"; x.textBaseline = "alphabetic"; font(800, 120); x.fillText(called(b, "MY TRUCK"), 64, 1030); font(800, 60); x.fillStyle = "#ffd400"; x.fillText(RANKS[b.rank].name, 64, 1112);
+  if (b.rank) star(x, 1016 - (b.rank - 1) * 36 - 30, 1090, 30, b.rank);
+  x.fillStyle = "#fff"; font(600, 40); x.fillText(`${howMany()} of ${TOPPERS.length} toppers${best ? `, best run ${sec(best)}` : ""}`, 64, 1184); font(600, 36); x.fillText("Build yours at rc.trovanc.com/build.html", 64, 1286);
+  const blob = await new Promise((f) => c.toBlob(f, "image/jpeg", 0.9)); if (step !== "card") return; const file = new File([blob], "my-rc-truck.jpg", { type: "image/jpeg" }), url = URL.createObjectURL(blob);
+  const can = matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] });
+  show("card", `<div class="prize wide"><img src="${url}" alt="${esc(called(b, "Your truck"))}, ${RANKS[b.rank].name}, ${howMany()} of ${TOPPERS.length} toppers" width="1080" height="1350"><div><h2>Show off your truck</h2><p id="said" role="status">${can ? "Send it to friends or post it." : "Save it, then post it anywhere."}</p><div class="row">${can ? '<button type="button" class="go" id="share">Share the picture</button>' : ""}<a class="btn${can ? "" : " go"}" id="keep" href="${url}" download="my-rc-truck.jpg">Save the picture</a><button type="button" id="back">Back</button></div></div></div>`); inView();
+  if (can) $("share").onclick = async () => { count("card", "build"); try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") $("said").textContent = "Sharing didn't open. Save the picture instead."; } };
+  $("keep").onclick = () => { count("card", "build"); $("said").textContent = "Picture saved."; }; $("back").onclick = () => { URL.revokeObjectURL(url); then(); };
 }
 const nextUp = (i) => GRADES[b.up[i] + 1], affordable = () => UPS.findIndex((u, i) => nextUp(i) && canMake(stash, nextUp(i)));
 function hauled(s, run) {
   const i = affordable(), e = EXTRAS.find((x) => !(owned & x.bit) && canMake(stash, x)), f = run.stop === null ? null : run.faults[0];
   const tip = i >= 0 ? `That's enough for ${nextUp(i).name.toLowerCase()} ${UPS[i].name.toLowerCase()}.` : e ? `You have enough to make the ${e.name.toLowerCase()}.` : "A few more and you can upgrade your truck.";
   show("hauled", `<h2>${tally(s) ? `You brought back ${tally(s)}` : "Nothing this time"}</h2><p>${f ? `${f.text} That ended the run early.` : tip}</p>
-<div class="row">${f ? '<button type="button" class="go" id="mend">Fix it</button>' : ""}<button type="button" class="go${f ? " alt" : ""}" id="box">${i >= 0 ? "Upgrade your truck" : "Open the workshop"}</button><button type="button" id="drive">Drive again</button><button type="button" id="back">Back to the bench</button></div>`);
+<div class="row">${f ? '<button type="button" class="go" id="mend">Fix it</button>' : ""}<button type="button" class="go${f ? " alt" : ""}" id="box">${i >= 0 ? "Upgrade your truck" : "Open the workshop"}</button><button type="button" id="drive">Drive again</button><button type="button" id="shelf">Collection</button><button type="button" id="back">Back to the bench</button></div>`);
+  $("shelf").onclick = () => shelf();
   if (f) $("mend").onclick = () => fix(f.part); $("box").onclick = () => workshop(); $("drive").onclick = collect; $("back").onclick = back;
 }
 const SHOTS = ["arm", "shock", "motor", "wheel", "body", "bumper"]; // pictures from tools/blender/cards.py
@@ -182,14 +226,14 @@ function workshop(said, quietly) {
 // An upgrade gets its own moment: the camera moves in, a short build-up, then the new part lands with sparks.
 function upgrade(i) {
   const g = nextUp(i), u = UPS[i], low = u.name.toLowerCase(), gap = matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 750; if (!g) return;
-  tune(); const before = grades(i); stash = pay(stash, g); b.up[i]++; save(); count("made", "build");
+  tune(); const was = b.rank, before = grades(i); stash = pay(stash, g); b.up[i]++; save(); count("made", "build");
   if (built()) { bench.lift(!["shell", "ends"].includes(u.shot)); bench.focus(u.shot); } else bench.whole();
   show("upgrade", `<h2>${g.name} ${low}</h2>${before}<p>Working on it.</p>`, true); inView();
   for (let k = 0; k < 4 && gap; k++) setTimeout(() => { beep(240 + k * 90, 70, "square", 0.05); navigator.vibrate?.(10); }, k * 170);
   setTimeout(() => {
     if (step !== "upgrade") return; bench.upgrade(i); gain("upgrade", [1, 0.89, 1, 1.12][b.up[i]]); navigator.vibrate?.([30, 40, 60]);
     const more = affordable();
-    show("upgrade", `<h2>${g.name} ${low}</h2>${grades(i, true)}<p role="status">${u.does}.${nextUp(i) ? ` Next is ${nextUp(i).name.toLowerCase()}, for ${tally(nextUp(i).cost)}.` : " That's the top grade."}</p>
+    show("upgrade", `<h2>${g.name} ${low}</h2>${grades(i, true)}${risen(was)}<p role="status">${u.does}.${nextUp(i) ? ` Next is ${nextUp(i).name.toLowerCase()}, for ${tally(nextUp(i).cost)}.` : " That's the top grade."}</p>
 <div class="row">${more >= 0 ? `<button type="button" class="go" id="more">Next: ${nextUp(more).name.toLowerCase()} ${UPS[more].name.toLowerCase()}</button>` : '<button type="button" class="go" id="drive">Take it for a drive</button>'}<button type="button" id="box">Workshop</button></div>`);
     if (more >= 0) $("more").onclick = () => upgrade(more); else $("drive").onclick = () => { bench.lift(false); collect(); }; $("box").onclick = () => workshop();
   }, gap);
@@ -210,9 +254,9 @@ function go() {
 }
 function result(foe, mine, theirs) {
   const d = ahead(mine, theirs), who = esc(called(foe, "Your friend")), record = mine.stop === null && (!best || mine.time < best);
-  if (record) { best = mine.time; save(); } if (d > 0) [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 160, "triangle", 0.15), i * 110));
+  const was = b.rank; if (record) { best = mine.time; save(); bench.dress(); } if (d > 0) [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 160, "triangle", 0.15), i * 110));
   const head = mine.stop !== null ? `You stopped at ${feet(mine)}` : d > 0 ? `You won in ${sec(mine.time)}` : d === 0 ? `Dead heat at ${sec(mine.time)}` : `${who} won. You ran ${sec(mine.time)}`;
-  show("result", `<h2>${head}</h2><p>${who} ${theirs.stop === null ? "ran " + sec(theirs.time) : score(theirs)}.${record ? " That's your best run yet." : ""}${mine.faults.length ? "" : " Nothing broke. Small changes to the gears can still find time."}</p>
+  show("result", `<h2>${head}</h2>${risen(was)}<p>${who} ${theirs.stop === null ? "ran " + sec(theirs.time) : score(theirs)}.${record ? " That's your best run yet." : ""}${mine.faults.length ? "" : " Nothing broke. Small changes to the gears can still find time."}</p>
 ${mine.faults.length ? `<ul class="faults">${mine.faults.map((f) => `<li><span>${f.text}</span><button type="button" data-fix="${f.part}">Fix it</button></li>`).join("")}</ul>` : ""}
 <div class="row"><button type="button" class="go" id="send">Challenge a friend</button><button type="button" id="again">Race again</button><button type="button" id="drive">Collect parts</button><button type="button" id="back">Back to the bench</button></div><p id="said" role="status" class="said" style="margin:12px 0 0"></p><p id="link" style="margin:4px 0 0"></p>`);
   panel.querySelectorAll("[data-fix]").forEach((x) => (x.onclick = () => fix(x.dataset.fix)));
@@ -226,7 +270,7 @@ ${mine.faults.length ? `<ul class="faults">${mine.faults.map((f) => `<li><span>$
 
 try {
   await loadKit();
-  bench = scene($("bench"), { free: () => step === "bench", pick: (id) => note(missing(b, id).length ? `Fit the ${id === "body" ? "other parts" : list(missing(b, id).map(low))} first.` : `Drop the ${low(id)} on the yellow shape.`), tap: put, place: put, miss: (id) => note(missing(b, id).length ? `The ${low(id)} can't go on yet.` : `Drop the ${low(id)} closer to the yellow shape.`), sized: () => { if (bench && step === "bench") bench.whole(); } });
+  bench = scene($("bench"), { free: () => step === "bench", pick: (id) => note(missing(b, id).length ? `Fit the ${id === "body" ? "other parts" : list(missing(b, id).map(low))} first.` : `Drop the ${low(id)} on the yellow shape.`), tap: put, place: put, miss: (id) => note(missing(b, id).length ? `The ${low(id)} can't go on yet.` : `Drop the ${low(id)} closer to the yellow shape.`), sized: () => { if (bench && step === "bench") bench.whole(); else if (bench && step === "shelf" && built()) bench.near(); } });
   bench.load(b); home(null, true);
   addEventListener("hashchange", () => { rival = fromLink(); if (step === "bench") home(); else if (step === "ready" || step === "result") ready(); });
 } catch (e) { console.error(e); panel.innerHTML = "<h2>The bench couldn't start</h2><p>Check your connection and reload. If that does not help, this browser may have WebGL turned off: try another one, or turn on hardware acceleration.</p>"; }

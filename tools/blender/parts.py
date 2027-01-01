@@ -1,14 +1,16 @@
 # Models the graded truck parts and the pieces on the trail for build.html, and writes them to one GLB. Runs through run.py.
 # Values: out (GLB, full path). Axes and sizes are the game's own: centimetres, y up, z along the axles.
 # Material names say who colors them in the game: G the grade, A its accent, S plain steel, D dark, C copper,
-# P the paint the player picks, W window, H headlight, T tail light.
+# P the paint the player picks, W window, H headlight, T tail light, and #rrggbb a fixed color.
 # Titanium also carries the color of heated metal, painted on its points.
 import bpy, bmesh, math
 from mathutils import Matrix, Vector
 
 TAU = 2 * math.pi
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete()
-MATS = {k: bpy.data.materials.new(k) for k in "GASDCPWHT"}
+class Mats(dict): # a name like #ff6a13 is a fixed color
+    def __missing__(self, k): self[k] = bpy.data.materials.new(k); return self[k]
+MATS = Mats()
 pile = []
 
 def add(o, mat, move=None):
@@ -333,6 +335,79 @@ flat([circle(2, 28), circle(1.1, 18)], -1.5, 1.5, "A", 0.12)
 done("gear")
 
 bpy.ops.object.select_all(action="SELECT")
+# Roof toppers to collect, and the crate they come in. Made standing on z 0 and facing +x, about 6 tall.
+# The foot tells how rare one is: dark, silver or gold.
+def ball(r, x, y, z, mat, sx=1, sy=1, sz=1, seg=16): bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=seg // 2 + 1, radius=r); return add(bpy.context.object, mat, Matrix.Translation((x, y, z)) @ Matrix.Diagonal((sx, sy, sz, 1)))
+def horn(r, p, q, mat, seg=12): # a cone from p to its tip q
+    p, q = Vector(p), Vector(q); o = lathe([(0.001, 0), (r, 0), (0.02, (q - p).length)], mat, seg); o.data.transform(Matrix.Translation(p) @ (q - p).to_track_quat("Z", "Y").to_matrix().to_4x4()); return o
+def upright(loops, x0, x1, mat, bevel=0.08): # an outline of (side, height) points, standing across the truck
+    o = flat(loops, x0, x1, mat, bevel); o.data.transform(Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))); return o
+def along(loops, y0, y1, mat, bevel=0.08): # an outline of (forward, height) points, standing along the truck
+    o = flat(loops, y0, y1, mat, bevel); o.data.transform(Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))); return o
+def cone():
+    box(-1.9, 1.9, -1.9, 1.9, 0.4, 0.9, "#ff6a13", 0.15)
+    cut = lambda z: 1.6 - (z - 0.9) * 0.26
+    for a, b, m in ((0.9, 2.2, "#ff6a13"), (2.2, 3.5, "#ffffff"), (3.5, 4.3, "#ff6a13"), (4.3, 5.2, "#ffffff"), (5.2, 6.2, "#ff6a13")): lathe([(0.001, a), (cut(a), a), (cut(b), b), (0.001, b)], m, 22)
+def duck():
+    ball(2.1, -0.1, 0, 2.0, "#ffd400", 1.15, 0.95, 0.78); ball(1.45, 0.9, 0, 4.3, "#ffd400"); horn(0.9, (-1.7, 0, 2.5), (-3.1, 0, 4.0), "#ffd400")
+    ball(0.75, 2.35, 0, 4.1, "#ff6a13", 1.1, 1.15, 0.42)
+    for s_ in (-1, 1): ball(0.27, 1.95, s_ * 0.68, 4.85, "D", seg=10); ball(1.1, -0.5, s_ * 1.75, 2.3, "#f5b800", 1.25, 0.35, 0.7)
+def burger():
+    lathe([(0.001, 0.4), (1.9, 0.4), (2.25, 0.8), (2.25, 1.4), (0.001, 1.4)], "#e09a45", 24); lathe([(0.001, 1.4), (2.5, 1.45), (2.5, 2.2), (0.001, 2.25)], "#6b3218", 24)
+    box(-1.95, 1.95, -1.95, 1.95, 2.25, 2.5, "#ffc400", 0.06); shell([(1.6, 2.5), (2.75, 2.45), (2.65, 2.85), (1.6, 2.85)], "#3fb34a", 14); lathe([(0.001, 2.8), (2.1, 2.8), (2.1, 3.2), (0.001, 3.2)], "#e0182d", 24)
+    lathe([(0.001, 3.2), (2.35, 3.2), (2.4, 3.7), (2.05, 4.6), (1.3, 5.2), (0.001, 5.45)], "#e09a45", 24)
+    for i in range(11): a, q = i * 2.4, 0.5 + 0.13 * i; ball(0.17, q * math.cos(a), q * math.sin(a), 5.5 - q * q * 0.235, "#fff0c4", 1, 1, 0.7, 6)
+def donut():
+    turn = Matrix.Translation((0, 0, 3.3)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.85, minor_radius=1.05, major_segments=26, minor_segments=12); add(bpy.context.object, "#dd9a4e", turn)
+    for s_ in (-1, 1): bpy.ops.mesh.primitive_torus_add(major_radius=1.85, minor_radius=0.95, major_segments=26, minor_segments=12); add(bpy.context.object, "#ff6fae", turn @ Matrix.Translation((0, 0, s_ * 0.3)))
+    for s_ in (-1, 1):
+        for i in range(12): a = i * TAU / 12 + 0.2 * s_; q = 1.85 + 0.4 * math.sin(i * 2.3); b_ = a + i * 1.7; c = Vector((s_ * 1.24, q * math.cos(a), 3.3 + q * math.sin(a))); d = Vector((0, math.cos(b_), math.sin(b_))) * 0.3; tube(c - d, c + d, 0.12, ("#ffffff", "#ffd400", "#0bb3d9")[i % 3], 6, 1)
+def cactus():
+    lathe([(0.001, 0.4), (1.3, 0.4), (1.75, 1.7), (1.9, 1.7), (1.9, 2.2), (0.001, 2.2)], "#d9663a", 20)
+    def arm(points, r): cage(points, r, "#2f9e57", 2)
+    arm([(0, 0, 2), (0, 0, 5.7)], 1.0); arm([(0, 0.6, 3.5), (0, 2.1, 3.7), (0, 2.1, 5.0)], 0.55); arm([(0, -0.6, 3.0), (0, -2.0, 3.1), (0, -2.0, 4.2)], 0.5)
+    for i in range(5): a = i * TAU / 5; ball(0.42, 0.45 * math.cos(a), 0.45 * math.sin(a), 6.75, "#ff6fae", 1, 1, 0.6, 8)
+    ball(0.3, 0, 0, 6.9, "#ffd400", seg=8)
+def wrench():
+    c, q = (0, 5.3), 1.65; jaw = [(c[0] + q * math.cos(a), c[1] + q * math.sin(a)) for a in [math.radians(125 + i * 29) for i in range(11)]]
+    upright([jaw + [(0.75, 6.6), (0.75, 5.2), (0, 4.75), (-0.75, 5.2), (-0.75, 6.6)]], -0.42, 0.42, "S"); upright([[(-0.62, 1.5), (0.62, 1.5), (0.62, 4.2), (-0.62, 4.2)]], -0.36, 0.36, "S")
+    upright([circle(1.25, 20, 0, 1.55), circle(0.62, 6, 0, 1.55)[::-1]], -0.42, 0.42, "S"); upright([[(-0.3, 2.9), (0.3, 2.9), (0.3, 4.0), (-0.3, 4.0)]], -0.45, 0.45, "#e0182d", 0.04)
+def shark():
+    along([[(-2.6, 0.4), (2.6, 0.4), (1.7, 1.7), (0.5, 3.6), (-0.8, 5.2), (-2.4, 6.3), (-2.0, 4.6), (-1.9, 3.0), (-2.1, 1.6)]], -0.5, 0.5, "#5f7fa8", 0.35)
+    shell([(1.6, 0.4), (2.9, 0.4), (2.7, 0.95), (2.1, 0.7)], "#ffffff", 18); lathe([(0.001, 0.4), (2.2, 0.4), (2.1, 0.75), (0.001, 0.8)], "#0bb3d9", 24)
+def rocket():
+    lathe([(0.001, 1.6), (1.0, 1.6), (1.35, 2.6), (1.35, 3.9), (1.0, 5.1), (0.001, 5.1)], "#ffffff", 22); lathe([(0.001, 5.1), (1.0, 5.1), (0.6, 6.0), (0.05, 6.8)], "#e0182d", 22); lathe([(0.001, 1.1), (0.95, 1.1), (0.7, 1.6), (0.001, 1.6)], "D", 18); lathe([(0.02, 0.4), (0.7, 0.9), (0.6, 1.2), (0.001, 1.2)], "#ffb000", 12)
+    for i in range(4):
+        o = along([[(0.9, 1.5), (2.2, 0.6), (2.2, 1.7), (1.2, 3.1)]], -0.14, 0.14, "#e0182d", 0.05); o.data.transform(Matrix.Rotation(i * TAU / 4 + TAU / 8, 4, "Z"))
+    for s_ in (-1, 1): ball(0.62, s_ * 1.22, 0, 3.7, "S", 0.35, 1, 1, 14); ball(0.45, s_ * 1.32, 0, 3.7, "#0bb3d9", 0.4, 1, 1, 12)
+def robot():
+    box(-0.9, 0.9, -1.35, 1.35, 1.3, 3.5, "#00a3b0", 0.18); box(-1.0, 1.0, -1.5, 1.5, 3.8, 5.9, "S", 0.25); rod(0.5, 3.4, 3.9, "D", 10); rod(0.1, 5.8, 6.6, "D", 6); ball(0.32, 0, 0, 6.8, "#e0182d", seg=10)
+    for s_ in (-1, 1):
+        ball(0.42, 1.0, s_ * 0.65, 5.05, "#ffd400", 0.5, 1, 1, 12); box(-0.45, 0.5, s_ * 0.7 - 0.38, s_ * 0.7 + 0.38, 0.4, 1.4, "D", 0.1); cage([(0, s_ * 1.5, 3.1), (0.3, s_ * 2.1, 2.4), (1.1, s_ * 2.0, 1.9)], 0.28, "S", 1); box(-0.4, 0.4, s_ * 1.6 - 0.15, s_ * 1.6 + 0.15, 4.5, 5.2, "#e0182d", 0.05)
+    box(0.95, 1.08, -0.7, 0.7, 4.15, 4.4, "D", 0.03); box(0.85, 1.0, -0.7, 0.7, 2.2, 3.0, "#ffffff", 0.04); box(-1.0, -0.85, -0.7, 0.7, 1.9, 3.0, "#ffd400", 0.04)
+def dino():
+    G_ = "#57b947"; ball(1.55, -0.2, 0, 2.6, G_, 1, 0.9, 1.15); ball(1.3, 0.8, 0, 5.0, G_, 1.15, 0.9, 0.82); ball(0.95, 0.35, 0, 3.9, G_); ball(0.8, 1.75, 0, 4.7, G_, 1.1, 1.0, 0.7); ball(1.15, 0.45, 0, 2.5, "#d9f0a3", 0.9, 0.8, 1.15)
+    horn(1.1, (-1.0, 0, 2.1), (-3.6, 0, 1.1), G_)
+    for s_ in (-1, 1): ball(0.75, 0, s_ * 1.05, 1.3, G_, 1, 0.7, 1.1, 12); ball(0.5, 0.55, s_ * 1.05, 0.65, G_, 1.5, 0.95, 0.55, 10); ball(0.33, 1.45, s_ * 0.85, 5.5, "#ffffff", seg=10); ball(0.19, 1.68, s_ * 0.95, 5.55, "D", seg=8); cage([(0.9, s_ * 0.95, 3.3), (1.65, s_ * 0.85, 3.0)], 0.2, G_, 1)
+    for x, z, k in ((0.3, 5.9, 0.8), (-0.45, 4.9, 0.9), (-1.0, 3.9, 1.0), (-1.55, 2.9, 0.9), (-2.1, 2.0, 0.7)): horn(0.42, (x, 0, z), (x - k * 0.75, 0, z + k * 0.75), "#ff6a13", 4)
+def trophy():
+    lathe([(0.001, 0.4), (1.5, 0.4), (1.5, 1.3), (0.001, 1.3)], "D", 20); lathe([(0.001, 1.3), (1.1, 1.3), (0.9, 1.6), (0.35, 2.0), (0.35, 2.7), (1.3, 3.3), (1.85, 4.4), (2.0, 6.0), (1.75, 6.0), (1.55, 4.6), (0.001, 3.8)], "A", 28)
+    for s_ in (-1, 1): cage([(0, s_ * 1.85, 5.5), (0, s_ * 2.75, 5.3), (0, s_ * 2.7, 4.4), (0, s_ * 1.55, 3.8)], 0.2, "A", 2); o = upright([[polar(0.8 if i % 2 == 0 else 0.34, math.pi / 2 + i * math.pi / 5) for i in range(10)]], -0.12, 0.12, "#ffffff", 0.03); o.data.transform(Matrix.Translation((s_ * 1.93, 0, 4.9)))
+def crown():
+    shell([(1.75, 0.5), (2.15, 0.5), (2.15, 1.7), (1.75, 1.7)], "A", 30); lathe([(0.001, 0.6), (1.75, 0.6), (1.6, 3.0), (0.9, 3.9), (0.001, 4.1)], "#9b1fd1", 20)
+    for i in range(6):
+        a = i * TAU / 6; o = upright([[(-1.05, 1.5), (1.05, 1.5), (0.3, 2.9), (0, 4.4), (-0.3, 2.9)]], -0.17, 0.17, "A", 0.06); o.data.transform(Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((1.95, 0, 0)) @ Matrix.Rotation(0.12, 4, "Y")); ball(0.42, 2.35 * math.cos(a), 2.35 * math.sin(a), 4.7, "#ffffff", seg=10)
+        ball(0.36, 2.15 * math.cos(a), 2.15 * math.sin(a), 1.1, ("#e0182d", "#0bb3d9")[i % 2], 1, 1, 1, 8)
+    ball(0.55, 0, 0, 4.6, "A", seg=12)
+for i, (make_, foot) in enumerate([(cone, "D"), (duck, "D"), (burger, "D"), (donut, "D"), (cactus, "D"), (wrench, "D"), (shark, "S"), (rocket, "S"), (robot, "S"), (dino, "S"), (trophy, "A"), (crown, "A")]):
+    rod(1.55, 0, 0.42, foot, 24, c=0.1); make_(); done(f"top{i + 1}", upright=True)
+box(-4.6, 4.6, -4.6, 4.6, 0.3, 7.2, "#ffd400", 0.3); box(-5, 5, -5, 5, 6.6, 8.6, "#ffd400", 0.3)
+for s_ in (0, 1): o = box(-1, 1, -5.15, 5.15, 0.2, 8.8, "#0b3bd9", 0.1); o.data.transform(Matrix.Rotation(s_ * math.pi / 2, 4, "Z"))
+for s_ in (-1, 1): bpy.ops.mesh.primitive_torus_add(major_radius=1.5, minor_radius=0.5, major_segments=18, minor_segments=8); add(bpy.context.object, "#0b3bd9", Matrix.Translation((0, s_ * 1.7, 9.9)) @ Matrix.Rotation(s_ * 0.5, 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+ball(0.8, 0, 0, 9.3, "#0b3bd9", seg=10)
+done("crate", upright=True)
+
 tri = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
 print(", ".join(f"{o.name} {tri(o)}" for o in bpy.data.objects))
 bpy.ops.export_scene.gltf(filepath=ARGS["out"], export_format="GLB", export_yup=False, export_texcoords=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_animations=False, export_skins=False, export_morph=False)

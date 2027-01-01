@@ -36,6 +36,6 @@ test("colors readers depend on have enough contrast", () => {
 });
 test("the game's model and part pictures exist, and both places ask for the same model version", () => {
   const glb = (p) => read(p).match(/models\/truck-parts\.glb\?v=\d+/)[0]; assert.equal(glb("build.html"), glb("build-scene.js"));
-  for (const n of ["bolt", "spring", "gear", ...["arm", "shock", "motor", "wheel", "body", "bumper"].flatMap((k) => [0, 1, 2, 3].map((g) => k + g))]) assert.ok(fs.existsSync(`${__dirname}/img/parts/${n}.webp`), n);
+  for (const n of ["bolt", "spring", "gear", "crate", ...Array.from({ length: 12 }, (_, i) => `top${i + 1}`), ...["arm", "shock", "motor", "wheel", "body", "bumper"].flatMap((k) => [0, 1, 2, 3].map((g) => k + g))]) assert.ok(fs.existsSync(`${__dirname}/img/parts/${n}.webp`), n);
   for (const n of ["bolt", "spring", "gear", "upgrade", "smash"]) assert.ok(fs.existsSync(`${__dirname}/sounds/${n}.mp3`), n);
 });
