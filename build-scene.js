@@ -1,12 +1,12 @@
 // The 3D bench and the drag strip for build.html. Units are centimetres at 1/10 scale: x is forward, y is up, +z is the truck's right side.
 import * as T from "./lib/three.js";
-const { PARTS, WHEELS, missing } = Build;
+const { PARTS, WHEELS, DRIVE, missing, perks } = Build;
 export const COLORS = ["#ffd400", "#e0182d", "#ff6a13", "#00a3b0", "#f4f6fc", "#6b3fd4"];
 const INK = 0x141b38, STEEL = 0xaab3c5, BLUE = 0x0b3bd9, PI = Math.PI;
 const V = (x, y, z) => new T.Vector3(x, y, z), ease = (t) => 1 - (1 - t) ** 3;
 
 const M = (color, rough = 0.6, metal = 0) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-const black = M(INK, 0.7), steel = M(STEEL, 0.35, 0.6), pale = M(0xdfe5f5, 0.5), orange = M(0xff6a13, 0.5), red = M(0xe0182d, 0.5), rubber = M(0x1a1d26, 0.95), rim = M(0xf4f6fc, 0.45), brass = M(0xd9a93a, 0.35, 0.6), glass = M(0x10172f, 0.15, 0.2);
+const black = M(INK, 0.7), steel = M(STEEL, 0.35, 0.6), pale = M(0xdfe5f5, 0.5), orange = M(0xff6a13, 0.5), red = M(0xe0182d, 0.5), rubber = M(0x1a1d26, 0.95), rim = M(0xf4f6fc, 0.45), brass = M(0xd9a93a, 0.35, 0.6), lamp = new T.MeshBasicMaterial({ color: 0xfff6c8 }), glass = M(0x10172f, 0.15, 0.2);
 const mesh = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; return m; };
 const box = (w, h, d, mat, ...at) => mesh(new T.BoxGeometry(w, h, d), mat, ...at);
 const rod = (r, l, mat, ...at) => mesh(new T.CylinderGeometry(r, r, l, 20), mat, ...at); // along y
@@ -24,12 +24,26 @@ function gear(teeth, width, mat, hole = 0.35) {
   return mesh(new T.ExtrudeGeometry(s, { depth: width, bevelEnabled: false }), mat, 0, 0, -width / 2);
 }
 
+// Graded parts and trail pieces, modelled in Blender by tools/blender/parts.py. A GLB is a short JSON list followed by raw numbers.
+const kit = {};
+export async function loadKit() {
+  const res = await fetch("models/truck-parts.glb"); if (!res.ok) throw new Error("parts: " + res.status);
+  const buf = await res.arrayBuffer(), size = new DataView(buf).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, size)));
+  const read = (i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3 }[a.type]; return new { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType](buf, 28 + size + (v.byteOffset || 0) + (a.byteOffset || 0), n); };
+  for (const n of j.nodes) kit[n.name] = j.meshes[n.mesh].primitives.map((p) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(read(p.attributes.POSITION), 3)); g.setAttribute("normal", new T.BufferAttribute(read(p.attributes.NORMAL), 3)); g.setIndex(new T.BufferAttribute(read(p.indices), 1)); return [g, j.materials[p.material].name]; });
+}
+// Metals need something to reflect. scene() fills this in.
+const metals = [], metal = (color, rough, more) => { const m = new T.MeshPhysicalMaterial({ color, roughness: rough, metalness: 1, ...more }); metals.push(m); return m; };
+const shiny = metal(0xdfe4ef, 0.28);
+const GRADE = [M(0xa3abc0, 0.75), metal(0xc3cad8, 0.3), metal(0xff3b4e, 0.32), metal(0xc98bff, 0.2, { iridescence: 0.4, iridescenceIOR: 1.7, iridescenceThicknessRange: [200, 330] })], ACCENT = [red, red, M(0xffd400, 0.45), metal(0xffc53a, 0.25)], GOLD = metal(0xffc02e, 0.24);
+const part = (name, g) => group(...kit[name].map(([geo, mat]) => mesh(geo, { G: GRADE[g], A: ACCENT[g], S: shiny, D: black }[mat])));
+
 // The pieces, each drawn around its own middle.
-function axle(front) { // both arms, the tower and the hubs
+function axle(front, up) { // both arms, the tower and the hubs
   const g = group(box(5, 3.4, 5.4, black, 0, 0.4, 0), plate([[-5, 0], [5, 0], [3.4, 6.4], [1.6, 7.6], [-1.6, 7.6], [-3.4, 6.4]], 0.5, pale, [[0, 2.6, 1.1], [-3.2, 2, 0.5], [3.2, 2, 0.5]]));
   const tower = g.children[1]; tower.rotation.y = PI / 2; tower.position.set(front ? -2.9 : 2.3, 1.2, 0);
   for (const s of [-1, 1]) {
-    const arm = plate([[-2.3, 0], [2.3, 0], [1.2, 7], [-1.2, 7]], 0.8, pale, [[0, 2, 0.8], [0, 4.6, 0.6]]);
+    const arm = part("arm" + up, up);
     arm.rotation.x = s * (PI / 2); arm.position.set(0, s > 0 ? 0.1 : -0.7, s * 2.6);
     g.add(arm, box(1.9, 3, 1.3, black, 0, 0.3, s * 10), rod(0.32, 3.4, steel, 0, 0.5, s * 11.4, PI / 2), mesh(new T.CylinderGeometry(0.75, 0.75, 0.6, 6), steel, 0, 0.5, s * 11.2, PI / 2));
     if (!front) g.add(rod(0.3, 8, steel, 0, 0.7, s * 6, PI / 2)); else g.add(rod(0.22, 7, steel, -1.9, 1.3, s * 6.2, PI / 2));
@@ -37,27 +51,24 @@ function axle(front) { // both arms, the tower and the hubs
   }
   return g;
 }
-const coil = new T.CatmullRomCurve3(Array.from({ length: 73 }, (_, i) => V(0.95 * Math.cos(i * 0.7), i * 0.058, 0.95 * Math.sin(i * 0.7))));
-function shocks() {
+function shocks(up) {
   const g = new T.Group();
   for (const s of [-1, 1]) {
-    const k = group(rod(0.72, 3.6, brass, 0, 1.9, 0), rod(0.24, 7.6, steel, 0, -0.4, 0), mesh(new T.TubeGeometry(coil, 150, 0.17, 6), red, 0, -3.2, 0), rod(1.05, 0.35, black, 0, -3.4, 0), mesh(new T.SphereGeometry(0.55, 14, 10), black, 0, 3.9, 0), mesh(new T.SphereGeometry(0.55, 14, 10), black, 0, -4.2, 0));
+    const k = part("shock" + up, up);
     k.position.set(0, 0, s * 5.6); k.rotation.x = s * -0.52; g.add(k);
   }
   return g;
 }
-function motor() {
-  return group(rod(2.1, 5.4, steel, 0, 0, 0, PI / 2), rod(2.14, 1.2, black, 0, 0, -2.5, PI / 2), rod(2.14, 0.9, pale, 0, 0, 0.4, PI / 2), rod(0.28, 2.8, steel, 0, 0, 3.8, PI / 2), rod(0.9, 0.3, brass, 0, 0, 2.8, PI / 2), rod(0.3, 0.3, black, 0, 1.4, 2.8, PI / 2), rod(0.3, 0.3, black, 0, -1.4, 2.8, PI / 2), between(V(0.8, 0.6, -3), V(3.2, 1.6, -3.4), 0.25, red), between(V(-0.8, 0.6, -3), V(3.2, 2.2, -3.2), 0.25, black));
-}
+const motor = (up) => group(part("motor" + up, up), between(V(0.8, 0.6, -3), V(3.2, 1.6, -3.4), 0.25, red), between(V(-0.8, 0.6, -3), V(3.2, 2.2, -3.2), 0.25, black));
 const pinion = (t) => group(gear(t, 1.3, brass, 0.28), mesh(new T.CylinderGeometry(0.72, 0.72, 0.9, 20), brass, 0, 0, 1, PI / 2));
 const battery = () => group(box(12.4, 3.4, 4.7, orange), box(12.5, 1.2, 4.8, rim, 0, 0.2, 0), box(0.5, 3.6, 4.9, black, -3.5, 0, 0), box(0.5, 3.6, 4.9, black, 3.5, 0, 0), between(V(-6, 0.8, 0.9), V(-8, 2, 1.2), 0.3, red), between(V(-6, 0.8, -0.9), V(-8, 2, -0.6), 0.3, black));
-function wheel() {
+function wheel(up) {
   const tyre = mesh(new T.LatheGeometry([[3, -2.7], [4.6, -2.9], [5.25, -2.2], [5.3, 0], [5.25, 2.2], [4.6, 2.9], [3, 2.7]].map(([r, y]) => new T.Vector2(r, y)), 40), rubber, 0, 0, 0, PI / 2);
   const lugs = new T.InstancedMesh(new T.BoxGeometry(0.75, 0.6, 1.7), rubber, 60), d = new T.Object3D();
   for (let i = 0; i < 60; i++) { const row = (i % 3) - 1, a = ((i + row * 0.5) * 2 * PI) / 60; d.position.set(5.45 * Math.cos(a), 5.45 * Math.sin(a), row * 1.75); d.rotation.set(0, 0, a + PI / 2); d.updateMatrix(); lugs.setMatrixAt(i, d.matrix); }
   lugs.castShadow = true;
-  const g = group(tyre, lugs, rod(3.15, 3.6, rim, 0, 0, -0.5, PI / 2), mesh(new T.TorusGeometry(3.1, 0.28, 10, 40), rim, 0, 0, 2.5), rod(0.9, 2.2, rim, 0, 0, 1, PI / 2), mesh(new T.CylinderGeometry(0.55, 0.55, 0.6, 6), steel, 0, 0, 2.3, PI / 2));
-  for (let i = 0; i < 5; i++) { const s = box(0.9, 2.8, 0.7, rim, 0, 1.8, 0); const p = group(s); p.position.z = 1.6; p.rotation.z = (i * 2 * PI) / 5; g.add(p); }
+  const face = part("wheel" + up, up), g = group(tyre, lugs, face);
+  g.userData.gold = (on) => face.children.forEach((m, i) => { if (kit["wheel" + up][i][1] === "G") m.material = on ? GOLD : GRADE[up]; });
   return g;
 }
 function body() {
@@ -75,6 +86,11 @@ function body() {
   g.add(box(0.4, 2.4, 7.6, black, 24, 3, 0));
   const c = document.createElement("canvas"); c.width = 512; c.height = 160; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
   for (const z of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(16, 5), new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5 })); m.position.set(0.2, 5.3, z * 10.56); if (z < 0) m.rotation.y = PI; g.add(m); }
+  // Extras made from collected pieces, in the order of their bits
+  const flag = group(rod(0.16, 13, steel, 0, 6.5, 0), plate([[0, 0], [-7, 2.2], [0, 4.4]], 0.15, red)); flag.children[1].position.set(0, 8.4, 0); flag.position.set(-20, 8, 7.5);
+  const bar = group(box(1.2, 1.2, 15, black, 0, 1.1, 0), ...[-6, -3, 0, 3, 6].map((z) => mesh(new T.CylinderGeometry(1.15, 1.15, 0.7, 18), lamp, 0.7, 1.3, z, 0, 0, PI / 2))); bar.position.set(3, 13.6, 0);
+  const wing = group(box(5, 0.5, 21, black, 0, 5.4, 0), box(5.4, 2.6, 0.5, red, 0, 5.2, 10.6), box(5.4, 2.6, 0.5, red, 0, 5.2, -10.6), box(1.4, 5.4, 0.5, black, 0.6, 2.7, 5), box(1.4, 5.4, 0.5, black, 0.6, 2.7, -5)); wing.position.set(-20, 8, 0); wing.children[0].rotation.z = 0.14;
+  g.add(flag, bar, wing); g.userData.extras = (n) => [flag, bar, wing].forEach((o, i) => (o.visible = !!(n & (1 << i))));
   g.userData.dress = (color, name) => {
     paint.color.set(COLORS[color]); const x = c.getContext("2d"); x.clearRect(0, 0, 512, 160);
     x.fillStyle = [0, 2, 4].includes(color) ? "#0a1230" : "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
@@ -99,14 +115,20 @@ const TALL = { rear: [-14, 1.6, 30], front: [13, 1.6, 30], motor: [-20, 2.2, 47]
 const LIE = { rshock: [0, 0, PI / 2], fshock: [0, 0, PI / 2], fl: [-PI / 2, 0, 0], fr: [-PI / 2, 0, 0], rl: [-PI / 2, 0, 0], rr: [-PI / 2, 0, 0], pinion: [-PI / 2, 0, 0] };
 const TOOL = { rear: [V(-AX + 1.5, 7.6, 1.8), V(0, 1, 0)], front: [V(AX + 1.5, 7.6, 1.8), V(0, 1, 0)], motor: [V(-3.9, 8.8, 4), V(0, 0, 1)], fl: [V(AX, 5.5, -16), V(0, 0, -1)], fr: [V(AX, 5.5, 16), V(0, 0, 1)], rl: [V(-AX, 5.5, -16), V(0, 0, -1)], rr: [V(-AX, 5.5, 16), V(0, 0, 1)] };
 
-function truck(pin) { const t = new T.Group(), at = {}; t.add(chassis()); for (const p of PARTS) { at[p.id] = make(p.id, pin); at[p.id].position.copy(HOME[p.id]); if (p.id === "fl" || p.id === "rl") at[p.id].rotation.y = PI; t.add(at[p.id]); } t.userData.at = at; return t; }
-function make(id, pin) { return id === "rear" || id === "front" ? axle(id === "front") : id === "motor" ? motor() : id === "pinion" ? pinion(pin) : id === "battery" ? battery() : id === "body" ? body() : WHEELS.includes(id) ? wheel() : shocks(); }
+const trim = (at, b) => { at.body.userData.dress(b.color, b.name); at.body.userData.extras(b.extras || 0); for (const w of WHEELS) at[w].userData.gold(!!(b.extras & 8)); };
+function truck(b) { const t = new T.Group(), at = {}; t.add(chassis()); for (const p of PARTS) { at[p.id] = make(p.id, b); at[p.id].position.copy(HOME[p.id]); if (p.id === "fl" || p.id === "rl") at[p.id].rotation.y = PI; t.add(at[p.id]); } t.userData.at = at; return t; }
+const OWN = { rear: 0, front: 0, rshock: 1, fshock: 1, motor: 2, fl: 3, fr: 3, rl: 3, rr: 3 }; // which grade a part follows
+function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? battery() : id === "body" ? body() : WHEELS.includes(id) ? wheel(up) : shocks(up); }
 
 export function scene(canvas, on) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping;
   const world = new T.Scene(); world.background = new T.Color(BLUE);
   const cam = new T.PerspectiveCamera(32, 1, 1, 2000), sun = new T.DirectionalLight(0xffffff, 2.6); sun.position.set(-30, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 }); sun.shadow.bias = -0.0006;
   world.add(new T.HemisphereLight(0xffffff, 0x8fa4ea, 1.9), sun, sun.target);
+  { // a small studio for the metals to reflect: bright panels in a deep blue room
+    const room = new T.Scene(), glow = (c, k) => { const m = new T.MeshBasicMaterial({ color: c }); m.color.multiplyScalar(k); m.side = T.DoubleSide; return m; }, wall = (w, h, c, k, ...at) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), glow(c, k)); m.position.set(...at); m.lookAt(0, 0, 0); room.add(m); };
+    room.background = new T.Color(0x2a3f8f); wall(14, 8, 0xffffff, 5, 0, 12, 4); wall(5, 12, 0xffffff, 3.2, -12, 3, 6); wall(4, 12, 0xffe2b0, 2.6, 12, 4, 5); wall(10, 4, 0xffffff, 2, 0, 3, -13); wall(30, 30, 0x0a1230, 1, 0, -9, 0);
+    const pm = new T.PMREMGenerator(gl), env = pm.fromScene(room, 0.03).texture; for (const m of metals) m.envMap = env; pm.dispose(); }
   const bench = new T.Group(), strip = new T.Group(); strip.visible = false; world.add(bench, strip);
   // The bench: a mat with a printed grid
   const matTex = document.createElement("canvas"); matTex.width = matTex.height = 128; { const x = matTex.getContext("2d"); x.fillStyle = "#0933bf"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#1c4ae0"; x.lineWidth = 3; x.strokeRect(0, 0, 128, 128); }
@@ -125,14 +147,24 @@ export function scene(canvas, on) {
   // The motor moves along its slot, so the gap between the gears is real.
   const slide = (v) => { const gap = (build.pinion + 56) * 0.075 + 0.02 + (v - 50) * 0.006; for (const id of ["motor", "pinion"]) if (build.on.includes(id)) parts[id].position.x = -9.6 + Math.sqrt(gap * gap - 1) ; dirty = true; };
   function setPinion() { const was = parts.pinion; const g = pinion(build.pinion); g.userData.id = "pinion"; if (was) { g.position.copy(was.position); g.rotation.copy(was.rotation); bench.remove(was); } parts.pinion = g; bench.add(g); }
-  for (const p of PARTS) { if (p.id === "pinion") setPinion(); else { parts[p.id] = make(p.id); parts[p.id].userData.id = p.id; bench.add(parts[p.id]); } lay(p.id); }
+  const remake = (id) => { const was = parts[id], g = make(id, build); g.userData.id = id; if (was) { g.position.copy(was.position); g.quaternion.copy(was.quaternion); bench.remove(was); } parts[id] = g; bench.add(g); };
+  for (const p of PARTS) { if (p.id === "pinion") setPinion(); else remake(p.id); lay(p.id); }
+  // Sparks for an upgrade
+  const spark = new T.InstancedMesh(new T.BoxGeometry(0.5, 0.5, 0.5), new T.MeshBasicMaterial({ color: 0xffffff }), 90); spark.visible = spark.frustumCulled = false; bench.add(spark);
+  function burst(ids, color) {
+    spark.material.color.set(color); spark.visible = true; const d = new T.Object3D(), bits = Array.from({ length: 90 }, (_, i) => ({ p: parts[ids[i % ids.length]].position.clone(), v: V(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).multiplyScalar(60) })); let t0 = null, prev = 0;
+    anim.push((now) => { t0 ??= now; const t = (now - t0) / 1000, dt = Math.min(0.05, t - prev); prev = t;
+      for (const id of ids) parts[id].scale.setScalar(t > 0.7 || still ? 1 : 1 + 0.55 * Math.exp(-6 * t) * Math.cos(t * 17));
+      bits.forEach((b, i) => { b.v.y -= 90 * dt; b.p.addScaledVector(b.v, dt); d.position.copy(b.p); d.rotation.set(t * 9 + i, i, 0); d.scale.setScalar(Math.max(0.001, 1.5 * (1 - t / 1.1))); d.updateMatrix(); spark.setMatrixAt(i, d.matrix); }); spark.instanceMatrix.needsUpdate = true; dirty = true;
+      if (t < 1.1) return true; spark.visible = false; return false; });
+  }
 
   // Camera: an orbit with a moving target
   const view = { a: 0.35, e: 0.72, r: 120, t: V(0, 4, 0) }, want = { a: 0.35, e: 0.72, r: 120, t: V(0, 4, 0) };
   const look = (a, e, r, t) => { Object.assign(want, { a, e, r, t }); if (still) { Object.assign(view, { a, e, r }); view.t.copy(t); } dirty = true; };
   const whole = () => { parts.body.visible = true; (tall ? look(0.12, 0.98, 200, V(0, 0, 8)) : look(0.2, 0.8, 122 * Math.max(1, 1.7 / cam.aspect), V(1, 0, -1))); };
   const near = () => { parts.body.visible = true; look(tall ? 0.45 : 0.5, 0.42, tall ? 112 : 82, V(0, 7, 0)); };
-  const SHOT = { rear: [0.5, 0.75, 62, V(-AX, 6, 0)], front: [0.3, 0.75, 62, V(AX, 6, 0)], motor: [-0.05, 0.28, 46, V(-6, 8, 4)], fl: [PI - 0.35, 0.3, 66, V(AX, 6, -12)], rl: [PI + 0.35, 0.3, 66, V(-AX, 6, -12)], fr: [0.35, 0.3, 66, V(AX, 6, 12)], rr: [-0.35, 0.3, 66, V(-AX, 6, 12)] };
+  const SHOT = { cans: [PI + 0.25, 0.62, 44, V(-3.5, 7, -1)], tyres: [0.42, 0.24, 48, V(AX - 2, 6, 10)], rear: [0.5, 0.75, 62, V(-AX, 6, 0)], front: [0.3, 0.75, 62, V(AX, 6, 0)], motor: [-0.05, 0.28, 46, V(-6, 8, 4)], fl: [PI - 0.35, 0.3, 66, V(AX, 6, -12)], rl: [PI + 0.35, 0.3, 66, V(-AX, 6, -12)], fr: [0.35, 0.3, 66, V(AX, 6, 12)], rr: [-0.35, 0.3, 66, V(-AX, 6, 12)] };
   const focus = (id) => { parts.body.visible = false; // it would block the view
     const [a, e, r, t] = SHOT[id]; look(a, e, tall ? r * 1.25 : r, t); };
 
@@ -141,7 +173,7 @@ export function scene(canvas, on) {
   function showGhosts(id) {
     ghosts.clear(); dirty = true; if (!id) return;
     const spots = WHEELS.includes(id) ? WHEELS.filter((w) => !build.on.includes(w) && !missing(build, w).length) : missing(build, id).length ? [] : [id];
-    for (const s of spots) { const g = make(s, build.pinion); g.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } }); g.position.copy(HOME[s]); g.userData.id = s; ghosts.add(g); }
+    for (const s of spots) { const g = make(s, build); g.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } }); g.position.copy(HOME[s]); g.userData.id = s; ghosts.add(g); }
   }
   // Pointer: drag a piece to its place, or drag the bench to look around.
   const ray = new T.Raycaster(), mouse = new T.Vector2(), ground = new T.Plane(V(0, 1, 0), -9), hitAt = V(0, 0, 0);
@@ -185,8 +217,8 @@ export function scene(canvas, on) {
 
   function raceOn(list, tick, done) { // list: [{build, result}], the player first
     for (const c of cars.splice(0)) strip.remove(c.g);
-    bench.visible = false; strip.visible = true; busy = true; world.background.set(0x06206f);
-    list.forEach(({ build: b, result: r }, i) => { const g = truck(b.pinion); g.userData.at.body.userData.dress(b.color, b.name); g.position.z = list.length > 1 ? (i ? -27 : 27) : 0; strip.add(g); const sag = {}; for (const f of r.faults) sag[f.part] = f; cars.push({ g, b, r, sag, at: g.userData.at, off: null, end: r.stop === null ? LONG : LONG * r.stop }); });
+    bench.visible = trail.visible = false; strip.visible = true; busy = true; world.background.set(0x06206f);
+    list.forEach(({ build: b, result: r }, i) => { const g = truck(b); trim(g.userData.at, b); g.position.z = list.length > 1 ? (i ? -27 : 27) : 0; strip.add(g); const sag = {}; for (const f of r.faults) sag[f.part] = f; cars.push({ g, b, r, sag, at: g.userData.at, off: null, end: r.stop === null ? LONG : LONG * r.stop }); });
     const SLOW = 1.5, last = Math.max(...cars.map((c) => c.r.time)) * SLOW * 1000, puffs = [], d = new T.Object3D(); let t0 = null, prev = 0;
     const reach = (c, s) => { const k = s / c.r.time; return LONG * (k < 1 ? 0.35 * k + 0.65 * k * k : 1 + (k - 1) * 1.65); };
     const side = innerWidth < 700;
@@ -211,21 +243,56 @@ export function scene(canvas, on) {
       if (ms < last + 1500) return true; busy = false; done(); return false;
     });
   }
-  function home() { strip.visible = false; bench.visible = true; world.background.set(BLUE); sun.position.set(-30, 90, 50); sun.target.position.set(0, 0, 0); dirty = true; }
+  // The trail: the truck drives itself, `steer` gives where it should be from -1 (left) to 1 (right).
+  const trail = new T.Group(); trail.visible = false; world.add(trail);
+  { const end = DRIVE.seconds * DRIVE.speed * 1.22 + 1500, flat = (w, d, mat, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -PI / 2; m.position.set(end / 2 - 500, y, 0); m.receiveShadow = true; trail.add(m); }; flat(end + 2000, 3000, M(BLUE, 1), -0.3); flat(end, 2 * DRIVE.half + 28, M(0xb9744a, 1), 0);
+    const n = Math.floor(end / 60), post = new T.InstancedMesh(new T.ConeGeometry(3, 9, 14), M(0xffd400), 2 * n), rut = new T.InstancedMesh(new T.BoxGeometry(26, 0.15, 1.2), M(0xa8663f, 1), 2 * n), d = new T.Object3D(); post.frustumCulled = rut.frustumCulled = false;
+    for (let i = 0; i < 2 * n; i++) { d.position.set(Math.floor(i / 2) * 60 - 400, 4.5, (i % 2 ? 1 : -1) * (DRIVE.half + 15)); d.updateMatrix(); post.setMatrixAt(i, d.matrix); d.position.set(Math.floor(i / 2) * 60 - 380 + (i % 2) * 30, 0.05, (i % 2 ? 1 : -1) * 12); d.updateMatrix(); rut.setMatrixAt(i, d.matrix); } trail.add(post, rut); }
+  const stone = new T.MeshStandardMaterial({ color: 0x59617a, roughness: 1, flatShading: true }), load = new T.Group(); trail.add(load);
+  const ITEM = {
+    bolt: () => { const g = part("bolt", 1); g.scale.setScalar(1.05); return g; },
+    spring: () => part("spring", 2),
+    gear: () => { const g = group(part("gear", 3)); g.children[0].position.y = 6.4; g.scale.setScalar(1.15); return g; },
+    rock: () => { const m = mesh(new T.SphereGeometry(8, 6, 5), stone, 0, 2, 0, 0.3, Math.random() * 6, 0.2); m.scale.y = 0.75; return group(m); },
+  };
+  function drive(b, result, items, steer, tick, done) {
+    for (const o of [...load.children]) load.remove(o);
+    bench.visible = strip.visible = false; trail.visible = true; busy = true; world.background.set(0x06206f);
+    const g = truck(b), at = g.userData.at; trim(at, b); load.add(g);
+    const can = perks(b.up), list = items.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }), got = []; let prev = null, time = 0, x = 0, z = 0, vz = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
+    const last = result.stop === null ? DRIVE.seconds : DRIVE.seconds * result.stop, fault = result.faults[0];
+    anim.push((now) => {
+      const dt = Math.min(0.1, (now - (prev ?? now)) / 1000); prev = now; time += dt; slow = Math.max(0, slow - dt); hop = Math.max(0, hop - dt);
+      const over = time >= last; if (over) ended += dt;
+      const speed = can.speed * Math.min(1, time / 0.8) * (slow ? 0.45 : 1) * Math.max(0, 1 - ended / 0.9), want = over ? z : steer() * (DRIVE.half - 4);
+      x += speed * dt; const to = Math.max(-can.turn, Math.min(can.turn, (want - z) * 7)); vz += (to - vz) * Math.min(1, dt * 12); z += vz * dt * Math.min(1, speed / 60);
+      g.position.set(x, Math.sin((hop / 0.4) * PI) * 6, z); for (const w of WHEELS) if (at[w] !== off) at[w].rotation.z -= ((speed * dt) / 5.5) * (w === "fl" || w === "rl" ? -1 : 1);
+      if (over && result.stop !== null && WHEELS.includes(fault.part) && !off) { off = at[fault.part]; load.attach(off); v = V(speed + 60, 60, fault.part.endsWith("r") ? 30 : -30); }
+      if (off) { v.y -= 240 * dt; off.position.addScaledVector(v, dt); if (off.position.y < 5.5) { off.position.y = 5.5; v.y = Math.abs(v.y) * 0.5; } v.x *= 1 - dt; off.rotateZ(-v.x * dt * 0.18); }
+      g.rotation.set(off ? (fault.part.endsWith("r") ? 0.11 : -0.11) : vz * 0.0011, -vz * 0.0035, hop ? 0.1 : 0);
+      for (const i of list) { i.o.visible = i.x > x - 60 && i.x < x + 620 && !i.took; if (!i.o.visible) continue; if (i.kind !== "rock") i.o.rotation.y += dt * 2.6;
+        if (over || Math.abs(i.x - x) > 22) continue; const side = Math.abs(i.z - z);
+        if (i.kind === "rock") { if (side < 15 && !i.hit) { i.hit = true; slow = can.slow; hop = 0.4; if (can.lose) got.splice(-can.lose); tick(time, last, got, "rock"); } } else if (side < can.reach) { i.took = true; i.o.visible = false; got.push(i.kind); tick(time, last, got, i.kind); } }
+      const side = cam.aspect < 1.15; cam.position.set(x - (side ? 128 : 100), side ? 92 : 56, z * 0.55); cam.lookAt(x + (side ? 40 : 52), 4, z * 0.35); sun.position.set(x - 30, 90, 50); sun.target.position.set(x + 20, 0, 0); dirty = true;
+      tick(Math.min(time, last), last, got, null); if (ended < 1.3) return true; busy = false; done(got); return false;
+    });
+  }
+  function home() { strip.visible = trail.visible = false; bench.visible = true; world.background.set(BLUE); sun.position.set(-30, 90, 50); sun.target.position.set(0, 0, 0); dirty = true; }
 
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const was = tall; tall = w / h < 1.15; gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = tall ? 36 : 32; cam.updateProjectionMatrix(); if (was !== tall) { for (const p of PARTS) if (!build.on.includes(p.id)) lay(p.id); } on.sized(); dirty = true; };
   function frame(now) {
     loop = requestAnimationFrame(frame);
     if (anim.length) { const run = anim; anim = []; anim = [...run.filter((f) => f(now)), ...anim]; }
-    if (!strip.visible) { let d = Math.abs(want.a - view.a) + Math.abs(want.e - view.e) + Math.abs(want.r - view.r) / 50 + want.t.distanceTo(view.t) / 20; if (d > 0.002) { for (const k of ["a", "e", "r"]) view[k] += (want[k] - view[k]) * 0.13; view.t.lerp(want.t, 0.13); dirty = true; }
+    if (bench.visible) { let d = Math.abs(want.a - view.a) + Math.abs(want.e - view.e) + Math.abs(want.r - view.r) / 50 + want.t.distanceTo(view.t) / 20; if (d > 0.002) { for (const k of ["a", "e", "r"]) view[k] += (want[k] - view[k]) * 0.13; view.t.lerp(want.t, 0.13); dirty = true; }
       if (dirty) { const c = Math.cos(view.e) * view.r; cam.position.set(view.t.x + Math.sin(view.a) * c, view.t.y + Math.sin(view.e) * view.r, view.t.z + Math.cos(view.a) * c); cam.lookAt(view.t); } }
     if (dirty) { dirty = false; gl.render(world, cam); }
   }
   const api = {
-    load(b) { build = b; lifted = false; driver.visible = false; setPinion(); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
-    dress() { parts.body.userData.dress(build.color, build.name); dirty = true; },
+    load(b) { build = b; lifted = false; driver.visible = false; setPinion(); for (const id in OWN) remake(id); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
+    dress() { trim(parts, build); dirty = true; },
     pinion() { setPinion(); if (build.on.includes("pinion")) slide(build.mesh); dirty = true; },
-    slide, whole, near, focus, home, race: raceOn,
+    upgrade(k) { const ids = Object.keys(OWN).filter((i) => OWN[i] === k); ids.forEach(remake); api.dress(); for (const i of ids) if (build.on.includes(i)) seat(i); burst(ids, ["#a3abc0", "#ffffff", "#ff5b6b", "#c9b8ff"][build.up[k]]); },
+    slide, whole, near, focus, home, race: raceOn, drive,
     place(id, done) { busy = true; const g = parts[id], flip = id === "fl" || id === "rl"; move(g, HOME[id], [0, flip ? PI : 0, 0], 420, g.position.y > 6 ? 0 : 12, () => { seat(id); busy = false; done(); }); },
     lift(up) { if (up === lifted) return; lifted = up; if (build.on.includes("body")) move(parts.body, up ? V(...laid("body")) : HOME.body, [0, 0, 0], 420, 14); },
     tool(id, turn) { driver.visible = !!id; if (id) { const [p, n] = TOOL[id]; driver.position.copy(p); driver.quaternion.setFromUnitVectors(V(0, 1, 0), n); driver.rotateY(-(turn || 0) * 0.16); } dirty = true; },

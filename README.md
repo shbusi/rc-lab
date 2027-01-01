@@ -8,7 +8,8 @@
 - `battery-finder.html` 배터리 찾기 화면, `batteries.js` 차량별 배터리 칸 치수와 배터리 치수·가격
 - `decals.html` 이름·번호 데칼 화면, `decals.js` 시트 그리기, `glyphs.js` 글자 윤곽(`tools/glyphs.py`로 생성, 글꼴 라이선스는 `FONT-LICENSES.txt`)
 - `prints.html` 3D 프린트 화면, `prints/pinion-tray.stl` 무료 파일(`tools/pinion_tray.py`로 생성). 유료 예정 파일은 저장소가 공개라서 올리지 않는다. 프린터 가격은 2027-01-01에 각 제조사 미국 상점에서 확인했다.
-- `build.html` 온라인 조립 게임. `build.js` 조립 순서·고장·기록 규칙, `build-page.js` 단계별 화면, `build-scene.js` 3D 작업대와 경주, `lib/three.js` 줄인 three.js(`build-scene.js`에서 새 three.js 기능을 쓰면 `tools/three.sh`로 다시 만든다). 친구 대결은 링크의 `#r=` 뒤에 차 설정을 담아 보내며 서버에 저장하지 않는다.
+- `build.html` 온라인 조립 게임. `build.js` 조립 순서·고장·기록 규칙, `build-page.js` 단계별 화면, `build-scene.js` 3D 작업대와 경주, `models/truck-parts.glb` 등급별 부품 모양(`tools/blender/parts.py`로 생성), `lib/three.js` 줄인 three.js(`build-scene.js`에서 새 three.js 기능을 쓰면 `tools/three.sh`로 다시 만든다). 친구 대결은 링크의 `#r=` 뒤에 차 설정을 담아 보내며 서버에 저장하지 않는다.
+- `tools/blender/` 화면 없는 리눅스에서 Blender를 돌리는 도구. `setup.sh <폴더>`로 한 번 준비하고 `run.py <폴더> <스크립트> 이름=값`으로 실행한다. 쓰는 법과 규칙은 `CLAUDE.md`.
 - `site.css` 모든 화면이 함께 쓰는 색, 글꼴, 메뉴, 버튼. 화면별 `<style>`에는 그 화면만의 모양을 둔다. 메뉴를 바꾸면 여섯 화면을 같이 고친다(`site.test.js`가 검사한다).
 - `img/*.webp` 화면에 쓰는 그림(`-720`은 휴대폰용). 같은 이름의 `.jpg`는 원본이자 공유 미리보기용이다.
 - `count.js` 방문과 클릭 세기 (모든 화면 공용)
@@ -26,7 +27,7 @@
 
 `CLOUDFLARE_ACCOUNT_ID=... deploy/deploy.sh`로 Cloudflare Worker(`rc-pinion-picker`)에 올린다. 푸시해도 자동으로 올라가지는 않는다. 커밋된 화면, 스크립트, `img/`, `fonts/`, `prints/` 파일을 스스로 찾아 올리므로, 새 파일은 커밋한 뒤 배포하면 된다. `DRY_RUN=1`을 붙이면 올리지 않고 목록만 보여 준다.
 
-방문(`visit`), 상점 링크 클릭(`shop`), 데칼 디자인(`design`)과 $7 버튼(`buy`), 무료 STL(`free`), $9 파일 묶음(`files`), $15 실물(`shipped`), 완성한 조립(`built`), 경주(`race`), 대결 링크(`link`)를 브라우저마다 한 번씩 센다. 날짜와 숫자만 저장한다. `https://rc.trovanc.com/stats?key=STATS_KEY`에서 본다. 열쇠를 바꾸려면 `STATS_KEY=새값`을 붙여 배포한다.
+방문(`visit`), 상점 링크 클릭(`shop`), 데칼 디자인(`design`)과 $7 버튼(`buy`), 무료 STL(`free`), $9 파일 묶음(`files`), $15 실물(`shipped`), 완성한 조립(`built`), 경주(`race`), 대결 링크(`link`), 부품 모으기(`drive`), 만든 꾸미기 부품(`made`)을 브라우저마다 한 번씩 센다. 날짜와 숫자만 저장한다. `https://rc.trovanc.com/stats?key=STATS_KEY`에서 본다. 열쇠를 바꾸려면 `STATS_KEY=새값`을 붙여 배포한다.
 
 ## 유튜브 영상
 

@@ -20,14 +20,14 @@ PY
 )
 # Everything the site serves: committed files only, so nothing unfinished or private goes up by accident.
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-git ls-files -- '*.html' '*.js' site.css FONT-LICENSES.txt img fonts prints | grep -Ev '^(video|deploy|tools)/|\.test\.js$' > "$tmp/list"
+git ls-files -- '*.html' '*.js' site.css FONT-LICENSES.txt img fonts prints models | grep -Ev '^(video|deploy|tools)/|\.test\.js$' > "$tmp/list"
 mapfile -t form < <(python3 - "$tmp" <<'PY'
 import sys
 from pathlib import Path
 tmp = Path(sys.argv[1])
 U = "; charset=utf-8"
 TYPES = {".html": "text/html" + U, ".js": "text/javascript" + U, ".css": "text/css" + U, ".txt": "text/plain" + U, ".jpg": "image/jpeg",
-         ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".stl": "model/stl"}
+         ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".stl": "model/stl", ".glb": "model/gltf-binary"}
 imports, entries = [], []
 for i, f in enumerate((tmp / "list").read_text().split()):
     kind = TYPES[Path(f).suffix]  # an unknown file type stops the deploy

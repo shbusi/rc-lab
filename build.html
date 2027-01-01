@@ -14,6 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="models/truck-parts.glb" as="fetch" crossorigin>
 <link rel="stylesheet" href="site.css">
 <style>
 .game{background:var(--blue);color:#fff;--ring:var(--hot)}
@@ -21,7 +22,8 @@
 #bench{display:block;width:100%;height:100%;touch-action:none}
 .over{position:absolute;inset:16px var(--edge) auto;max-width:1240px;margin:auto;pointer-events:none;display:flex;justify-content:space-between;gap:16px;align-items:start}
 .over h1{font-size:clamp(24px,3vw,40px);max-width:12ch}.over button{pointer-events:auto}
-#clock{display:none;font-size:clamp(20px,2.6vw,32px);font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+[data-step=hauled] .over h1,[data-step=result] .over h1,[data-step=upgrade] .over h1{visibility:hidden}
+#clock{display:none;background:var(--deep);padding:8px 14px;border-radius:var(--r);font-size:clamp(20px,2.6vw,32px);font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
 .racing .over h1{display:none}.racing #clock{display:block}.racing #mute{display:none}
 #clock i{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-radius:50%;margin-right:8px}
 .panel button:not(.go,.plain,.sw){background:var(--blue)}.panel{min-height:232px;padding-block:20px 24px}.panel h2{font-size:clamp(22px,2.4vw,28px);margin:0 0 4px}.panel h2:focus{outline:0}
@@ -37,9 +39,14 @@
 .panel input[type=text]{font:800 22px/1.2 Saira,system-ui,sans-serif;width:min(100%,260px);min-height:52px;border:0;border-radius:var(--r);padding:0 14px;background:#fff;color:var(--ink);text-transform:uppercase}
 .sw{width:48px;min-height:48px;padding:0;border:3px solid var(--deep);outline:2px solid #7f95e6}.sw[aria-pressed=true]{outline:4px solid #fff}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px clamp(24px,5vw,72px)}.cols legend{font-weight:600;padding:0;margin-bottom:6px}fieldset{border:0;padding:0;margin:0}.cols label{margin-bottom:6px}
+.go.alt,.panel .alt2.alt2{background:#fff;color:var(--ink)}
+#pad{position:relative;height:132px;border-radius:var(--r);background:var(--blue);display:grid;place-items:end center;padding-bottom:12px;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize}#pad i{position:absolute;top:22px;left:50%;width:64px;height:64px;margin-left:-32px;border-radius:50%;background:var(--hot)}#pad.used span{visibility:hidden}
+.racing #game{touch-action:none}.got{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:.72em}
+.make{list-style:none;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;max-width:900px}.make li{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #3c55ab}.make button{flex:none}.make b{margin-right:10px}.make li>span>span:last-child{display:block;font-size:15px;line-height:1.35}.panel h3{margin:20px 0 0;font-size:18px}
+.pips{display:inline-flex;gap:4px;vertical-align:middle}.pips i{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 2px #7f95e6}.pips .g0{background:#a3abc0;box-shadow:none}.pips .g1{background:#eef1f8;box-shadow:none}.pips .g2{background:#ff5b6b;box-shadow:none}.pips .g3{background:#b7a4ff;box-shadow:none}
 .faults{list-style:none;padding:0;margin:0 0 16px}.faults li{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;max-width:820px;padding:8px 0;border-bottom:1px solid #3c55ab}
 #link{width:min(100%,520px)}#link:empty{display:none}#link{word-break:break-all;user-select:all}
-@media(max-width:800px){.view{height:54svh;min-height:300px}.over{inset:12px 16px auto}.over h1{font-size:20px;line-height:44px;max-width:none}.cols{grid-template-columns:minmax(0,1fr)}.panel{padding-block:14px 20px;min-height:250px}.parts{gap:8px}.parts button{padding:0 12px;font-size:15px}}
+@media(max-width:800px){.view{height:54svh;min-height:300px}.over{inset:12px 16px auto}.over h1{font-size:20px;line-height:44px;max-width:none}.cols,.make{grid-template-columns:minmax(0,1fr)}.panel{padding-block:14px 20px;min-height:250px}.parts{gap:8px}.parts button{padding:0 12px;font-size:15px}}
 </style></head><body>
 <a class="skip" href="#tool">Skip to the bench</a>
 <header class="bar"><div class="in"><a class="home" href="index.html"><img src="img/icon-180.png" width="32" height="32" alt="">RC Lab</a>
@@ -49,11 +56,11 @@
 <div class="over"><h1>Build it, then race it</h1><div id="clock" aria-hidden="true"></div><button type="button" id="mute" aria-pressed="false">Mute</button></div></div>
 <section class="band deep panel" aria-label="Current step"><div class="in" id="panel"><p>Setting up the bench.</p></div></section></div>
 <section class="band"><div class="in two">
-<div><h2>How you build decides the race</h2><p>A loose wheel nut costs you the wheel. A tight one drags. Jammed gears run hot, and gears set too far apart strip.</p><p>Every result tells you which part let you down, so you can fix it and run again.</p></div>
+<div><h2>How you build decides the race</h2><p>A loose wheel nut costs you the wheel. A tight one drags. Jammed gears run hot, and gears set too far apart strip.</p><p>Every result tells you which part let you down, so you can fix it and run again.</p><p>Between races, take the truck out to collect bolts, springs and gears, then rebuild it in steel, aluminum and titanium. Better parts help you collect more. They never change a race.</p></div>
 <div><h2>Race a friend</h2><p>After a run, you get a link with your truck in it. Your friend builds their own and the two trucks race side by side.</p><p>The link holds the name, color and settings you chose. Nothing is uploaded, and there's no account.</p></div></div></section>
 <section class="band deep"><div class="in two">
 <div><h2>Building a real one?</h2><p>Keep the pinions and screws where you can find them. The <a href="prints.html">pinion tray file is free to print</a>, and the <a href="index.html">pinion picker</a> shows what each tooth does to your speed.</p></div>
-<div><h2>It's a game</h2><p>The truck is our own simplified design, and the times are made for racing friends. They don't predict how a real truck will run.</p><p>We count visits, finished builds, races and shared links, with no names or personal details.</p></div></div></section>
+<div><h2>It's a game</h2><p>The truck is our own simplified design, and the times are made for racing friends. They don't predict how a real truck will run.</p><p>We count visits, finished builds, races, drives, things made and shared links, with no names or personal details.</p></div></div></section>
 </main>
 <script src="count.js" data-page="build"></script><script src="build.js"></script>
 <script type="module" src="build-page.js"></script></body></html>

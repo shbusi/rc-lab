@@ -28,5 +28,26 @@ test("a build survives the trip through a link, and bad links are refused", () =
   const b = good({ name: "JO 42", color: 3, pinion: 17, mesh: 44 }), s = B.encode(b);
   assert.deepEqual(B.decode(s), b); assert.match(s, /^[\w.-]+$/); assert.ok(B.decode(B.encode(good({ name: "" }))));
   for (const x of ["", "1_<B>_0_18_50_70.70.70.70.70.70.70", s.replace("_3_", "_9_"), s.replace("_17_", "_40_"), s.replace("_44_", "_999_"), s + ".1", null]) assert.equal(B.decode(x), null, x);
+  const x = good({ extras: 10, up: [3, 0, 1, 2] }); assert.deepEqual(B.decode(B.encode(x)), x); assert.equal(B.decode(s + "_16_0000"), null);
   assert.equal(B.cleanName("<img onerror=x>riley smith"), "IMG ONERRO");
+});
+test("every trail can be driven clean, and pays for something", () => {
+  for (let seed = 0; seed < 300; seed++) {
+    const c = B.course(seed), line = c.filter((i) => i.kind !== "rock"), rocks = c.filter((i) => i.kind === "rock");
+    assert.ok(rocks.length > 20 && line.length > 80, "seed " + seed);
+    line.forEach((p, i) => { assert.ok(Math.abs(p.z) <= B.DRIVE.half - 8); if (i) assert.ok(Math.abs(p.z - line[i - 1].z) <= 17.001); });
+    for (const r of rocks) assert.ok(Math.abs(r.z - line.find((p) => p.x === r.x).z) >= 29, "a rock sits on the line, seed " + seed);
+    const got = Object.fromEntries(B.KINDS.map((k) => [k, c.filter((i) => i.kind === k).length]));
+    assert.ok(B.canMake(got, B.EXTRAS[3]) || got.bolt > 60);
+  }
+  assert.deepEqual(B.course(7), B.course(7)); assert.notDeepEqual(B.course(7), B.course(8));
+});
+test("extras cost what they say", () => {
+  const e = B.EXTRAS[1]; assert.equal(B.canMake({ bolt: 40, spring: 5 }, e), false); assert.deepEqual(B.pay({ bolt: 45, spring: 6, gear: 2 }, e), { bolt: 5, spring: 0, gear: 2 });
+});
+test("every grade helps on the trail, and never in a race", () => {
+  const P = (i, g) => B.perks([0, 1, 2, 3].map((k) => (k === i ? g : 0)));
+  for (let g = 1; g < B.GRADES.length; g++) { assert.ok(P(0, g).reach > P(0, g - 1).reach); assert.ok(P(1, g).slow < P(1, g - 1).slow && P(1, g).lose <= P(1, g - 1).lose); assert.ok(P(2, g).speed > P(2, g - 1).speed); assert.ok(P(3, g).turn > P(3, g - 1).turn); }
+  assert.ok(P(2, 3).speed * B.DRIVE.seconds <= B.course(1).at(-1).x + 60, "the trail must not run out of pieces");
+  assert.deepEqual(B.race(good({ up: [3, 3, 3, 3] })), B.race(good()));
 });

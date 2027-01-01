@@ -2,7 +2,7 @@
 import { DurableObject } from "cloudflare:workers";
 import F from "./files.js"; // path -> [contents, type], written by deploy.sh
 const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build"], STYLES = ["speed", "stencil", "burst"];
-const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"] };
+const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"] };
 // One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {
   constructor(ctx, env) {
@@ -37,6 +37,6 @@ export default {
     if (!f) return plain("Not found", 404);
     return new Response(req.method === "HEAD" ? null : f[0], { headers: {
       "content-type": f[1], "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin",
-      "cache-control": /^\/(img|fonts)\//.test(p) ? "public, max-age=86400" : "public, max-age=300" } });
+      "cache-control": /^\/(img|fonts|models)\//.test(p) ? "public, max-age=86400" : "public, max-age=300" } });
   },
 };
