@@ -33,6 +33,13 @@ curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   -F "glyphs.js.txt=@glyphs.js;filename=glyphs.js.txt;type=$t" \
   -F "FONT-LICENSES.txt=@FONT-LICENSES.txt;filename=FONT-LICENSES.txt;type=$t" \
   -F "side.jpg.bin=@img/side.jpg;filename=side.jpg.bin;type=$b" \
+  -F "prints.html=@prints.html;filename=prints.html;type=$t" \
+  -F "count.js.txt=@count.js;filename=count.js.txt;type=$t" \
+  -F "pinion-tray.stl.bin=@prints/pinion-tray.stl;filename=pinion-tray.stl.bin;type=$b" \
+  -F "prints.jpg.bin=@img/prints.jpg;filename=prints.jpg.bin;type=$b" \
+  -F "print-pinion.jpg.bin=@img/print-pinion.jpg;filename=print-pinion.jpg.bin;type=$b" \
+  -F "print-teardown.jpg.bin=@img/print-teardown.jpg;filename=print-teardown.jpg.bin;type=$b" \
+  -F "print-stand.jpg.bin=@img/print-stand.jpg;filename=print-stand.jpg.bin;type=$b" \
   -F "gear.js.txt=@gear.js;filename=gear.js.txt;type=$t" \
   -F "hero.jpg.bin=@img/hero.jpg;filename=hero.jpg.bin;type=$b" \
   -F "heat.jpg.bin=@img/heat.jpg;filename=heat.jpg.bin;type=$b" \

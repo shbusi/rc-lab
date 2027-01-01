@@ -44,10 +44,10 @@ ul{padding-left:20px;margin:0 0 20px}li{margin-bottom:4px}h3{font-size:20px;marg
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px)}
 @media(min-width:1380px){#truck{width:1380px;margin-inline:calc(50% - 690px);-webkit-mask:linear-gradient(90deg,#0000,#000 7% 93%,#0000);mask:linear-gradient(90deg,#0000,#000 7% 93%,#0000)}}
 @media(max-width:800px){.form,.cols,.make,.two{grid-template-columns:minmax(0,1fr)}.form{gap:18px}}
-@media(max-width:640px){nav b span{display:none}nav{column-gap:16px}#truck{margin-top:-6px}.cols .opts{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:640px){nav b span{display:none}nav{column-gap:12px;font-size:15px}nav a{padding-block:12px}#truck{margin-top:-6px}.cols .opts{display:grid;grid-template-columns:1fr 1fr}}
 </style></head><body>
 <header class="band hero"><div class="in">
-<nav><b><img src="img/icon-180.png" alt=""><span>RC decal maker</span></b><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a></nav>
+<nav><b><img src="img/icon-180.png" alt=""><span>RC decal maker</span></b><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="prints.html">Prints</a></nav>
 <h1>Your name and number on your truck</h1>
 <svg id="truck" viewBox="0 20 1280 680" role="img" aria-label="Side view of a white RC truck wearing your decals"><image href="img/side.jpg" width="1280" height="720"/><g id="on"></g></svg></div></header>
 <main>
@@ -72,16 +72,13 @@ ul{padding-left:20px;margin:0 0 20px}li{margin-bottom:4px}h3{font-size:20px;marg
 <div><h2>Measure your door first</h2><p>Bodies differ, even at the same scale. The door numbers are up to 94 mm wide and 62 mm tall (3.7 by 2.4 inches), and the large names are up to 196 mm wide (7.7 inches).</p><p>The truck above is an AI-generated illustration, so placement on yours will look different.</p></div>
 <div><h2>Keep it yours</h2><p>Use your own name and number. Team names, brands and logos belong to someone else.</p><p>We count visits, designs and clicks on the $7 button, with no names, numbers or personal details. What you type stays in your browser.</p></div></div></section>
 </main>
-<script src="glyphs.js"></script><script src="decals.js"></script>
+<script src="count.js" data-page="decals"></script><script src="glyphs.js"></script><script src="decals.js"></script>
 <script>{
 const $=i=>document.getElementById(i),KEY='rc-decals',{STYLES,options,sticker,stripe,sheet}=Decals;
 const SETS={Classic:['#ffffff','#ffd400','#0a1230'],Hazard:['#0a1230','#ff6a13','#ffffff'],Red:['#ffffff','#e0182d','#0a1230'],Lime:['#0a1230','#a4de1f','#ffffff'],Teal:['#ffffff','#00a3b0','#0a1230'],Mono:['#ffffff','#7d879c','#101010']};
 let S={name:'Riley',number:'27',style:'speed',main:SETS.Classic[0],accent:SETS.Classic[1],edge:SETS.Classic[2]};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o)for(const k in S)if(typeof o[k]==='string')S[k]=o[k].slice(0,40)}catch{}
 const C=['main','accent','edge'];
-// Counts each step once per browser. Sends only the step and the lettering style.
-function count(step){try{if(localStorage.getItem(KEY+'-'+step))return;localStorage.setItem(KEY+'-'+step,'1')}catch{return}
- fetch('/count',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({step,style:S.style}),keepalive:true}).catch(()=>{})}
 $('styles').innerHTML=Object.entries(STYLES).map(([k,v])=>`<button type="button" id="s-${k}">${v}</button>`).join('');
 $('sets').innerHTML=Object.entries(SETS).map(([k,c])=>`<button type="button" id="c-${k}"><span class="chip">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span>${k}</button>`).join('');
 const put=(x,y,w,h,inner,k=2.05)=>`<g transform="translate(${x} ${y}) scale(${k})">${inner}</g>`;
@@ -96,10 +93,10 @@ function draw(){
  $('bad').textContent=o.bad.length?`We can't draw ${o.bad.join(' ')} yet, so it's left out. Letters, numbers and - . ' & # ! work.`:!o.name&&!o.number?'Type a name or a number to see your decals.':'';
  $('buy').disabled=!o.name&&!o.number;
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
-for(const k of['name','number']){$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.value;draw();count('design')}}
-for(const k in STYLES)$('s-'+k).onclick=()=>{S.style=k;draw();count('design')};
-for(const k in SETS)$('c-'+k).onclick=()=>{C.forEach((c,i)=>S[c]=SETS[k][i]);draw();count('design')};
-for(const c of C)$(c).oninput=e=>{S[c]=e.target.value;draw();count('design')};
-$('buy').onclick=()=>{count('buy');$('said').textContent="These aren't on sale yet, and you haven't been charged. We're counting clicks to decide whether to sell them, and yours now counts."};
-draw();count('visit');
+for(const k of['name','number']){$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.value;draw();count('design',S.style)}}
+for(const k in STYLES)$('s-'+k).onclick=()=>{S.style=k;draw();count('design',S.style)};
+for(const k in SETS)$('c-'+k).onclick=()=>{C.forEach((c,i)=>S[c]=SETS[k][i]);draw();count('design',S.style)};
+for(const c of C)$(c).oninput=e=>{S[c]=e.target.value;draw();count('design',S.style)};
+$('buy').onclick=()=>{count('buy',S.style);$('said').textContent="These aren't on sale yet, and you haven't been charged. We're counting clicks to decide whether to sell them, and yours now counts."};
+draw();
 }</script></body></html>

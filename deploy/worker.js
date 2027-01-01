@@ -1,4 +1,4 @@
-// Serves the site from files bundled into the Worker (see deploy.sh), and counts steps on the decal page.
+// Serves the site from files bundled into the Worker (see deploy.sh), and counts visits and clicks.
 import { DurableObject } from "cloudflare:workers";
 import html from "./index.html";
 import repair from "./repair-costs.html";
@@ -12,6 +12,13 @@ import decals from "./decals.js.txt";
 import glyphs from "./glyphs.js.txt";
 import fontLicenses from "./FONT-LICENSES.txt";
 import side from "./side.jpg.bin";
+import prints from "./prints.html";
+import counter from "./count.js.txt";
+import pinionTray from "./pinion-tray.stl.bin";
+import printsImg from "./prints.jpg.bin";
+import printPinion from "./print-pinion.jpg.bin";
+import printTeardown from "./print-teardown.jpg.bin";
+import printStand from "./print-stand.jpg.bin";
 import gear from "./gear.js.txt";
 import hero from "./hero.jpg.bin";
 import heat from "./heat.jpg.bin";
@@ -32,6 +39,13 @@ const F = {
   "/glyphs.js": [glyphs, JS],
   "/FONT-LICENSES.txt": [fontLicenses, "text/plain; charset=utf-8"],
   "/img/side.jpg": [side, "image/jpeg"],
+  "/prints.html": [prints, HTML],
+  "/count.js": [counter, JS],
+  "/prints/pinion-tray.stl": [pinionTray, "model/stl"],
+  "/img/prints.jpg": [printsImg, "image/jpeg"],
+  "/img/print-pinion.jpg": [printPinion, "image/jpeg"],
+  "/img/print-teardown.jpg": [printTeardown, "image/jpeg"],
+  "/img/print-stand.jpg": [printStand, "image/jpeg"],
   "/gear.js": [gear, JS],
   "/img/hero.jpg": [hero, "image/jpeg"],
   "/img/heat.jpg": [heat, "image/jpeg"],
@@ -39,8 +53,9 @@ const F = {
   "/img/icon-32.png": [i32, "image/png"],
   "/img/icon-180.png": [i180, "image/png"],
 };
-const STEPS = ["visit", "design", "buy"], STYLES = ["speed", "stencil", "burst"];
-// One row per day, step and style. Nothing about the visitor is stored.
+const PAGES = ["gearing", "batteries", "repairs", "decals", "prints"], STYLES = ["speed", "stencil", "burst"];
+const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"] };
+// One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -49,7 +64,7 @@ export class Tally extends DurableObject {
   add(day, step, style) {
     this.ctx.storage.sql.exec("INSERT INTO tally VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1", day, step, style);
   }
-  all() { return this.ctx.storage.sql.exec("SELECT day, step, style, n FROM tally ORDER BY day DESC, step, style").toArray(); }
+  all() { return this.ctx.storage.sql.exec("SELECT day, step, style AS what, n FROM tally ORDER BY day DESC, step, style").toArray(); }
 }
 const tally = (env) => env.TALLY.get(env.TALLY.idFromName("decals"));
 const plain = (text, status) => new Response(text, { status, headers: { "cache-control": "no-store" } });
@@ -57,8 +72,8 @@ const plain = (text, status) => new Response(text, { status, headers: { "cache-c
 async function count(req, env, url) {
   if (req.headers.get("origin") !== url.origin || +(req.headers.get("content-length") || 0) > 200) return plain("Bad request", 400);
   const b = await req.json().catch(() => null);
-  if (!b || !STEPS.includes(b.step) || !STYLES.includes(b.style)) return plain("Bad request", 400);
-  await tally(env).add(new Date().toISOString().slice(0, 10), b.step, b.style);
+  if (!b || !Object.hasOwn(STEPS, b.step) || !STEPS[b.step].includes(b.what)) return plain("Bad request", 400);
+  await tally(env).add(new Date().toISOString().slice(0, 10), b.step, b.what);
   return new Response(null, { status: 204 });
 }
 export default {

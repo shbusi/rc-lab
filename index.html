@@ -51,7 +51,7 @@ button{width:auto;cursor:pointer;background:var(--deep);color:#fff;padding:0 18p
 @media(max-width:640px){.brand{column-gap:6px}.brand span{display:none}.hero{aspect-ratio:auto;min-height:400px;background:linear-gradient(#0a5fe0 30%,#0a5fe000 48%),url(img/hero.jpg) 62% bottom/auto 72% no-repeat #0a5fe0}.two{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:repeat(2,minmax(0,1fr))}svg{max-height:210px}}
 </style></head><body>
 <header class="band hero"><div class="in">
-<div class="brand"><img src="img/icon-180.png" alt=""><span>RC pinion picker</span><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a></div>
+<div class="brand"><img src="img/icon-180.png" alt=""><span>RC pinion picker</span><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a></div>
 <h1>Slash vs Granite: pick your pinion</h1></div></header>
 <main>
 <section class="band top"><div class="in">
@@ -71,9 +71,9 @@ button{width:auto;cursor:pointer;background:var(--deep);color:#fff;padding:0 18p
 <div><img class="pic" src="img/bench.jpg" alt="Illustration of a workbench with five pinion gears, a hex driver and an infrared thermometer" loading="lazy"><h2>Where the numbers come from</h2>
 <p>Final drive = spur ÷ pinion × internal ratio. Speed = Kv × volts ÷ final drive × tire circumference. Real speed is affected by voltage sag, drag and tires that balloon.</p>
 <p>Granite gearing: <a href="https://wheelspinmodels.co.uk/i/arrma-granite-4x4-3s-blx-326632/">retailer spec sheet</a>. Slash gearing: <a href="https://traxxas.com/media/productattach/C-68386-4/2/68386-4-OM-EN-R00.pdf">Traxxas manual</a>. Granite tire size is from a single store listing and Slash tire size is our estimate, so measure yours. Model years can differ.</p>
-<p>Not affiliated with Traxxas or Arrma. Pictures are AI-generated illustrations, not real models.</p></div></div></section>
+<p>Not affiliated with Traxxas or Arrma. Pictures are AI-generated illustrations, not real models. We count visits and clicks to shops, with no personal details.</p></div></div></section>
 </main>
-<script src="gear.js"></script>
+<script src="count.js" data-page="gearing"></script><script src="gear.js"></script>
 <script>{
 const $=i=>document.getElementById(i),IDS=['slash','granite'],KEY='rc-pinion';
 const F=[['pinion','Pinion teeth',1],['spur','Spur teeth',1],['internal','Internal ratio',.01],['kv','Motor Kv',50],['tire','Tire, mm',1],['cells','LiPo cells (S)',1]];
