@@ -19,7 +19,8 @@
 /* Preview and controls sit together, so a change is always in view */
 .live{--sky:#104add;background:var(--sky);color:#fff;--ring:var(--hot)}
 .live h1{padding:clamp(20px,2.6vw,32px) var(--edge) 0;max-width:calc(1240px + 2*var(--edge));margin:auto;position:relative;z-index:1}
-#truck{width:min(100%,1380px,112vh);height:auto;margin:clamp(-60px,-4vw,0px) auto 0}
+.stage{margin-top:clamp(-60px,-4vw,0px);background:linear-gradient(#0000 85.6%,#b28c6a 85.6%,#cea480)}
+#truck{width:min(100%,1380px,112vh);height:auto;margin:auto}
 .form{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,4fr);gap:20px clamp(20px,3vw,40px)}
 label,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}fieldset{border:0;padding:0;margin:0}
 input[type=text]{font:800 22px/1.2 Saira,system-ui,sans-serif;min-height:52px;width:100%;border:0;border-radius:var(--r);padding:0 14px;background:#fff;color:var(--ink);text-transform:uppercase}
@@ -33,16 +34,16 @@ input[type=text]{font:800 22px/1.2 Saira,system-ui,sans-serif;min-height:52px;wi
 #sheet{background:#fff;box-shadow:0 2px 24px #0a123038}
 .make ul{padding-left:20px;margin:0 0 20px}.make li{margin-bottom:4px}.make h3{margin:20px 0 4px}
 @media(min-width:801px){#truck{-webkit-mask:linear-gradient(90deg,#0000,#000 2.5% 97.5%,#0000);mask:linear-gradient(90deg,#0000,#000 2.5% 97.5%,#0000)}}
-@media(max-width:800px){.form,.cols,.make{grid-template-columns:minmax(0,1fr)}.form{gap:18px}#truck{width:100%;margin:0;background:var(--sky)}
+@media(max-width:800px){.form,.cols,.make{grid-template-columns:minmax(0,1fr)}.form{gap:18px}#truck{width:100%}.stage{margin:0;background:var(--sky)}
 .cols .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.deep.controls{padding-top:20px}}
-@media(max-width:800px) and (min-height:640px){html{scroll-padding-top:55vw}#truck{position:sticky;top:0;z-index:2}}
+@media(max-width:800px) and (min-height:640px){html{scroll-padding-top:55vw}.stage{position:sticky;top:0;z-index:2}}
 </style></head><body>
 <a class="skip" href="#tool">Skip to the tool</a>
 <header class="bar"><div class="in"><a class="home" href="index.html"><img src="img/icon-180.png" width="32" height="32" alt="">RC Lab</a>
 <nav aria-label="Tools"><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html" aria-current="page">Decals</a><a href="prints.html">Prints</a></nav></div></header>
 <main id="tool" tabindex="-1">
 <div class="live"><h1>Your name and number on your truck</h1>
-<svg id="truck" viewBox="0 20 1280 680" role="img" aria-label="Side view of a white RC truck wearing your decals"><image href="img/side.webp" width="1280" height="720"/><g id="on"></g></svg>
+<div class="stage"><svg id="truck" viewBox="0 20 1280 680" role="img" aria-label="Side view of a white RC truck wearing your decals"><image href="img/side.webp" width="1280" height="720"/><g id="on"></g></svg></div>
 <section class="band deep controls"><div class="in form">
 <div><label for="name">Name</label><input id="name" aria-describedby="bad" type="text" maxlength="14" autocomplete="off" spellcheck="false"></div>
 <div><label for="number">Number</label><input id="number" type="text" maxlength="3" autocomplete="off"></div>
