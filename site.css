@@ -1,0 +1,51 @@
+/* Shared by every page: tokens, type, header, buttons and lists. A page's own <style> holds only what that page adds. */
+@font-face{font-family:Saira;src:url(fonts/saira.woff2) format("woff2");font-weight:400 800;font-display:swap}
+:root{color-scheme:light;
+--blue:#0b3bd9;--deep:#06206f;--ink:#0a1230;--hot:#ffd400;--muted:#465072;--tint:#e4e9fb;--line:#d5dcf3;--field:#6f82c4;--bad:#b31600;
+--r:6px;--gap:clamp(24px,5vw,72px);--edge:max(5vw,16px);--ease:180ms ease-out;--ring:var(--ink)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,52px);line-height:1.05;font-weight:800;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0 0 8px}
+h3{font-size:20px;line-height:1.25;margin:0}
+p{max-width:68ch;margin:0 0 12px}
+svg{display:block;width:100%;height:auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:var(--edge)}
+.in{max-width:1240px;margin:auto}
+.top,.deep,.bar,.hero{color:#fff;--ring:var(--hot)}
+.top,.hero{background:var(--blue)}.hero+.top,.hero+div>.top{padding-top:28px}.deep,.bar{background:var(--deep)}.deep a{color:var(--hot)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.list{list-style:none;padding:0;margin:0}
+.verdict{font-size:20px;font-weight:600;margin-bottom:24px}
+.pic{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r);display:block;margin-bottom:20px}
+/* Keyboard focus: dark on light sections, yellow on blue ones */
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}main:focus{outline:0}
+.skip{position:absolute;left:8px;top:-80px;z-index:9;background:var(--hot);color:var(--ink);font-weight:600;padding:12px 16px;border-radius:var(--r)}.skip:focus{top:8px}
+/* Site bar: the same five links, in the same order, on every page */
+.bar{padding-inline:var(--edge)}.bar .in{display:flex;align-items:center;justify-content:space-between;gap:0 24px}
+.bar a{color:#fff;text-decoration:none;font-weight:600;touch-action:manipulation}
+.home{display:flex;align-items:center;gap:10px;min-height:56px;font-size:18px}.home img{width:32px;height:32px;border-radius:var(--r)}
+nav{display:flex;gap:4px}nav a{display:flex;align-items:center;min-height:56px;padding:0 14px;border-bottom:4px solid transparent;border-top:4px solid transparent;transition:background-color var(--ease)}
+nav a[aria-current]{border-bottom-color:var(--hot);color:var(--hot)}
+/* Page header: words on solid blue, picture beside them */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;padding-left:max(var(--edge),calc(50vw - 620px));overflow:clip}
+.hero p{font-size:18px;margin:12px 0 0;max-width:38ch}.hero>div{padding-block:28px}
+.hero img{display:block;width:100%;height:clamp(220px,23vw,300px);object-fit:cover;-webkit-mask:linear-gradient(90deg,#0000,#000 22%);mask:linear-gradient(90deg,#0000,#000 22%)}
+/* Controls */
+button,.go{font:600 16px/1.2 Saira,system-ui,sans-serif;min-height:44px;border:0;border-radius:var(--r);padding:0 16px;cursor:pointer;background:var(--deep);color:#fff;touch-action:manipulation;transition:background-color var(--ease),box-shadow var(--ease)}
+button:disabled{opacity:.4;cursor:default}
+button:active:not(:disabled),.go:active{box-shadow:inset 0 0 0 99px #0003}
+.go{display:inline-flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;min-height:60px;padding:8px 28px;margin:8px 0 14px;background:var(--hot);color:var(--ink);text-decoration:none}
+.go.blue{background:var(--blue);color:#fff}
+.said{font-weight:600;font-size:18px}.said:empty{display:none}
+label{display:block;font-weight:600}
+@media(hover:hover){nav a:hover{background:#ffffff1f}button:hover:not(:disabled),.go:hover{box-shadow:inset 0 0 0 99px #ffffff26}a:hover{text-decoration-thickness:2px}}
+@media(max-width:800px){
+.bar .in{flex-direction:column;align-items:stretch}.home{min-height:48px}
+nav{justify-content:space-between;gap:0;margin-inline:-8px}nav a{min-height:44px;padding:0 8px;font-size:15px}
+.hero{grid-template-columns:minmax(0,1fr);padding:0}.hero>div{padding:20px var(--edge) 4px}.hero p{font-size:16px;margin-top:8px}
+.hero img{height:min(46vw,260px);-webkit-mask:linear-gradient(#0000,#000 24%);mask:linear-gradient(#0000,#000 24%)}}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

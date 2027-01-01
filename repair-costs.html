@@ -10,43 +10,41 @@
 <meta property="og:url" content="https://rc.trovanc.com/repair-costs.html">
 <meta property="og:image" content="https://rc.trovanc.com/img/crash.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#06206f">
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;800&display=swap">
+<link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
 <style>
-:root{color-scheme:light;--blue:#0b3bd9;--deep:#06206f;--ink:#0a1230;--hot:#ffd400}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin:auto}
-.hero{background:#0b62e0 url(img/crash.jpg) center 75%/cover;color:#fff;aspect-ratio:16/8;max-height:600px;width:100%;padding-block:clamp(16px,2.6vw,36px)}
-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;font-weight:600;margin-bottom:clamp(8px,1.6vw,20px)}nav img{width:36px;height:36px;border-radius:8px}nav a{color:#fff;padding-block:10px}nav b{display:flex;align-items:center;gap:10px}
-h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px;max-width:17ch}
-h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 8px}h3{font-size:20px;margin:0}
-p{max-width:68ch;margin:0 0 12px}
-.top{background:var(--blue);color:#fff}.deep{background:var(--deep);color:#fff}.deep a{color:var(--hot)}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px)}
-button{font:600 16px/1.2 Saira,system-ui,sans-serif;min-height:44px;border:0;border-radius:6px;padding:0 16px;cursor:pointer;background:var(--deep);color:#fff}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.pre{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 20px}
-.jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,5vw,72px)}
+html{scroll-padding-bottom:96px}
+.pre{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 20px}.pre .quiet{background:none;box-shadow:inset 0 0 0 2px #ffffff80}
+.jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gap)}
 .job{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #ffffff40;padding:6px 0}
-.step{display:flex;align-items:center;flex:none}.step button{width:44px;padding:0;font-size:22px}.step button:disabled{opacity:.35;cursor:default}
+.step{display:flex;align-items:center;flex:none}.step button{width:44px;padding:0;font-size:22px}
 .step output{width:36px;text-align:center;font-weight:800;font-size:18px}.on{color:var(--hot);font-weight:800}
+/* Running total: stays on screen while the parts list scrolls */
+.total{position:sticky;bottom:0;background:var(--deep);color:#fff;--ring:var(--hot);padding:10px var(--edge)}
+.total .in{display:flex;align-items:center;gap:8px 32px}.total span{font-weight:600}.total b{font-size:22px;font-weight:800;margin-left:6px;font-variant-numeric:tabular-nums}
+.total a{margin-left:auto;color:var(--hot);font-weight:600;padding:10px 0}
 .sum{font-size:clamp(48px,7vw,84px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
-.bar{height:22px;background:#e4e9fb;margin:8px 0 16px}.bar i{display:block;height:100%;background:var(--blue)}
-ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #d5dcf3;padding:10px 0}li small{display:block;font-size:14px;color:#465072}li a{color:var(--blue);font-weight:600}li>b{flex:none;font-variant-numeric:tabular-nums}
-.verdict{font-size:20px;font-weight:600;margin-bottom:24px}
-@media(max-width:640px){nav{column-gap:12px;font-size:15px}nav a{padding-block:12px}nav b span{display:none}.two,.jobs{grid-template-columns:minmax(0,1fr)}.hero{aspect-ratio:auto;min-height:420px;background:linear-gradient(#0a5fe0 34%,#0a5fe000 52%),url(img/crash.jpg) 50% bottom/auto 66% no-repeat #0a5fe0}}
+.meter{height:22px;background:var(--tint);margin:8px 0 16px}.meter i{display:block;height:100%;background:var(--blue);transition:width var(--ease)}
+#bills li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}small{display:block;font-size:14px;color:var(--muted)}li a{color:var(--blue);font-weight:600}li>b{flex:none;font-variant-numeric:tabular-nums}
+@media(max-width:800px){.jobs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.total .in{gap:8px 16px}.total b{display:block;margin:0;line-height:1.1}.total span{font-size:14px}}
 </style></head><body>
-<header class="band hero"><div class="in">
-<nav><b><img src="img/icon-180.png" alt=""><span>RC repair costs</span></b><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a></nav>
-<h1>Slash vs Granite: what will it cost to fix?</h1></div></header>
-<main>
-<section class="band top"><div class="in">
+<a class="skip" href="#tool">Skip to the tool</a>
+<header class="bar"><div class="in"><a class="home" href="index.html"><img src="img/icon-180.png" width="32" height="32" alt="">RC Lab</a>
+<nav aria-label="Tools"><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html" aria-current="page">Repairs</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a></nav></div></header>
+<main id="tool" tabindex="-1">
+<div class="hero"><div><h1>Slash vs Granite: what will it cost to fix?</h1>
+<p>Mark what broke and compare the parts bill for both trucks.</p></div>
+<img src="img/crash.webp" srcset="img/crash-720.webp 720w, img/crash.webp 1280w" sizes="(max-width:800px) 100vw, 54vw" width="1280" height="720" alt="Illustration of a crashed short course truck with a broken front arm" fetchpriority="high" style="object-position:50% 62%"></div>
+<div><section class="band top"><div class="in">
 <h2>What broke?</h2>
 <p>Set how many of each part you need. The bill below counts whole packs, because that's how the parts are sold.</p>
 <div class="pre" id="pre"></div><div class="jobs" id="jobs"></div></div></section>
-<section class="band"><div class="in">
+<div class="total"><div class="in"><span>Slash <b id="t-slash"></b></span><span>Granite <b id="t-granite"></b></span><a href="#bill">See the bill</a></div></div></div>
+<section class="band" id="bill"><div class="in">
 <h2>Your parts bill</h2><p class="verdict" id="verdict" role="status"></p>
 <div class="two" id="bills"></div></div></section>
 <section class="band deep"><div class="in two">
@@ -69,7 +67,7 @@ const PRE=[['Front corner hit',{farm:1,chub:1,steer:1}],['Rear corner hit',{rarm
 const N={slash:'Traxxas Slash 4x4 VXL',granite:'Arrma Granite 4x4 3S BLX'};
 let S={...PRE[0][1]};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'){S={};for(const j of JOBS)if(Number.isInteger(o[j.id])&&o[j.id]>0)S[j.id]=Math.min(j.max,o[j.id])}}catch{}
-$('pre').innerHTML=PRE.map((p,i)=>`<button type="button" id="pre-${i}">${p[0]}</button>`).join('');
+$('pre').innerHTML=PRE.map((p,i)=>`<button type="button" id="pre-${i}"${i===PRE.length-1?' class="quiet"':''}>${p[0]}</button>`).join('');
 PRE.forEach((p,i)=>$('pre-'+i).onclick=()=>{S={...p[1]};draw()});
 $('jobs').innerHTML=JOBS.map(j=>`<div class="job"><span id="${j.id}-name">${j.name}</span><div class="step"><button type="button" id="${j.id}-less" aria-label="Fewer: ${j.name}">−</button><output id="${j.id}-n"></output><button type="button" id="${j.id}-more" aria-label="More: ${j.name}">+</button></div></div>`).join('');
 for(const j of JOBS)for(const[k,d]of[['less',-1],['more',1]])$(j.id+'-'+k).onclick=()=>{S[j.id]=Math.min(j.max,Math.max(0,(S[j.id]||0)+d));draw()};
@@ -77,7 +75,8 @@ function draw(){
  for(const j of JOBS){const n=S[j.id]||0;$(j.id+'-n').textContent=n;$(j.id+'-name').className=n?'on':'';$(j.id+'-less').disabled=!n;$(j.id+'-more').disabled=n>=j.max}
  const B={slash:bill('slash',S),granite:bill('granite',S)},max=Math.max(B.slash.total,B.granite.total,1),d=Math.round((B.slash.total-B.granite.total)*100)/100;
  $('verdict').textContent=!B.slash.lines.length?'Nothing marked yet. Add a part above.':d===0?'Same price for both.':`The ${d>0?'Granite':'Slash'} is ${usd(Math.abs(d))} cheaper to fix this time.`;
- $('bills').innerHTML=Object.keys(N).map(t=>`<div><h3>${N[t]}</h3><div class="sum" id="${t}-sum">${usd(B[t].total)}</div><div class="bar"><i style="width:${B[t].total/max*100}%"></i></div><ul>${B[t].lines.map(({part:p,packs})=>{const j=JOBS.find(j=>j[t].includes(p));return`<li><span><a href="${p.url}" target="_blank" rel="noopener">${p.sku}</a> ${p.share?(p.sku==='ARA320605'?'Bumpers':'Shock towers'):j.name}<small>${[packs>1?packs+' packs':'',p.note,p.was?'was '+p.was:'',p.stock===false?'out of stock when checked':''].filter(Boolean).join(', ')}</small></span><b>${usd(p.price*packs)}</b></li>`}).join('')}</ul></div>`).join('');
+ for(const t in N)$('t-'+t).textContent=usd(B[t].total);
+ $('bills').innerHTML=Object.keys(N).map(t=>`<div><h3>${N[t]}</h3><div class="sum" id="${t}-sum">${usd(B[t].total)}</div><div class="meter"><i style="width:${B[t].total/max*100}%"></i></div><ul class="list">${B[t].lines.map(({part:p,packs})=>{const j=JOBS.find(j=>j[t].includes(p));return`<li><span><a href="${p.url}" target="_blank" rel="noopener">${p.sku}</a> ${p.share?(p.sku==='ARA320605'?'Bumpers':'Shock towers'):j.name}<small>${[packs>1?packs+' packs':'',p.note,p.was?'was '+p.was:'',p.stock===false?'out of stock when checked':''].filter(Boolean).join(', ')}</small></span><b>${usd(p.price*packs)}</b></li>`}).join('')}</ul></div>`).join('');
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
 draw();
 }</script></body></html>

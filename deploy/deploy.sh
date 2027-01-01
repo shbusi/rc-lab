@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:?}/workers/scripts/rc-pinion-picker"
 auth=(); [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && auth=(-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
-t=text/plain b=application/octet-stream
+
 # The click counter (class Tally) is created on the first deploy only.
 scripts=$(curl -sS --fail-with-body "${auth[@]}" "${api%/*}")
 meta=$(SCRIPTS="$scripts" python3 - <<'PY'
@@ -18,36 +18,30 @@ if os.environ.get("STATS_KEY"): m["bindings"].append({"type": "secret_text", "na
 print(json.dumps(m))
 PY
 )
+# Everything the site serves: committed files only, so nothing unfinished or private goes up by accident.
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+git ls-files -- '*.html' '*.js' site.css FONT-LICENSES.txt img fonts prints | grep -Ev '^(video|deploy|tools)/|\.test\.js$' > "$tmp/list"
+mapfile -t form < <(python3 - "$tmp" <<'PY'
+import sys
+from pathlib import Path
+tmp = Path(sys.argv[1])
+U = "; charset=utf-8"
+TYPES = {".html": "text/html" + U, ".js": "text/javascript" + U, ".css": "text/css" + U, ".txt": "text/plain" + U, ".jpg": "image/jpeg",
+         ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".stl": "model/stl"}
+imports, entries = [], []
+for i, f in enumerate((tmp / "list").read_text().split()):
+    kind = TYPES[Path(f).suffix]  # an unknown file type stops the deploy
+    text = kind.startswith("text/"); name = f"f{i}." + ("txt" if text else "bin")
+    imports.append(f'import f{i} from "./{name}";')
+    entries.append(f'  "/{"" if f == "index.html" else f}": [f{i}, "{kind}"],')
+    print("-F"); print(f"{name}=@{f};filename={name};type=" + ("text/plain" if text else "application/octet-stream"))
+(tmp / "files.js").write_text("\n".join(imports) + "\nexport default {\n" + "\n".join(entries) + "\n};\n")
+PY
+)
+echo "$(wc -l < "$tmp/list") files"; [ -z "${DRY_RUN:-}" ] || { cat "$tmp/files.js"; exit 0; }
 curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   --form-string "metadata=$meta" \
   -F "worker.js=@deploy/worker.js;filename=worker.js;type=application/javascript+module" \
-  -F "index.html=@index.html;filename=index.html;type=$t" \
-  -F "repair-costs.html=@repair-costs.html;filename=repair-costs.html;type=$t" \
-  -F "parts.js.txt=@parts.js;filename=parts.js.txt;type=$t" \
-  -F "crash.jpg.bin=@img/crash.jpg;filename=crash.jpg.bin;type=$b" \
-  -F "battery-finder.html=@battery-finder.html;filename=battery-finder.html;type=$t" \
-  -F "batteries.js.txt=@batteries.js;filename=batteries.js.txt;type=$t" \
-  -F "battery.jpg.bin=@img/battery.jpg;filename=battery.jpg.bin;type=$b" \
-  -F "decals.html=@decals.html;filename=decals.html;type=$t" \
-  -F "decals.js.txt=@decals.js;filename=decals.js.txt;type=$t" \
-  -F "glyphs.js.txt=@glyphs.js;filename=glyphs.js.txt;type=$t" \
-  -F "FONT-LICENSES.txt=@FONT-LICENSES.txt;filename=FONT-LICENSES.txt;type=$t" \
-  -F "side.jpg.bin=@img/side.jpg;filename=side.jpg.bin;type=$b" \
-  -F "prints.html=@prints.html;filename=prints.html;type=$t" \
-  -F "count.js.txt=@count.js;filename=count.js.txt;type=$t" \
-  -F "pinion-tray.stl.bin=@prints/pinion-tray.stl;filename=pinion-tray.stl.bin;type=$b" \
-  -F "prints.jpg.bin=@img/prints.jpg;filename=prints.jpg.bin;type=$b" \
-  -F "print-pinion.jpg.bin=@img/print-pinion.jpg;filename=print-pinion.jpg.bin;type=$b" \
-  -F "print-teardown.jpg.bin=@img/print-teardown.jpg;filename=print-teardown.jpg.bin;type=$b" \
-  -F "print-driver.jpg.bin=@img/print-driver.jpg;filename=print-driver.jpg.bin;type=$b" \
-  -F "print-shock.jpg.bin=@img/print-shock.jpg;filename=print-shock.jpg.bin;type=$b" \
-  -F "print-wheel.jpg.bin=@img/print-wheel.jpg;filename=print-wheel.jpg.bin;type=$b" \
-  -F "print-battery.jpg.bin=@img/print-battery.jpg;filename=print-battery.jpg.bin;type=$b" \
-  -F "print-stand.jpg.bin=@img/print-stand.jpg;filename=print-stand.jpg.bin;type=$b" \
-  -F "gear.js.txt=@gear.js;filename=gear.js.txt;type=$t" \
-  -F "hero.jpg.bin=@img/hero.jpg;filename=hero.jpg.bin;type=$b" \
-  -F "heat.jpg.bin=@img/heat.jpg;filename=heat.jpg.bin;type=$b" \
-  -F "bench.jpg.bin=@img/bench.jpg;filename=bench.jpg.bin;type=$b" \
-  -F "icon-32.png.bin=@img/icon-32.png;filename=icon-32.png.bin;type=$b" \
-  -F "icon-180.png.bin=@img/icon-180.png;filename=icon-180.png.bin;type=$b" | grep -o '"success": *[a-z]*'
+  -F "files.js=@$tmp/files.js;filename=files.js;type=application/javascript+module" \
+  "${form[@]}" | grep -o '"success": *[a-z]*'
 curl -sS --fail-with-body "${auth[@]}" -X POST "$api/subdomain" -H 'content-type: application/json' -d '{"enabled":true,"previews_enabled":false}' | grep -o '"success": *[a-z]*'
