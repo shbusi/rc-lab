@@ -24,14 +24,15 @@ const beep = (f, ms, type = "square", vol = 0.05, to = f) => {
   if (quiet) return;
   try { audio ??= new AudioContext(); audio.resume(); const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + ms / 1000); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + ms / 1000); } catch {}
 };
-const SOUNDS = { bolt: 0.3, spring: 0.5, gear: 0.5, upgrade: 0.7 }, files = {}, clips = {}; // how loud each one plays
+const SOUNDS = { bolt: 0.3, spring: 0.5, gear: 0.5, upgrade: 0.7, smash: 0.7 }, files = {}, clips = {}; // how loud each one plays
 for (const k in SOUNDS) files[k] = fetch(`sounds/${k}.mp3`).then((x) => (x.ok ? x.arrayBuffer() : null), () => null);
 // Browsers allow sound only after a tap, so this runs on the button that starts something.
 const tune = () => { try { audio ??= new AudioContext(); audio.resume(); for (const k in files) { const f = files[k]; delete files[k]; f.then((d) => d && audio.decodeAudioData(d)).then((c) => { if (!c) return; const x = c.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < 0.02) i++; clips[k] = { c, from: i / c.sampleRate }; }).catch(() => {}); } } catch {} };
 const gain = (k, rate = 1) => {
-  if (quiet) return; tune(); const clip = clips[k]; if (!clip) return beep({ bolt: 700, spring: 880, gear: 1175, upgrade: 1047 }[k] * rate, 120, "triangle", 0.12);
+  if (quiet) return; tune(); const clip = clips[k]; if (!clip) return beep({ bolt: 700, spring: 880, gear: 1175, upgrade: 1047, smash: 150 }[k] * rate, 120, "triangle", 0.12);
   const o = audio.createBufferSource(), g = audio.createGain(); o.buffer = clip.c; o.playbackRate.value = rate; g.gain.value = SOUNDS[k]; o.connect(g).connect(audio.destination); o.start(0, clip.from);
 };
+let hits = 0; // rocks knocked away: the pitch changes each time, so no two in a row sound the same
 const CLIMB = [0.66, 0.74, 0.88, 0.99, 1.11]; // bolts picked up in a row climb a scale: G A C D E
 const snap = () => { beep(190, 90, "triangle", 0.25, 70); navigator.vibrate?.(15); };
 $("mute").onclick = () => { quiet = !quiet; $("mute").setAttribute("aria-pressed", quiet); };
@@ -146,7 +147,7 @@ function collect() {
   for (const f of FEEL) game.addEventListener(f, touch); addEventListener("keydown", key); addEventListener("keyup", key); pad.focus({ preventScroll: true });
   const sum = (got) => Object.fromEntries(KINDS.map((k) => [k, got.filter((g) => g === k).length]));
   bench.drive(car, run, course(Date.now()), () => { const now = performance.now(), dt = Math.min(0.1, (now - beat) / 1000); beat = now; if (keys) put(aim + keys * 2.7 * dt); return aim; }, (t, last, got, what) => {
-    if (what === "rock") { row = 0; beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what === "smash") { beep(150, 130, "square", 0.1, 50); beep(620, 90, "triangle", 0.1, 240); navigator.vibrate?.(25); } else if (what) { if (what === "bolt") { row = t - lastBolt < 1.2 ? Math.min(row + 1, CLIMB.length - 1) : 0; lastBolt = t; gain("bolt", CLIMB[row]); } else gain(what); navigator.vibrate?.(8); }
+    if (what === "rock") { row = 0; beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what === "smash") { gain("smash", [1, 0.9, 1.08][hits++ % 3]); navigator.vibrate?.(25); } else if (what) { if (what === "bolt") { row = t - lastBolt < 1.2 ? Math.min(row + 1, CLIMB.length - 1) : 0; lastBolt = t; gain("bolt", CLIMB[row]); } else gain(what); navigator.vibrate?.(8); }
     const s = sum(got), text = `<div>${Math.ceil(perks(car.up).seconds - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}</div>`;
     if (text !== shown) clock.innerHTML = shown = text;
   }, (got) => {
