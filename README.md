@@ -10,7 +10,7 @@
 
 ## 공개
 
-주소: https://rc-pinion-picker.shbusi3790-bdb.workers.dev
+주소: https://rc.trovanc.com
 
 `CLOUDFLARE_ACCOUNT_ID=... deploy/deploy.sh`로 Cloudflare Worker(`rc-pinion-picker`)에 올린다. 푸시해도 자동으로 올라가지는 않는다. 그림을 추가하면 `deploy/worker.js`와 `deploy/deploy.sh`에도 넣어야 한다.
 

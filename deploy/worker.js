@@ -18,7 +18,9 @@ const F = {
 export default {
   fetch(req) {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
-    const p = new URL(req.url).pathname, f = F[p === "/index.html" ? "/" : p];
+    const u = new URL(req.url);
+    if (u.hostname.endsWith(".workers.dev")) return Response.redirect("https://rc.trovanc.com" + u.pathname + u.search, 301);
+    const p = u.pathname, f = F[p === "/index.html" ? "/" : p];
     if (!f) return new Response("Not found", { status: 404 });
     return new Response(req.method === "HEAD" ? null : f[0], { headers: {
       "content-type": f[1], "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin",
