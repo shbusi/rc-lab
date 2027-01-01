@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3D prints for your RC bench</title>
-<meta name="claude:search" content="3D printable RC pit gear: a free pinion gear tray with a labelled well for every size from 9 to 24 teeth, plus a teardown parts tray and a flat-pack truck stand. Opens on a render of all three parts, in yellow, pale gray and orange, on a cobalt blue background.">
-<meta name="description" content="A free STL for a pinion gear tray labelled 9 to 24 teeth, plus a teardown parts tray and a flat-pack RC truck stand.">
+<meta name="claude:search" content="3D printable RC pit gear: a free pinion gear tray with a labelled well for every size from 9 to 24 teeth, plus six more designs: driver stand, shock stand, wheel stands, battery tray, teardown tray and truck stand. Also compares four 3D printers by price and by which of the parts they can print. Opens on a render of the whole set in yellow, pale gray, red, teal and orange on a cobalt blue background.">
+<meta name="description" content="A free STL for a pinion gear tray labelled 9 to 24 teeth, plus six more bench designs and which 3D printer fits them.">
 <link rel="canonical" href="https://rc.trovanc.com/prints.html">
-<meta property="og:title" content="A labelled spot for every pinion">
+<meta property="og:title" content="Print your own RC pit bench">
 <meta property="og:description" content="Free STL: a tray for 9 to 24 tooth pinions.">
 <meta property="og:url" content="https://rc.trovanc.com/prints.html">
 <meta property="og:image" content="https://rc.trovanc.com/img/prints.jpg">
@@ -35,12 +35,16 @@ p{max-width:68ch;margin:0 0 12px}.hero p{font-size:18px;margin-top:12px}
 dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 20px;margin:0 0 16px}dt{font-weight:600}dd{margin:0}
 @media(max-width:800px){.row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){nav b span{display:none}nav{column-gap:12px;font-size:15px}nav a{padding-block:12px}.hero .all{width:120vw;margin:0 0 0 -17vw}}
+.set{list-style:none;padding:0;margin:24px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px clamp(20px,3vw,40px)}.set h3{font-size:20px;margin:14px 0 4px}.set p{margin:0 0 6px}.size{font-weight:600}
+table{width:100%;border-collapse:collapse;margin:16px 0}th,td{text-align:left;padding:12px 16px 12px 0;vertical-align:top;border-bottom:1px solid #c9d2ea}thead th{border-color:var(--ink)}td:nth-child(2){font-weight:600}table a{display:inline-block;color:var(--blue);padding-block:10px;margin-block:-10px}
+@media(max-width:900px){.set{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.set{grid-template-columns:minmax(0,1fr)}thead{position:absolute;clip-path:inset(50%)}tr{display:block;padding:12px 0;border-bottom:1px solid #c9d2ea}tbody th{display:block;font-size:18px;border:0;padding:0 0 4px}td{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;border:0;padding:3px 0}td::before{content:attr(data-l);font-weight:400}}
 </style></head><body>
 <header class="band hero"><div class="in">
 <nav><b><img src="img/icon-180.png" alt=""><span>RC prints</span></b><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a></nav>
-<h1>A labelled spot for every pinion</h1>
-<p>Print the tray free, or see the whole bench set.</p>
-<img class="all" src="img/prints.jpg" width="2000" height="720" alt="Render of a yellow pinion tray, a pale gray parts tray with eight labelled bins, and an orange truck stand"></div></header>
+<h1>Print your own RC pit bench</h1>
+<p>Start with the free pinion tray, then see the other six.</p>
+<img class="all" src="img/prints.jpg" width="2000" height="720" alt="Render of the whole set: pinion tray, parts tray, wheel stands, shock stand, driver stand, battery tray and truck stand"></div></header>
 <main>
 <section class="band light"><div class="in row">
 <img src="img/print-pinion.jpg" width="900" height="700" alt="Render of the pinion tray with wells numbered 9 to 24, ten of them holding gears">
@@ -49,17 +53,28 @@ dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 20px;mar
 <dl><dt>Size</dt><dd>108 × 130 × 11 mm (4.3 × 5.1 × 0.4 in)</dd><dt>Supports</dt><dd>None</dd><dt>Two colors</dt><dd>Swap filament at 10 mm</dd></dl>
 <a class="go blue" id="free" href="prints/pinion-tray.stl" download>Download the STL, free</a>
 <p>Use it, change it and share it, with a link back here.</p></div></div></section>
-<section class="band deep"><div class="in row">
-<div><h2>Teardown tray</h2>
-<p>Eight bins labelled in the order a truck usually comes apart, so the shock screws don't end up with the motor screws.</p>
-<dl><dt>Size</dt><dd>200 × 140 × 23 mm (7.9 × 5.5 × 0.9 in)</dd><dt>Supports</dt><dd>None</dd><dt>Two colors</dt><dd>Swap filament at 22 mm</dd></dl></div>
-<img src="img/print-teardown.jpg" width="900" height="700" alt="Render of the parts tray: body, wheels, shocks, steering, motor, front, rear and other" loading="lazy"></div></section>
-<section class="band light"><div class="in row">
-<img src="img/print-stand.jpg" width="900" height="700" alt="Render of the truck stand, two crossed legs under a square top" loading="lazy">
-<div><h2>Flat-pack truck stand</h2>
-<p>Three flat pieces slot together without screws and lift a 1/10 truck 105 mm (4.1 in). The top has slots for a strap.</p>
-<dl><dt>Biggest piece</dt><dd>200 × 105 mm (7.9 × 4.1 in)</dd><dt>Supports</dt><dd>None</dd></dl>
-<button type="button" class="go" id="files">Get the tray and stand files, $5</button><p class="said" id="files-said" role="status"></p></div></div></section>
+<section class="band deep"><div class="in">
+<h2>Six more for the bench</h2><p>All print without supports. On the trays, driver stand and shock stand, the labels sit on top, so one filament swap gives them a second color.</p>
+<ul class="set">
+<li><img src="img/print-driver.jpg" width="900" height="700" alt="Render of a red block with eight holes labelled 1.5 to 8.0" loading="lazy"><h3>Driver stand</h3><p>Hex drivers from 1.5 to 4.0 mm and nut drivers at 5.5, 7.0 and 8.0 mm. Tips down, sizes in view.</p><p class="size">124 × 74 × 41 mm</p></li>
+<li><img src="img/print-shock.jpg" width="900" height="700" alt="Render of a teal stand with four open slots and a cup behind each" loading="lazy"><h3>Shock stand</h3><p>Slide each shock in by its shaft and it stands open end up for oil. The cup behind holds that corner's small parts.</p><p class="size">136 × 66 × 71 mm</p></li>
+<li><img src="img/print-wheel.jpg" width="900" height="700" alt="Render of three round stands with hex posts marked 12, 14 and 17" loading="lazy"><h3>Wheel stands</h3><p>Hold a wheel flat and turn it while you glue or dry a tire. One each for 12, 14 and 17 mm hexes, so measure yours first.</p><p class="size">84 × 84 × 66 mm each</p></li>
+<li><img src="img/print-battery.jpg" width="900" height="700" alt="Render of a yellow tray with two slots marked charged and two marked used" loading="lazy"><h3>Race-day battery tray</h3><p>Two slots for charged packs, two for used. Takes packs up to 37 mm thick. It isn't fireproof, so keep charging and storing LiPos in a fire-safe bag or box.</p><p class="size">167 × 154 × 29 mm</p></li>
+<li><img src="img/print-teardown.jpg" width="900" height="700" alt="Render of a parts tray: body, wheels, shocks, steering, motor, front, rear and other" loading="lazy"><h3>Teardown tray</h3><p>Eight bins in the order a truck usually comes apart, so the shock screws don't end up with the motor screws.</p><p class="size">200 × 140 × 23 mm</p></li>
+<li><img src="img/print-stand.jpg" width="900" height="700" alt="Render of a truck stand, two crossed legs under a square top" loading="lazy"><h3>Flat-pack truck stand</h3><p>Three flat pieces slot together without screws and lift a 1/10 truck 105 mm. The top has slots for a strap.</p><p class="size">Biggest piece 200 × 105 mm</p></li>
+</ul>
+<button type="button" class="go" id="files">Get all six designs, $9</button><p class="said" id="files-said" role="status"></p></div></section>
+<section class="band light"><div class="in">
+<h2>Which printer do you need?</h2>
+<p>For this set, the Bambu Lab A1 is our pick: it's the cheapest here with room to spare for every part. The Ender-3 V3 SE also fits them all for less. The A1 mini is fine if you can skip the two biggest.</p>
+<table><thead><tr><th scope="col">Printer</th><th scope="col">Price</th><th scope="col">Largest print</th><th scope="col">Prints from this page</th></tr></thead><tbody>
+<tr><th scope="row"><a href="https://us.store.bambulab.com/products/a1-mini" target="_blank" rel="noopener">Bambu Lab A1 mini</a></th><td data-l="Price">$199</td><td data-l="Largest print">180 × 180 × 180 mm</td><td data-l="Prints from this page">5 of 7. Too small for the teardown tray and truck stand.</td></tr>
+<tr><th scope="row"><a href="https://store.creality.com/products/ender-3-v3-se-3d-printer" target="_blank" rel="noopener">Creality Ender-3 V3 SE</a></th><td data-l="Price">$199</td><td data-l="Largest print">220 × 220 × 250 mm</td><td data-l="Prints from this page">All 7</td></tr>
+<tr><th scope="row"><a href="https://us.store.bambulab.com/products/a1" target="_blank" rel="noopener">Bambu Lab A1</a></th><td data-l="Price">$259</td><td data-l="Largest print">256 × 256 × 256 mm</td><td data-l="Prints from this page">All 7</td></tr>
+<tr><th scope="row"><a href="https://us.store.bambulab.com/products/p1s" target="_blank" rel="noopener">Bambu Lab P1S</a></th><td data-l="Price">$349</td><td data-l="Largest print">256 × 256 × 256 mm</td><td data-l="Prints from this page">All 7. Enclosed, which helps with ABS and ASA.</td></tr>
+</tbody></table>
+<p>Maker's US store prices for the printer alone, checked January 1, 2027. The Bambu Lab prices were marked down from $219, $299 and $399. We picked these by size and price and haven't tested them. These aren't affiliate links.</p>
+<p>PLA is the easy choice for everything here. Use PETG if the set will sit in a hot car.</p></div></section>
 <section class="band deep"><div class="in row">
 <div><h2>No printer?</h2><p>We're thinking about selling the pinion tray printed, in two colors, shipped within the US.</p>
 <button type="button" class="go" id="shipped">I'd buy one for $15</button><p class="said" id="shipped-said" role="status"></p></div>

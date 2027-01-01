@@ -39,6 +39,10 @@ curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   -F "prints.jpg.bin=@img/prints.jpg;filename=prints.jpg.bin;type=$b" \
   -F "print-pinion.jpg.bin=@img/print-pinion.jpg;filename=print-pinion.jpg.bin;type=$b" \
   -F "print-teardown.jpg.bin=@img/print-teardown.jpg;filename=print-teardown.jpg.bin;type=$b" \
+  -F "print-driver.jpg.bin=@img/print-driver.jpg;filename=print-driver.jpg.bin;type=$b" \
+  -F "print-shock.jpg.bin=@img/print-shock.jpg;filename=print-shock.jpg.bin;type=$b" \
+  -F "print-wheel.jpg.bin=@img/print-wheel.jpg;filename=print-wheel.jpg.bin;type=$b" \
+  -F "print-battery.jpg.bin=@img/print-battery.jpg;filename=print-battery.jpg.bin;type=$b" \
   -F "print-stand.jpg.bin=@img/print-stand.jpg;filename=print-stand.jpg.bin;type=$b" \
   -F "gear.js.txt=@gear.js;filename=gear.js.txt;type=$t" \
   -F "hero.jpg.bin=@img/hero.jpg;filename=hero.jpg.bin;type=$b" \

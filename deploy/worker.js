@@ -18,6 +18,10 @@ import pinionTray from "./pinion-tray.stl.bin";
 import printsImg from "./prints.jpg.bin";
 import printPinion from "./print-pinion.jpg.bin";
 import printTeardown from "./print-teardown.jpg.bin";
+import printDriver from "./print-driver.jpg.bin";
+import printShock from "./print-shock.jpg.bin";
+import printWheel from "./print-wheel.jpg.bin";
+import printBattery from "./print-battery.jpg.bin";
 import printStand from "./print-stand.jpg.bin";
 import gear from "./gear.js.txt";
 import hero from "./hero.jpg.bin";
@@ -45,6 +49,10 @@ const F = {
   "/img/prints.jpg": [printsImg, "image/jpeg"],
   "/img/print-pinion.jpg": [printPinion, "image/jpeg"],
   "/img/print-teardown.jpg": [printTeardown, "image/jpeg"],
+  "/img/print-driver.jpg": [printDriver, "image/jpeg"],
+  "/img/print-shock.jpg": [printShock, "image/jpeg"],
+  "/img/print-wheel.jpg": [printWheel, "image/jpeg"],
+  "/img/print-battery.jpg": [printBattery, "image/jpeg"],
   "/img/print-stand.jpg": [printStand, "image/jpeg"],
   "/gear.js": [gear, JS],
   "/img/hero.jpg": [hero, "image/jpeg"],

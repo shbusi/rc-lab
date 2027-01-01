@@ -7,7 +7,7 @@
 - `repair-costs.html` 수리비 비교 화면, `parts.js` 부품 번호와 가격
 - `battery-finder.html` 배터리 찾기 화면, `batteries.js` 차량별 배터리 칸 치수와 배터리 치수·가격
 - `decals.html` 이름·번호 데칼 화면, `decals.js` 시트 그리기, `glyphs.js` 글자 윤곽(`tools/glyphs.py`로 생성, 글꼴 라이선스는 `FONT-LICENSES.txt`)
-- `prints.html` 3D 프린트 화면, `prints/pinion-tray.stl` 무료 파일(`tools/pinion_tray.py`로 생성). 유료 예정 파일은 저장소가 공개라서 올리지 않는다.
+- `prints.html` 3D 프린트 화면, `prints/pinion-tray.stl` 무료 파일(`tools/pinion_tray.py`로 생성). 유료 예정 파일은 저장소가 공개라서 올리지 않는다. 프린터 가격은 2027-01-01에 각 제조사 미국 상점에서 확인했다.
 - `count.js` 방문과 클릭 세기 (모든 화면 공용)
 - `node --test` 계산 검사
 
@@ -23,7 +23,7 @@
 
 `CLOUDFLARE_ACCOUNT_ID=... deploy/deploy.sh`로 Cloudflare Worker(`rc-pinion-picker`)에 올린다. 푸시해도 자동으로 올라가지는 않는다. 그림을 추가하면 `deploy/worker.js`와 `deploy/deploy.sh`에도 넣어야 한다.
 
-방문(`visit`), 상점 링크 클릭(`shop`), 데칼 디자인(`design`)과 $7 버튼(`buy`), 무료 STL(`free`), $5 파일(`files`), $15 실물(`shipped`)을 브라우저마다 한 번씩 센다. 날짜와 숫자만 저장한다. `https://rc.trovanc.com/stats?key=STATS_KEY`에서 본다. 열쇠를 바꾸려면 `STATS_KEY=새값`을 붙여 배포한다.
+방문(`visit`), 상점 링크 클릭(`shop`), 데칼 디자인(`design`)과 $7 버튼(`buy`), 무료 STL(`free`), $9 파일 묶음(`files`), $15 실물(`shipped`)을 브라우저마다 한 번씩 센다. 날짜와 숫자만 저장한다. `https://rc.trovanc.com/stats?key=STATS_KEY`에서 본다. 열쇠를 바꾸려면 `STATS_KEY=새값`을 붙여 배포한다.
 
 ## 유튜브 영상
 
