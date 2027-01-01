@@ -38,10 +38,13 @@ for i, f in enumerate((tmp / "list").read_text().split()):
 (tmp / "files.js").write_text("\n".join(imports) + "\nexport default {\n" + "\n".join(entries) + "\n};\n")
 PY
 )
+{ echo "const module = { exports: {} };"; cat build.js; echo "export default module.exports;"; } > "$tmp/rules.js" # the game's rules, for the weekly board
 echo "$(wc -l < "$tmp/list") files"; [ -z "${DRY_RUN:-}" ] || { cat "$tmp/files.js"; exit 0; }
 curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   --form-string "metadata=$meta" \
   -F "worker.js=@deploy/worker.js;filename=worker.js;type=application/javascript+module" \
+  -F "board.js=@deploy/board.js;filename=board.js;type=application/javascript+module" \
+  -F "rules.js=@$tmp/rules.js;filename=rules.js;type=application/javascript+module" \
   -F "files.js=@$tmp/files.js;filename=files.js;type=application/javascript+module" \
   "${form[@]}" | grep -o '"success": *[a-z]*'
 curl -sS --fail-with-body "${auth[@]}" -X POST "$api/subdomain" -H 'content-type: application/json' -d '{"enabled":true,"previews_enabled":false}' | grep -o '"success": *[a-z]*'

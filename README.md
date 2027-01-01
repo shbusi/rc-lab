@@ -38,3 +38,9 @@
 - `video/bench-short/`: 정비용품 쇼츠(36초, 세로). `node video/bench-short/render.mjs <STL 폴더> <three 패키지 폴더> video/out/rc-bench-short.mp4` (약 3분). 유료 예정 STL은 저장소에 없으므로 따로 받은 묶음의 `stl` 폴더를 지정한다. 제목·설명은 `video/out/rc-bench-short.md`
 
 저장소가 공개라서 완성 영상과 음악 원본(`video/audio/music.mp3`)은 올리지 않는다. 음악은 ElevenLabs의 "RC pinion picker - site and YouTube" 플로우에서 다시 받을 수 있다. `img/`의 그림과 내레이션, `sounds/`의 게임 소리도 ElevenLabs로 만들었다("RC Lab build game - sounds" 플로우).
+
+## 주간 순위표
+
+`build.html`의 주간 순위표는 `/board`가 맡는다(`deploy/board.js`, 검사는 `board.test.js`). 월요일 00:00 UTC부터 한 주 동안 가장 좋은 주행 한 번의 점수를 겨룬다. 참가한 사람의 차 이름, 색, 장식, 칭호, 점수와 무작위 열쇠의 해시만 저장하고 5주쯤 지나면 지운다. 점수는 서버가 다시 계산하고, 그 차로 낼 수 없는 점수는 거절한다. 그 한도 안에서 지어낸 점수까지는 막지 못하므로 상품을 걸지 않는다.
+
+이름을 내리려면 `https://rc.trovanc.com/board?key=<STATS_KEY>`에서 그 줄의 `who`를 찾아 `curl -X DELETE "https://rc.trovanc.com/board?key=<STATS_KEY>&who=<who>"`를 실행한다. 내려간 참가자는 같은 브라우저로 그 주에 다시 올라오지 못한다.

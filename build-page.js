@@ -1,9 +1,9 @@
 // The steps of the build bench: pick a part, tighten it, set the gears, paint the body, race.
 import { scene, loadKit, star, COLORS } from "./build-scene.js";
-const { PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, TOPPERS, RANKS, ALL, has, open, points, rank, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
+const { PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, worth, TOPPERS, RANKS, ALL, has, open, points, rank, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
 const $ = (i) => document.getElementById(i), panel = $("panel"), KEY = "rc-build", COLOR_NAMES = ["Yellow", "Red", "Orange", "Teal", "White", "Purple"];
 const HOUSE = decode("1_SHOP-TRUCK_4_17_58_66.74.62.78.66.72.80");
-let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, found = 0, step = "bench", bench, rival = null;
+let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, found = 0, wk = null, pid = null, step = "bench", bench, rival = null;
 
 try {
   const o = JSON.parse(localStorage.getItem(KEY)), f = fresh();
@@ -14,9 +14,11 @@ try {
   if (o?.owned > 0) owned = o.owned & 15;
   if (o?.found > 0) found = o.found & ALL;
   if (TOPPERS[o?.b?.topper - 1] && has(found, o.b.topper)) b.topper = +o.b.topper;
+  if (Array.isArray(o?.wk?.got) && o.wk.got.length === 3) wk = o.wk;
+  if (/^[0-9a-f-]{36}$/.test(o?.pid)) pid = o.pid;
   if (o?.b?.extras) b.extras = o.b.extras & owned;
 } catch {}
-const tallyUp = () => points(b.up, found, owned, best), save = () => { b.rank = rank(tallyUp()); try { localStorage.setItem(KEY, JSON.stringify({ b, best, stash, owned, found })); } catch {} };
+const tallyUp = () => points(b.up, found, owned, best), save = () => { b.rank = rank(tallyUp()); try { localStorage.setItem(KEY, JSON.stringify({ b, best, stash, owned, found, wk, pid })); } catch {} };
 b.rank = rank(tallyUp());
 const fromLink = () => decode(new URLSearchParams(location.hash.slice(1)).get("r"));
 rival = fromLink();
@@ -123,8 +125,8 @@ function paint(first) {
 function ready(said) {
   inView();  bench.home(); bench.tool(null); bench.near(); const foe = rival || HOUSE;
   show("ready", `<h2>${esc(called(b, "Your truck"))} is ready</h2><p role="status">${RANKS[b.rank].name}. ${said ? said + " " : ""}${rival ? `You're up against ${esc(called(rival, "your friend"))}${rival.rank ? `, ${RANKS[rival.rank].name}` : ""}.` : "You're up against the shop truck."}${best ? ` Your best is ${sec(best)}.` : ""}</p>
-<div class="row"><button type="button" class="go" id="race">Race ${esc(called(foe, "your friend"))}</button><button type="button" class="go alt" id="drive">Collect parts</button><button type="button" id="box">Workshop</button><button type="button" id="shelf">Collection</button><button type="button" id="regear">Change the gears</button><button type="button" id="repaint">Name and color</button><button type="button" class="plain" id="over">Start over</button></div>`);
-  $("race").onclick = go; $("drive").onclick = collect; $("box").onclick = () => workshop(); $("shelf").onclick = () => shelf(); $("regear").onclick = () => fix("pinion"); $("repaint").onclick = () => paint(false); $("over").onclick = restart;
+<div class="row"><button type="button" class="go" id="race">Race ${esc(called(foe, "your friend"))}</button><button type="button" class="go alt" id="drive">Collect parts</button><button type="button" id="box">Workshop</button><button type="button" id="shelf">Collection</button><button type="button" id="week">Weekly board</button><button type="button" id="regear">Change the gears</button><button type="button" id="repaint">Name and color</button><button type="button" class="plain" id="over">Start over</button></div>`);
+  $("race").onclick = go; $("drive").onclick = collect; $("box").onclick = () => workshop(); $("shelf").onclick = () => shelf(); $("week").onclick = () => weekly(); $("regear").onclick = () => fix("pinion"); $("repaint").onclick = () => paint(false); $("over").onclick = restart;
 }
 
 // Collecting: the truck drives itself, one thumb (or the arrow keys) steers.
@@ -156,8 +158,8 @@ function collect() {
     if (text !== shown) clock.innerHTML = shown = text;
   }, (got) => {
     for (const f of FEEL) game.removeEventListener(f, touch); removeEventListener("keydown", key); removeEventListener("keyup", key); document.body.classList.remove("racing");
-    const s = sum(got); for (const k of KINDS) stash[k] += s[k]; const was = b.rank, prize = crate ? open(found, Math.random()) : null; if (prize) { found |= 1 << (prize.id - 1); b.topper = prize.id; count("found", "build"); } else if (crate) { stash.gear += 3; s.gear += 3; }
-    save(); bench.dress(); if (prize) unbox(prize, was, () => hauled(s, run)); else hauled(s, run);
+    const s = sum(got), mine = KINDS.map((k) => s[k]), top = built() && worth(mine) > (wk?.week === monday() ? worth(wk.got) : 0); if (top) wk = { week: monday(), got: mine }; for (const k of KINDS) stash[k] += s[k]; const was = b.rank, prize = crate ? open(found, Math.random()) : null; if (prize) { found |= 1 << (prize.id - 1); b.topper = prize.id; count("found", "build"); } else if (crate) { stash.gear += 3; s.gear += 3; }
+    save(); bench.dress(); if (prize) unbox(prize, was, () => hauled(s, run, mine, top)); else hauled(s, run, mine, top);
   });
 }
 const howMany = () => TOPPERS.filter((t) => has(found, t.id)).length;
@@ -200,12 +202,43 @@ async function showOff(then) {
   $("keep").onclick = () => { count("card", "build"); $("said").textContent = "Picture saved."; }; $("back").onclick = () => { URL.revokeObjectURL(url); then(); };
 }
 const nextUp = (i) => GRADES[b.up[i] + 1], affordable = () => UPS.findIndex((u, i) => nextUp(i) && canMake(stash, nextUp(i)));
-function hauled(s, run) {
+// The weekly board: the best single drive since Monday. Only players who join are on it.
+const monday = () => { const d = Math.floor(Date.now() / 864e5); return new Date((d - ((d + 3) % 7)) * 864e5).toISOString().slice(0, 10); };
+const nth = (v) => v + (v % 100 > 10 && v % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][v % 10] || "th");
+const ask = async (method = "GET") => { const r = await fetch("/board", { method, headers: { ...(pid && { "x-player": pid }), ...(method === "POST" && { "content-type": "application/json" }) }, ...(method === "POST" && { body: JSON.stringify({ build: encode(b), got: wk.got }) }) }); return r.json(); };
+const thisWeek = () => wk?.week === monday() && built(); // there is a drive from this week to send
+const send = () => ask(thisWeek() ? "POST" : "GET");
+function weekly(said) {
+  bench.home(); bench.lift(false); if (built()) bench.near(); else bench.whole();
+  show("board", '<h2>Weekly board</h2><p role="status">Getting the scores.</p>'); inView();
+  (pid ? send() : ask()).then((w) => { if (step !== "board") return; if (w.error === "name") return join("That name can't go on the board. Pick another."); if (!w.top) throw w; drawBoard(w, said); })
+    .catch(() => { if (step !== "board") return; panel.innerHTML = '<h2>Weekly board</h2><p role="status">The scores didn\'t load. Your drives are saved, so nothing is lost.</p><div class="row"><button type="button" class="go" id="retry">Try again</button><button type="button" id="back">Back</button></div>'; $("retry").onclick = () => weekly(); $("back").onclick = back; });
+}
+function drawBoard(w, said) {
+  const left = w.ends - Date.now(), d = Math.floor(left / 864e5), h = Math.max(1, Math.round(left / 36e5)), ends = d >= 1 ? `${d} ${d === 1 ? "day" : "days"}` : `${h} ${h === 1 ? "hour" : "hours"}`;
+  const row = (r, i) => `<li${r.me ? ' class="me"' : ""}><b>${i}</b>${r.topper ? `<img src="img/parts/top${r.topper}.webp" alt="" width="40" height="40">` : '<i></i>'}<span><b><i style="background:${COLORS[r.color] || COLORS[0]}"></i>${esc(r.name)}${r.me ? " (you)" : ""}</b><span>${RANKS[r.rank]?.name || ""}</span></span><b>${r.score}</b></li>`;
+  const mine = w.me && !w.top.some((r) => r.me) ? `<li class="gap" aria-hidden="true"></li>${row({ ...b, name: called(b, "YOU"), me: true, score: w.me.score }, w.me.place)}` : "";
+  const state = said || (w.me ? `You're ${nth(w.me.place)} of ${w.of}.` : pid ? "Go for a drive to get on this week's board." : w.of ? "Join with your best drive this week." : "Nobody is on it yet this week. The first place is open.");
+  show("board", `<h2>Weekly board</h2><p role="status">${state}</p><p class="small">Your best single drive counts. Bolts are 1 point, springs 2 and gears 5. Ends in ${ends}.${w.lastMe ? ` You came ${nth(w.lastMe.place)} last week.` : ""}</p>
+<div class="row" style="margin-bottom:12px">${pid ? "" : '<button type="button" class="go" id="join">Join the board</button>'}<button type="button" class="go${pid ? "" : " alt"}" id="drive">${built() ? "Go for a drive" : "Drive the shop truck"}</button><button type="button" id="back">Done</button></div>
+${w.top.length ? `<ol class="board">${w.top.map((r, i) => row(r, i + 1)).join("")}${mine}</ol>` : ""}${w.last.length ? `<h3>Last week's top ${w.last.length === 1 ? "driver" : w.last.length}</h3><ol class="board">${w.last.map((r, i) => row(r, i + 1)).join("")}</ol>` : ""}
+${pid ? '<button type="button" class="plain" id="leave">Leave the board</button>' : ""}`, true);
+  $("drive").onclick = collect; $("back").onclick = back; if ($("join")) $("join").onclick = () => join();
+  if ($("leave")) $("leave").onclick = async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Remove my scores?"; return; } try { if (!(await ask("DELETE")).left) throw 0; pid = null; save(); weekly("You're off the board, and your scores are deleted."); } catch { e.target.textContent = "That didn't work. Try again."; } };
+}
+function join(said) {
+  if (!built()) { show("board", `<h2>Finish your truck first</h2><p>The board shows the truck you built. Fit all ${PARTS.length} parts, then come back.</p><div class="row"><button type="button" class="go" id="bench2">Build it</button><button type="button" id="back">Back</button></div>`); $("bench2").onclick = () => home(); $("back").onclick = () => weekly(); return; }
+  show("join", `<h2>Join the weekly board</h2><p>Everyone can see your truck's name, color, topper, rank and best score. Don't use your real name.</p><label for="name">Name on the door</label><input type="text" id="name" maxlength="10" autocomplete="off" spellcheck="false" aria-describedby="note"><p id="note" role="status">${said || ""}</p><div class="row"><button type="button" class="go" id="yes">Join</button><button type="button" id="back">Not now</button></div>`);
+  $("name").value = b.name; $("name").oninput = (e) => { b.name = cleanName(e.target.value); if (e.target.value.toUpperCase() !== b.name) e.target.value = b.name; bench.dress(); };
+  $("back").onclick = back; $("yes").onclick = () => { b.name = b.name.trim(); if (!b.name) { note("Give your truck a name first."); return $("name").focus({ preventScroll: true }); } if (!pid) { pid = crypto.randomUUID(); count("join", "build"); } save(); weekly(); };
+}
+function hauled(s, run, got, top) {
   const i = affordable(), e = EXTRAS.find((x) => !(owned & x.bit) && canMake(stash, x)), f = run.stop === null ? null : run.faults[0];
   const tip = i >= 0 ? `That's enough for ${nextUp(i).name.toLowerCase()} ${UPS[i].name.toLowerCase()}.` : e ? `You have enough to make the ${e.name.toLowerCase()}.` : "A few more and you can upgrade your truck.";
-  show("hauled", `<h2>${tally(s) ? `You brought back ${tally(s)}` : "Nothing this time"}</h2><p>${f ? `${f.text} That ended the run early.` : tip}</p>
-<div class="row">${f ? '<button type="button" class="go" id="mend">Fix it</button>' : ""}<button type="button" class="go${f ? " alt" : ""}" id="box">${i >= 0 ? "Upgrade your truck" : "Open the workshop"}</button><button type="button" id="drive">Drive again</button><button type="button" id="shelf">Collection</button><button type="button" id="back">Back to the bench</button></div>`);
-  $("shelf").onclick = () => shelf();
+  show("hauled", `<h2>${tally(s) ? `You brought back ${tally(s)}` : "Nothing this time"}</h2><p>${f ? `${f.text} That ended the run early.` : tip}</p><p role="status" id="place">${worth(got)} points${top ? ", your best drive this week" : ""}.</p>
+<div class="row">${f ? '<button type="button" class="go" id="mend">Fix it</button>' : ""}<button type="button" class="go${f ? " alt" : ""}" id="box">${i >= 0 ? "Upgrade your truck" : "Open the workshop"}</button><button type="button" id="drive">Drive again</button><button type="button" id="shelf">Collection</button><button type="button" id="week">Weekly board</button><button type="button" id="back">Back to the bench</button></div>`);
+  $("shelf").onclick = () => shelf(); $("week").onclick = () => weekly();
+  if (pid && top) send().then((w) => { if (step === "hauled" && w.me) $("place").textContent += ` That puts you ${nth(w.me.place)} of ${w.of}.`; }, () => {});
   if (f) $("mend").onclick = () => fix(f.part); $("box").onclick = () => workshop(); $("drive").onclick = collect; $("back").onclick = back;
 }
 const SHOTS = ["arm", "shock", "motor", "wheel", "body", "bumper"]; // pictures from tools/blender/cards.py

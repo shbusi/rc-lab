@@ -69,6 +69,9 @@
     Object.assign(out.filter((i) => i.kind !== "rock")[25], { kind: "crate" }); // early enough to reach even when the truck breaks down
     return out;
   }
+  // Points for a drive on the weekly board, and the most a truck could pick up: every trail has the same pieces at the same distances.
+  const POINTS = [1, 2, 5], worth = (got) => got.reduce((s, v, i) => s + v * POINTS[i], 0);
+  const limit = (up) => { const p = perks(up), near = course(1).filter((i) => i.x <= p.speed * p.seconds + 22); return KINDS.map((k) => near.filter((i) => i.kind === k).length); };
   // Parts still missing before this one can go on.
   const missing = (b, id) => PART[id].needs.filter((n) => !b.on.includes(n));
   const grip = (v) => (!(v >= SNUG[0]) ? "loose" : v > SNUG[1] ? "tight" : "snug");
@@ -113,6 +116,6 @@
     const t = m[5].split(".").map(Number), b = { ...fresh(), name: cleanName(m[1].replace(/-/g, " ")), color: +m[2], pinion: +m[3], mesh: +m[4], turns: Object.fromEntries(TURNS.map((k, i) => [k, t[i]])), on: PARTS.map((p) => p.id), extras: +(m[6] || 0), up: [...(m[7] || "").padEnd(6, "0")].map(Number), topper: +(m[8] || 0), rank: +(m[9] || 0) };
     return b.extras < 16 && b.topper <= TOPPERS.length && b.color < COLORS && PINIONS.includes(b.pinion) && b.mesh <= 100 && t.every((v) => v <= 120) ? b : null;
   }
-  const api = { TOPPERS, RANKS, ALL, has, open, points, rank, TRAIL, PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
+  const api = { POINTS, worth, limit, TOPPERS, RANKS, ALL, has, open, points, rank, TRAIL, PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
   if (typeof module !== "undefined") module.exports = api; else root.Build = api;
 })(this);
