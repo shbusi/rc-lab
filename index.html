@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC pinion picker</title>
+<meta name="claude:search" content="RC car gearing tool that puts a Traxxas Slash 4x4 VXL and an Arrma Granite 4x4 side by side. Change pinion, spur, battery and tire size to see final drive ratio, no-load top speed and motor load, or enter a target speed to find the pinion. Blue page with live drawings of meshing gears. Also a gear ratio, FDR and rollout calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--blue:#0b3bd9;--deep:#06206f;--ink:#0a1230;--hot:#ffd400}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+.top{background:var(--blue);color:#fff}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 8px}
+h3{font-size:18px;margin:0 0 8px}
+p{max-width:68ch;margin:0 0 12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px)}
+svg{display:block;width:100%;height:auto;margin:12px 0}
+.mph{font-size:clamp(52px,8vw,92px);font-weight:800;line-height:1}
+.mph small{font-size:20px;font-weight:600}
+.facts{min-height:3.2em}
+.f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+label{display:block;font-size:14px;font-weight:600}
+input,select,button{font:600 16px/1.2 Saira,system-ui,sans-serif;width:100%;height:44px;margin-top:4px;padding:0 10px;border:2px solid transparent;border-radius:6px;background:#fff;color:var(--ink)}
+input[aria-invalid=true]{background:#ffd9d4;border-color:#c31800}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button{width:auto;cursor:pointer;background:var(--deep);color:#fff;padding:0 18px}
+.goal{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:16px 0 24px}
+.goal label{flex:none;width:130px}.goal input,.goal select{width:130px;border-color:var(--ink)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 62px;gap:10px;align-items:center;margin:5px 0;font-variant-numeric:tabular-nums}
+.bar{height:26px;background:#b9c9ff}.now .bar{background:var(--blue)}.hit .bar{background:var(--hot)}
+.now,.hit{font-weight:800}.row span:last-child{text-align:right;font-size:14px}
+.deep{background:var(--deep);color:#fff}.deep a{color:var(--hot)}
+.gear{transform-box:fill-box;transform-origin:center;animation:s linear infinite}
+@keyframes s{to{transform:rotate(1turn)}}
+.rev{animation-direction:reverse}
+@media(prefers-reduced-motion:reduce){.gear{animation:none}}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:repeat(2,minmax(0,1fr))}svg{max-height:210px}}
+</style></head><body>
+<header class="band top"><div class="in">
+<h1>Slash vs Granite: pick your pinion</h1>
+<p>Set up both trucks the way you run them. Speeds are theoretical, no-load figures at 3.7 V per cell.</p>
+<div class="two" id="trucks"></div></div></header>
+<main>
+<section class="band"><div class="in">
+<h2>What pinion gets you there?</h2>
+<p>Yellow is the smallest pinion that reaches your target on paper. Blue is what you have set above.</p>
+<div class="goal"><label>Target speed<input id="target" type="number" inputmode="decimal" min="1"></label>
+<label>Units<select id="unit"><option value="mph">mph</option><option value="kmh">km/h</option></select></label>
+<button id="share" type="button">Copy link to this setup</button><button id="reset" type="button">Reset</button><span id="msg" role="status"></span></div>
+<div class="two" id="bars"></div></div></section>
+<section class="band deep"><div class="in two">
+<div><h2>Before you buy a bigger pinion</h2>
+<p>A taller gear makes the motor work harder for the same push. Go up a tooth or two at a time, then check motor and ESC temperature after a short run and stay inside the limits in your manual.</p>
+<p>This tool can't tell whether a pinion fits. Check your truck's gear chart for the sizes that mesh, and match the pitch and motor shaft size.</p></div>
+<div><h2>Where the numbers come from</h2>
+<p>Final drive = spur ÷ pinion × internal ratio. Speed = Kv × volts ÷ final drive × tire circumference. Real speed is affected by voltage sag, drag and tires that balloon.</p>
+<p>Granite gearing: <a href="https://wheelspinmodels.co.uk/i/arrma-granite-4x4-3s-blx-326632/">retailer spec sheet</a>. Slash gearing: <a href="https://traxxas.com/media/productattach/C-68386-4/2/68386-4-OM-EN-R00.pdf">Traxxas manual</a>. Granite tire size is from a single store listing and Slash tire size is our estimate, so measure yours. Model years can differ.</p>
+<p>Not affiliated with Traxxas or Arrma.</p></div></div></section>
+</main>
+<script src="gear.js"></script>
+<script>{
+const $=i=>document.getElementById(i),IDS=['slash','granite'],KEY='rc-pinion';
+const F=[['pinion','Pinion teeth',1],['spur','Spur teeth',1],['internal','Internal ratio',.01],['kv','Motor Kv',50],['tire','Tire, mm',1],['cells','LiPo cells (S)',1]];
+const fresh=()=>({slash:{...Gear.TRUCKS.slash},granite:{...Gear.TRUCKS.granite},target:60,unit:'mph'});
+let S=fresh();
+function load(str){const q=new URLSearchParams(str);
+ for(const id of IDS){const v=(q.get(id)||'').split(',');if(v.length===F.length)F.forEach(([k],i)=>{const n=parseFloat(v[i]);if(Gear.valid(k,n))S[id][k]=n})}
+ if(q.get('unit')==='kmh')S.unit='kmh';const t=parseFloat(q.get('target'));if(t>0&&t<1000)S.target=t}
+const pack=()=>new URLSearchParams({...Object.fromEntries(IDS.map(id=>[id,F.map(([k])=>S[id][k]).join()])),target:S.target,unit:S.unit}).toString();
+let saved='';try{saved=localStorage.getItem(KEY)||''}catch{}
+load(location.hash.slice(1)||saved);
+const K=()=>S.unit==='kmh'?1.609344:1,U=()=>S.unit==='kmh'?'km/h':'mph';
+function gear(n,off){const p=[],r=n/2,a=2*Math.PI/n;for(let i=0;i<n;i++)for(const[d,q]of[[-.3,r-1.2],[-.13,r+.9],[.13,r+.9],[.3,r-1.2]]){const t=off+(i+d)*a;p.push((q*Math.cos(t)).toFixed(2)+' '+(q*Math.sin(t)).toFixed(2))}return'M'+p.join('L')+'Z'}
+function art(t){const R=t.spur/2,r=t.pinion/2,H=Math.max(R,r)+2,c=R+r,holes=[0,1,2,3,4].map(i=>{const a=i*2*Math.PI/5;return`<circle cx="${R*.58*Math.cos(a)}" cy="${R*.58*Math.sin(a)}" r="${R*.18}" fill="#0b3bd9"/>`}).join('');
+return`<svg viewBox="${-R-2} ${-H} ${2*R+2*r+4} ${2*H}" role="img" aria-label="${t.pinion} tooth pinion meshing with ${t.spur} tooth spur">
+<g class="gear" style="animation-duration:${t.spur/2}s"><path d="${gear(t.spur,0)}" fill="#fff"/><circle r="${R*.86}" fill="#d3dcf7"/>${holes}<circle r="${R*.22}" fill="#fff"/><circle r="${R*.1}" fill="#0b3bd9"/></g>
+<g transform="translate(${c} 0)"><g class="gear rev" style="animation-duration:${t.pinion/2}s"><path d="${gear(t.pinion,Math.PI+Math.PI/t.pinion)}" fill="#ffd400"/><circle r="${r*.6}" fill="#e0b400"/><circle r="${r*.3}" fill="#06206f"/></g></g></svg>`}
+function build(){
+ $('trucks').innerHTML=IDS.map(id=>`<section><h2>${S[id].name}</h2><div id="${id}-art"></div><div class="mph" id="${id}-mph"></div><div class="facts" id="${id}-facts"></div><div class="f">${F.map(([k,l,s])=>`<label>${l}<input id="${id}-${k}" type="number" inputmode="decimal" step="${s}" min="${Gear.LIMITS[k][0]}" max="${Gear.LIMITS[k][1]}" value="${S[id][k]}"></label>`).join('')}</div></section>`).join('');
+ for(const id of IDS)for(const[k]of F)$(id+'-'+k).oninput=e=>{const v=e.target.valueAsNumber,ok=Gear.valid(k,v);e.target.setAttribute('aria-invalid',!ok);if(ok){S[id][k]=v;draw()}};
+ $('target').value=S.target;$('unit').value=S.unit;draw()}
+function draw(){
+ const out=IDS.map(id=>{const t=S[id],g=Gear.fdr(t),stock=Gear.TRUCKS[id],ch=Math.round(Gear.loadChange(t,stock)*100);
+  $(id+'-art').innerHTML=art(t);
+  $(id+'-mph').innerHTML=`${Math.round(Gear.mph(t)*K())} <small>${U()}</small>`;
+  $(id+'-facts').textContent=`Final drive ${g.toFixed(2)}, rollout ${Gear.rollout(t).toFixed(1)} mm. `+(ch?`Motor load ${ch>0?'up':'down'} about ${Math.abs(ch)}% from stock gearing.`:'Same gearing as stock.');
+  const hit=Gear.pinionFor(t,(S.target-.5)/K()),lo=Math.max(5,Math.min(t.pinion,stock.pinion)-2),ps=Array.from({length:10},(_,i)=>lo+i);
+  for(const p of[t.pinion,hit])if(p&&!ps.includes(p))ps.push(p);ps.sort((a,b)=>a-b);
+  return{id,t,hit,rows:ps.map(p=>[p,Gear.mph({...t,pinion:p})*K()])}});
+ const max=Math.max(...out.flatMap(o=>o.rows.map(r=>r[1])));
+ $('bars').innerHTML=out.map(o=>`<div><h3>${o.t.name}: ${o.hit?o.hit+'T for '+S.target+' '+U():'no pinion up to 50T reaches '+S.target+' '+U()}</h3>${o.rows.map(([p,v])=>`<div class="row ${p===o.hit?'hit':''} ${p===o.t.pinion?'now':''}"><span>${p}T</span><div><div class="bar" style="width:${v/max*100}%"></div></div><span>${v.toFixed(0)} ${U()}</span></div>`).join('')}</div>`).join('');
+ try{localStorage.setItem(KEY,pack())}catch{}}
+$('target').oninput=e=>{const v=e.target.valueAsNumber,ok=v>0&&v<1000;e.target.setAttribute('aria-invalid',!ok);if(ok){S.target=v;draw()}};
+$('unit').onchange=e=>{const o=K();S.unit=e.target.value;S.target=Math.round(S.target/o*K());$('target').value=S.target;draw()};
+$('reset').onclick=()=>{S=fresh();history.replaceState(null,'',location.pathname+location.search);build()};
+$('share').onclick=async()=>{const h='#'+pack();try{history.replaceState(null,'',h)}catch{}
+ try{await navigator.clipboard.writeText(location.href.split('#')[0]+h);$('msg').textContent='Link copied'}catch{$('msg').textContent='Copy the link from the address bar'}};
+build();
+}</script></body></html>
