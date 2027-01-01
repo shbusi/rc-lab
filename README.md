@@ -5,7 +5,10 @@
 - `index.html` 화면 (빌드 없음, 정적 호스팅에 그대로 올리면 됨)
 - `gear.js` 계산식과 차량 제원
 - `repair-costs.html` 수리비 비교 화면, `parts.js` 부품 번호와 가격
+- `battery-finder.html` 배터리 찾기 화면, `batteries.js` 차량별 배터리 칸 치수와 배터리 치수·가격
 - `node --test` 계산 검사
+
+배터리 자료도 같은 날 같은 두 곳에서 확인했다. Granite V3의 칸 치수만 공식 자료가 없어 판매점(astramodel.cz) 표기를 썼다.
 
 부품 가격은 2027-01-01에 traxxas.com과 horizonhobby.com에서 확인했다. 가격을 고치면 `CHECKED`와 `repair-costs.html`의 날짜·설명 문구도 함께 고친다.
 

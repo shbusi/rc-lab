@@ -19,7 +19,7 @@
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
 .hero{background:#0b62e0 url(img/hero.jpg) center 70%/cover;color:#fff;aspect-ratio:16/8;max-height:680px;width:100%;padding-block:clamp(16px,2.6vw,36px)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:clamp(8px,1.6vw,20px)}.brand a{color:#fff;padding:10px 0 10px 10px}.brand img{width:36px;height:36px;border-radius:8px}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-weight:600;margin-bottom:clamp(8px,1.6vw,20px)}.brand a{color:#fff;padding:10px 0 10px 10px}.brand img{width:36px;height:36px;border-radius:8px}
 .pic{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;margin-bottom:20px}
 .in{max-width:1240px;margin:auto}
 .top{background:var(--blue);color:#fff}
@@ -48,10 +48,10 @@ button{width:auto;cursor:pointer;background:var(--deep);color:#fff;padding:0 18p
 @keyframes s{to{transform:rotate(1turn)}}
 .rev{animation-direction:reverse}
 @media(prefers-reduced-motion:reduce){.gear{animation:none}}
-@media(max-width:640px){.hero{aspect-ratio:auto;min-height:400px;background:linear-gradient(#0a5fe0 30%,#0a5fe000 48%),url(img/hero.jpg) 62% bottom/auto 72% no-repeat #0a5fe0}.two{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:repeat(2,minmax(0,1fr))}svg{max-height:210px}}
+@media(max-width:640px){.brand span{display:none}.hero{aspect-ratio:auto;min-height:400px;background:linear-gradient(#0a5fe0 30%,#0a5fe000 48%),url(img/hero.jpg) 62% bottom/auto 72% no-repeat #0a5fe0}.two{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:repeat(2,minmax(0,1fr))}svg{max-height:210px}}
 </style></head><body>
 <header class="band hero"><div class="in">
-<div class="brand"><img src="img/icon-180.png" alt="">RC pinion picker<a href="repair-costs.html">Repair costs</a></div>
+<div class="brand"><img src="img/icon-180.png" alt=""><span>RC pinion picker</span><a href="battery-finder.html">Battery finder</a><a href="repair-costs.html">Repair costs</a></div>
 <h1>Slash vs Granite: pick your pinion</h1></div></header>
 <main>
 <section class="band top"><div class="in">

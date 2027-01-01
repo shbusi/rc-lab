@@ -12,6 +12,9 @@ curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   -F "repair-costs.html=@repair-costs.html;filename=repair-costs.html;type=$t" \
   -F "parts.js.txt=@parts.js;filename=parts.js.txt;type=$t" \
   -F "crash.jpg.bin=@img/crash.jpg;filename=crash.jpg.bin;type=$b" \
+  -F "battery-finder.html=@battery-finder.html;filename=battery-finder.html;type=$t" \
+  -F "batteries.js.txt=@batteries.js;filename=batteries.js.txt;type=$t" \
+  -F "battery.jpg.bin=@img/battery.jpg;filename=battery.jpg.bin;type=$b" \
   -F "gear.js.txt=@gear.js;filename=gear.js.txt;type=$t" \
   -F "hero.jpg.bin=@img/hero.jpg;filename=hero.jpg.bin;type=$b" \
   -F "heat.jpg.bin=@img/heat.jpg;filename=heat.jpg.bin;type=$b" \

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC battery fit finder</title>
+<meta name="claude:search" content="RC battery fit finder for Traxxas Slash, Rustler and Stampede and Arrma Granite, Vorteks, Big Rock and Typhon trucks. Pick a truck to see which 2S and 3S LiPo packs fit the battery tray, which need an adapter or taller hold-down, and check your own pack's size. Opens on a bare truck chassis with a yellow battery above its tray, then a blue page with a scale drawing of the tray.">
+<meta name="description" content="Pick your Traxxas or Arrma truck and see which LiPo packs fit its tray, voltage and plug. Or check a pack you already have.">
+<link rel="canonical" href="https://rc.trovanc.com/battery-finder.html">
+<meta property="og:title" content="Which battery fits your RC truck?">
+<meta property="og:description" content="Tray size, voltage and plug, checked pack by pack.">
+<meta property="og:url" content="https://rc.trovanc.com/battery-finder.html">
+<meta property="og:image" content="https://rc.trovanc.com/img/battery.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--blue:#0b3bd9;--deep:#06206f;--ink:#0a1230;--hot:#ffd400}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.hero{background:#0b62e0 url(img/battery.jpg) center 75%/cover;color:#fff;aspect-ratio:16/8;max-height:600px;width:100%;padding-block:clamp(16px,2.6vw,36px)}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;font-weight:600;margin-bottom:clamp(8px,1.6vw,20px)}nav img{width:36px;height:36px;border-radius:8px}nav a{color:#fff;padding-block:10px}nav b{display:flex;align-items:center;gap:10px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px;max-width:17ch}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 8px}h3{font-size:20px;margin:0}
+p{max-width:68ch;margin:0 0 12px}
+.top{background:var(--blue);color:#fff}.deep{background:var(--deep);color:#fff}.deep a{color:var(--hot)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px)}
+button{font:600 16px/1.2 Saira,system-ui,sans-serif;min-height:44px;border:0;border-radius:6px;padding:0 16px;cursor:pointer;background:var(--deep);color:#fff}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+label{display:block;font-weight:600;margin-bottom:6px}
+select,input{font:600 16px/1.2 Saira,system-ui,sans-serif;min-height:48px;width:100%;border:0;border-radius:6px;padding:0 12px;background:#fff;color:var(--ink)}
+.pick{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px clamp(24px,5vw,72px);margin:16px 0 28px}
+.seg{display:flex;gap:10px}.seg button{flex:1;min-height:48px;padding:0 8px}.seg button[aria-pressed=true]{background:var(--hot);color:var(--ink)}
+svg{display:block;width:100%;height:auto;margin:6px 0 14px}#art{max-width:640px}
+.draw{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,2fr);gap:clamp(24px,5vw,72px);align-items:center}
+.big{font-size:clamp(28px,4vw,44px);font-weight:800;line-height:1.1;margin:0 0 8px}.draw a{color:#fff}
+ul{list-style:none;padding:0;margin:0}li{display:grid;grid-template-columns:150px minmax(0,1fr) 80px 110px;gap:4px 20px;align-items:center;border-bottom:1px solid #d5dcf3;padding:12px 0}
+li small{display:block;font-size:14px;color:#465072}li a{color:var(--blue);font-weight:600;display:inline-block;padding:6px 0}li b{font-variant-numeric:tabular-nums}
+.tag{font-weight:800;padding:4px 10px;border-radius:6px;justify-self:start;background:#e4e9fb}.tag.fits{background:var(--blue);color:#fff}.tag.tight,.tag.strap{background:var(--hot)}
+li.no{color:#465072}li.sel{box-shadow:inset 6px 0 var(--hot);padding-left:16px}
+form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:16px 0;align-items:end}form input,form select{border:2px solid #8fa0d8}
+.verdict{font-size:20px;font-weight:600;margin-bottom:24px}
+@media(max-width:640px){.two,.pick,.draw{grid-template-columns:minmax(0,1fr)}.hero{aspect-ratio:auto;min-height:420px;background:linear-gradient(#0a5fe0 34%,#0a5fe000 52%),url(img/battery.jpg) 50% bottom/auto 66% no-repeat #0a5fe0}nav b span{display:none}form{grid-template-columns:repeat(2,minmax(0,1fr))}li{grid-template-columns:minmax(0,1fr) auto}li .tag{grid-area:1/1}li b{grid-area:1/2}li .who{grid-area:2/1/auto/span 2}li button{grid-area:3/1;justify-self:start}}
+</style></head><body>
+<header class="band hero"><div class="in">
+<nav><b><img src="img/icon-180.png" alt=""><span>RC battery finder</span></b><a href="index.html">Pinion picker</a><a href="repair-costs.html">Repair costs</a></nav>
+<h1>Which battery fits your truck?</h1></div></header>
+<main>
+<section class="band top"><div class="in">
+<div class="pick"><div><label for="truck">Your truck</label><select id="truck"></select></div>
+<div role="group" aria-labelledby="volt"><label id="volt">Voltage</label><div class="seg"><button type="button" id="v0">Any</button><button type="button" id="v2">2S</button><button type="button" id="v3">3S</button></div></div></div>
+<div class="draw"><div id="art"></div><div role="status" id="verdict"></div></div></div></section>
+<section class="band"><div class="in"><h2 id="count"></h2><p id="about"></p><ul id="list"></ul></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>Check a pack you have in mind</h2>
+<p>Enter the size from the store page. The drawing above and the answer here both use the truck you picked.</p>
+<form id="own">
+<div><label for="o-l">Length, mm</label><input id="o-l" type="number" inputmode="decimal" min="20" max="300" step="any" required></div>
+<div><label for="o-w">Width, mm</label><input id="o-w" type="number" inputmode="decimal" min="10" max="120" step="any" required></div>
+<div><label for="o-h">Height, mm</label><input id="o-h" type="number" inputmode="decimal" min="5" max="120" step="any" required></div>
+<div><label for="o-c">Voltage</label><select id="o-c"><option value="2">2S (7.4 V)</option><option value="3">3S (11.1 V)</option><option value="4">4S (14.8 V)</option></select></div>
+<div><label for="o-p">Plug</label><select id="o-p"><option>Traxxas</option><option value="IC5">IC5 or EC5</option><option>Other</option></select></div>
+<button>Check this pack</button></form><p class="verdict" id="own-out" role="status"></p></div></section>
+<section class="band deep"><div class="in two">
+<div><h2>Before you order</h2>
+<p>Sizes are the makers' listed figures. Wires take extra room, and a pack can measure a millimeter or so off, so measure your tray when the fit is tight.</p>
+<p>A short pack can slide around. Fill the gap with foam.</p>
+<p>The 5827X is Traxxas' extended hold-down, $6 at <a href="https://traxxas.com/5827x-extended-battery-hold-down-with-hardware" target="_blank" rel="noopener">traxxas.com</a>. It takes packs up to 42 mm tall. We only count it for trucks where Traxxas lists it.</p>
+<p>LiPo packs need a LiPo balance charger and the low-voltage cutoff switched on. Your truck's manual shows how.</p></div>
+<div><h2>Where the numbers come from</h2>
+<p>Truck and pack details were checked on January 1, 2027 at traxxas.com and horizonhobby.com. The one exception is the Granite V3 tray, which comes from a store listing.</p>
+<p>The list covers Traxxas and Spektrum packs that plug into one of these two brands. It isn't every pack on sale. For any other, use the size check above.</p>
+<p>We left out the Arrma Senton, because its product page gives no tray size.</p>
+<p>Not affiliated with Traxxas, Arrma, Spektrum or Horizon Hobby, and these aren't affiliate links. The picture is an AI-generated illustration.</p></div></div></section>
+</main>
+<script src="batteries.js"></script>
+<script>{
+const $=i=>document.getElementById(i),KEY='rc-battery',{TRUCKS,check,find}=Batteries,n=x=>+x.toFixed(1);
+let S={truck:TRUCKS[0].id,cells:0},sel=null;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&TRUCKS.some(t=>t.id===o.truck))S.truck=o.truck;if(o&&[0,2,3].includes(o.cells))S.cells=o.cells}catch{}
+$('truck').innerHTML=TRUCKS.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+const T=()=>TRUCKS.find(t=>t.id===S.truck);
+const LABEL={fits:'Fits',tight:'Tight fit',strap:'Needs 5827X',no:"Doesn't fit"};
+const plug=(r,p,t)=>p.plug==='Other'?`You need ${t.plug==='IC5'?'an':'a'} ${t.plug} plug or an adapter.`:r.adapter?`You also need ${p.plug==='IC5'?'an':'a'} ${p.plug} to ${t.plug} adapter.`:'The plug matches.';
+function say(r,p,t){
+ if(r.state==='no')return r.why.join(', ')+'.';
+ const size=r.state==='strap'?'It fits with the taller 5827X hold-down.':r.state==='tight'?`Only ${n(r.spare)} mm to spare at the tightest side.`:`${n(t.l-p.l)} mm to spare in length, ${n(t.w-p.w)} mm in width.`;
+ return size+(r.loose?' It will slide, so pad the gap.':'')+' '+plug(r,p,t)}
+function art(t,p,r){
+ const H=r.state==='strap'?t.strap:t.h,L=Math.max(t.l,p.l),W=Math.max(t.w,p.w),hh=Math.max(H,p.h),c=r.state==='no'?'#ff9d8a':'#ffd400',x=1;
+ const box=(h,a,b,pa,pb,base,y=1)=>`<svg viewBox="0 0 ${L+2} ${h+2}" aria-hidden="true"><rect x="${x}" y="${base?y+hh-b:y}" width="${a}" height="${b}" fill="#06206f"/><rect x="${x}" y="${base?y+hh-pb:y}" width="${pa}" height="${pb}" fill="${c}"/><rect x="${x}" y="${base?y+hh-b:y}" width="${a}" height="${b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="4 2"/></svg>`;
+ return `<b>From above</b>${box(W,t.l,t.w,p.l,p.w,0)}<b>From the side</b>${box(hh,t.l,H,p.l,p.h,1)}<p>Dashed line: tray, ${t.l} × ${t.w} × ${H} mm${r.state==='strap'?' with the 5827X':''}. Solid: pack, ${n(p.l)} × ${n(p.w)} × ${n(p.h)} mm.</p>`}
+function show(p,name){const t=T(),r=check(t,p);$('art').innerHTML=art(t,p,r);
+ const v=$('verdict');v.innerHTML='<p class="big"></p><h3></h3><p></p>';v.children[0].textContent=LABEL[r.state];v.children[1].textContent=name;v.children[2].textContent=say(r,p,t);return r}
+function draw(){
+ const t=T(),rows=find(t,S.cells),ok=rows.filter(r=>r.state!=='no');
+ $('truck').value=S.truck;for(const c of[0,2,3])$('v'+c).setAttribute('aria-pressed',S.cells===c);
+ if(!rows.some(r=>r.pack===sel))sel=rows[0].pack;
+ $('count').textContent=ok.length?`${ok.length} of ${rows.length} packs can go in this truck`:'None of these packs suit this truck';
+ $('about').innerHTML=`The tray is ${t.l} × ${t.w} × ${t.h} mm, and the truck takes up to ${t.cells}S with a ${t.plug} plug (<a href="${t.url}" target="_blank" rel="noopener" style="color:var(--blue)">source</a>). ${t.note||''}`;
+ $('list').innerHTML=rows.map(r=>{const p=r.pack;return`<li class="${r.state}${p===sel?' sel':''}"><span class="tag ${r.state}">${LABEL[r.state]}</span><div class="who"><a href="${p.url}" target="_blank" rel="noopener">${p.name}</a><small>${p.sku}, ${p.l} × ${p.w} × ${p.h} mm${p.stock?', '+p.stock:''}</small><small>${say(r,p,t)}</small></div><b>$${p.price.toFixed(2)}</b><button type="button" id="see-${p.sku}" aria-label="Draw ${p.name}">See fit</button></li>`}).join('');
+ for(const r of rows)$('see-'+r.pack.sku).onclick=()=>{sel=r.pack;draw();$('art').scrollIntoView({block:'center'})};
+ show(sel,sel.name);$('own-out').textContent='';
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+$('truck').onchange=e=>{S.truck=e.target.value;sel=null;draw()};
+for(const c of[0,2,3])$('v'+c).onclick=()=>{S.cells=c;draw()};
+$('own').onsubmit=e=>{e.preventDefault();const p={l:+$('o-l').value,w:+$('o-w').value,h:+$('o-h').value,cells:+$('o-c').value,plug:$('o-p').value},r=show(p,'Your pack');$('own-out').textContent=LABEL[r.state]+'. '+say(r,p,T())};
+draw();
+}</script></body></html>
