@@ -1,0 +1,88 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Bench short</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@600;800&display=block">
+<style>
+body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0b3bd9;color:#fff;font-family:Saira;position:relative}canvas{position:absolute;inset:0}
+#name{position:absolute;left:70px;right:150px;top:215px;font-weight:800;font-size:112px;line-height:.98;letter-spacing:-1px}
+#cap{position:absolute;left:60px;right:150px;top:1330px;width:fit-content;max-width:870px;box-sizing:border-box;background:#0a1230;border-radius:14px;padding:16px 28px 20px;display:flex;flex-wrap:wrap;gap:0 20px;font-weight:800;font-size:76px;line-height:1.1}#cap:empty{display:none}
+#cap span{color:#fff}#cap .on{color:#ffd400}
+#note{position:absolute;left:62px;top:1266px;font-weight:600;font-size:32px;color:#dbe4ff}
+#free{position:absolute;right:130px;top:470px;width:250px;height:250px;border-radius:50%;background:#e0182d;font-weight:800;font-size:82px;display:flex;align-items:center;justify-content:center}
+#url{position:absolute;left:60px;right:120px;top:1100px;background:#ffd400;color:#0a1230;font-weight:800;font-size:70px;text-align:center;padding:16px 0;border-radius:14px}
+</style><div id="name"></div><div id="free">FREE</div><div id="url">rc.trovanc.com/prints</div><div id="cap"></div><div id="note">3D renders. New designs, not test-printed yet.</div>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from "three"; import { STLLoader } from "/three/examples/jsm/loaders/STLLoader.js";
+// word@start second, one line per narration file
+const LINES = [
+ [4.16, "Loose@0 pinions@.4 all@.88 over@1.04 your@1.2 bench?@1.48| Give@2.08 every@2.4 one@2.8| its@3.04 own@3.36 spot.@3.6"],
+ [5.52, "This@0 tray@.32 holds@.64| 9@.96 to@1.28 24@1.56 teeth,@2.08| all@2.76 labeled.@2.96| And@3.8 the@4.08 print@4.16| file@4.4 is@4.72 free.@4.96"],
+ [4.64, "I@0 designed@.24 six@.64| more@.96 to@1.16 go@1.28 with@1.44 it.@1.68| Drivers,@2.16 with@2.88| the@3 sizes@3.12 right@3.68| in@3.88 front@4 of@4.2 you.@4.32"],
+ [3.6, "Shocks@0 slide@.56 in@.96| and@1.2 stand@1.44 up@1.72| straight,@1.92| ready@2.64 for@2.96 oil.@3.12"],
+ [5.52, "Stands@0 for@.48| gluing@.72 tires.@1.12| And@2.16 a@2.37 tray@2.48| that@2.88 keeps@3.12| charged@3.44 packs@3.84| away@4.24 from@4.56| used@4.72 ones.@5.04"],
+ [6.08, "A@0 bin@.24 for@.56| every@.8 stage@1.2| of@1.56 a@1.63 teardown.@1.68| And@2.76 a@3.04 truck@3.12| stand@3.44 that@3.76| slots@3.92 together,@4.32| no@5.12 screws.@5.36"],
+ [4.88, "Grab@0 the@.36 free@.48 tray@.72| at@1 the@1.12 address@1.2| on@1.56 screen.@1.76| Then@2.56 tell@2.72 me,@2.96| what@3.52 should@3.76 I@3.88| design@4.08 next?@4.32"]];
+const GAP = .16, starts = []; let at = .05; for (const [d] of LINES) { starts.push(at); at += d + GAP; }
+const total = at + .9, hits = [];
+window.META = { starts, total, hits };
+const groups = LINES.flatMap(([d, s], i) => s.split("|").map((g) => g.trim().split(" ").map((w) => { const [x, a] = w.split("@"); return [x, starts[i] + +a]; }))).map((w, i, all) => ({ w, a: w[0][1], z: all[i + 1]?.[0][1] ?? total }));
+const clamp = (x) => Math.min(1, Math.max(0, x)), lerp = (a, b, k) => a + (b - a) * k, io = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const drop = (x) => { x = clamp(x); return x < .72 ? (x / .72) ** 2 : 1 - .05 * Math.sin((x - .72) / .28 * Math.PI); };
+const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const Y = 0xffd400, W = 0xe9edf6, O = 0xff6a13, R = 0xe0182d, TL = 0x00a3b0, I = 0x0a1230;
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1080, 1920); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(r.domElement);
+const s = new T.Scene(); s.background = new T.Color(0x0b3bd9); const cam = new T.PerspectiveCamera(36, 1080 / 1920, 5, 6000); cam.setViewOffset(1080, 1920, 0, 110, 1080, 1920); cam.up.set(0, 0, 1);
+s.add(new T.HemisphereLight(0xffffff, 0x6a86d8, 1.5)); const sun = new T.DirectionalLight(0xffffff, 2.1); sun.position.set(-260, -180, 460); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; s.add(sun, sun.target);
+const floor = new T.Mesh(new T.PlaneGeometry(9000, 9000), new T.ShadowMaterial({ opacity: .38, color: 0x020a33 })); floor.receiveShadow = true; floor.position.z = -.05; s.add(floor);
+const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .5, ...o }), steel = mat(0xb4bccb, { roughness: .3, metalness: .5 }), black = mat(0x161c30), L = new STLLoader();
+const stl = async (n, color, top, ink, fix) => { const g = await L.loadAsync((n === "pinion-tray" ? "/prints/" : "/stl/") + n + ".stl"); const q = g.attributes.position, C = [], a = new T.Color(color), b = new T.Color(ink ?? color); for (let i = 0; i < q.count; i += 3) { const c = ink !== undefined && Math.max(q.getZ(i), q.getZ(i + 1), q.getZ(i + 2)) > top + .1 ? b : a; for (let j = 0; j < 3; j++) C.push(c.r, c.g, c.b); } g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); fix?.(g); g.computeVertexNormals(); return new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, flatShading: true })); };
+const cyl = (r1, r2, h, m, z, n = 32) => { const g = new T.CylinderGeometry(r2, r1, h, n); g.rotateX(Math.PI / 2); g.translate(0, 0, z + h / 2); return new T.Mesh(g, m); };
+const grp = (...m) => { const g = new T.Group(); g.add(...m); return g; };
+const gear = (t) => { const R = (t + 2) * .4, ri = R - 1.8, sh = new T.Shape(), P = []; for (let k = 0; k < t; k++) for (const [o, q] of [[-.3, ri], [-.14, R], [.14, R], [.3, ri]]) { const a = (k + o) * 2 * Math.PI / t; P.push(new T.Vector2(q * Math.cos(a), q * Math.sin(a))); } sh.setFromPoints(P); const hole = new T.Path(); hole.absarc(0, 0, Math.min(2.5, ri - 1.2), 0, 2 * Math.PI, true); sh.holes.push(hole); const hs = new T.Shape(); hs.absarc(0, 0, Math.min(ri - .5, 6), 0, 2 * Math.PI); hs.holes.push(hole); const a = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 7, bevelEnabled: false }), steel), b = new T.Mesh(new T.ExtrudeGeometry(hs, { depth: 6, bevelEnabled: false, curveSegments: 30 }), steel); b.position.z = 7; return grp(a, b); };
+const driver = (i) => { const nut = i > 4, c = [0xffd400, 0xff6a13, 0x00a3b0, 0xe9edf6][i % 4]; return grp(cyl(nut ? 4.6 : 1.4 + i * .3, nut ? 4.6 : 1.4 + i * .3, 84, steel, 0), cyl(6, 9.5, 8, mat(c), 80, 8), cyl(9.5, 9.5, 46, mat(c), 88, 8), cyl(9.5, 8, 4, black, 134, 8)); };
+const shock = () => grp(cyl(4.5, 4.5, 8, black, -48), cyl(1.75, 1.75, 42, steel, -42), cyl(7.4, 7.4, 46, mat(0x38445f, { metalness: .4, roughness: .35 }), 0), cyl(9, 9, 5, mat(Y), 30), cyl(8.2, 8.2, 3, mat(0x38445f), 0));
+const wheel = () => { const pr = [[33, -20], [47, -21], [53, -14], [54, 0], [53, 14], [47, 21], [33, 20], [33, -20]].map(([x, y]) => new T.Vector2(x, y)), tire = new T.Mesh(new T.LatheGeometry(pr, 72).rotateX(Math.PI / 2), black), g = grp(tire, cyl(33.5, 33.5, 3, mat(W), 4, 64)); for (let i = 0; i < 22; i++) for (const z of [-10, 4]) { const b = new T.Mesh(new T.BoxGeometry(5, 8, 9), black), a = (i + (z > 0 ? .5 : 0)) * 2 * Math.PI / 22; b.position.set(55 * Math.cos(a), 55 * Math.sin(a), z + 3); b.rotation.z = a; g.add(b); } for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, c = cyl(6.5, 6.5, .4, mat(0x0b3bd9), 7); c.position.set(21 * Math.cos(a), 21 * Math.sin(a), 0); g.add(c); } g.add(cyl(9, 9, 4, mat(R), 7, 6)); return g; };
+const pack = (used) => { const c = new T.Mesh(new T.BoxGeometry(34, 134, 45).translate(0, 0, 22.5), mat(used ? 0x7d879c : 0x1fa35b)), b = new T.Mesh(new T.BoxGeometry(34.4, 60, 45.4).translate(0, 0, 22.5), mat(used ? 0x5d667c : W)); const w1 = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[6, 66, 34], [6, 86, 42], [4, 92, 64], [2, 80, 74]].map((p) => new T.Vector3(...p))), 20, 2.4, 10), mat(R)), w2 = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[-6, 66, 34], [-6, 84, 42], [-4, 90, 64], [-2, 78, 74]].map((p) => new T.Vector3(...p))), 20, 2.4, 10), black); return grp(c, b, w1, w2); };
+const screw = () => grp(cyl(1.6, 1.6, 9, steel, 0, 12), cyl(3, 3, 3, black, 9, 16));
+const leg = (a) => (g) => g.translate(0, 0, -3).rotateX(Math.PI / 2).rotateZ(a);
+const sets = {}, mk = (n) => { const g = new T.Group(); s.add(g); return sets[n] = g; };
+const well = (i) => [(i % 4 - 1.5) * 26, (1.5 - Math.floor(i / 4)) * 32 + 4.5];
+window.ready = (async () => {
+  const [tray, drv, shk, w12, w14, bat, tear, A, B, top] = await Promise.all([stl("pinion-tray", Y, 10, I), stl("driver-stand", R, 40, W), stl("shock-stand", TL, 70, W), stl("wheel-stand-12mm", W), stl("wheel-stand-14mm", W), stl("battery-tray", Y, 28, I), stl("teardown-tray", W, 22, I), stl("truck-stand-leg-a", O, 0, undefined, leg(Math.PI / 4)), stl("truck-stand-leg-b", O, 0, undefined, leg(Math.PI * 3 / 4)), stl("truck-stand-top", O)]);
+  const G = [...Array(16)].map((_, i) => gear(i + 9)); mk("tray").add(tray, ...G); sets.tray.userData = { tray, G };
+  const D = [...Array(8)].map((_, i) => driver(i)); mk("drv").add(drv, ...D); sets.drv.userData = { D };
+  const K = [0, 1, 2, 3].map(shock); mk("shk").add(shk, ...K); sets.shk.userData = { K };
+  const w = wheel(); mk("whl").add(w12, w); sets.whl.userData = { w };
+  const P = [0, 1, 2, 3].map((i) => pack(i > 1)); mk("bat").add(bat, ...P); sets.bat.userData = { P };
+  const N = [...Array(48)].map(screw); mk("tear").add(tear, ...N); sets.tear.userData = { N };
+  mk("stand").add(A, B, top); sets.stand.userData = { A, B, top };
+  const all = mk("all"), put = (m, x, y, z, a) => { const c = m.clone(); c.position.set(x, y, z); c.rotation.z = a; all.add(c); return c; };
+  put(tray, -62, -125, 0, .06); G.forEach((g, i) => { const [x, y] = well(i), c = put(g, -62 + x * Math.cos(.06) - y * Math.sin(.06), -125 + x * Math.sin(.06) + y * Math.cos(.06), 3.5, i); });
+  put(drv, 75, -150, 0, -.06); put(shk, 78, -60, 0, -.06); put(tear, -42, 30, 0, .03); put(bat, 148, 65, 0, -.05); put(w12, -95, 155, 0, 0); put(w14, 0, 168, 0, .3); const st = new T.Group(); for (const m of [A, B, top]) st.add(m.clone()); st.children[2].position.z = 100; st.position.set(150, 255, 0); st.rotation.z = .3; all.add(st);
+  s.traverse((o) => { if (o.isMesh && o !== floor) o.castShadow = o.receiveShadow = true; });
+  await document.fonts.load("800 80px Saira"); await document.fonts.ready; seek(0); return true; })();
+const look = (p, q) => { cam.position.set(...p); cam.lookAt(...q); };
+const orbit = (c, d, el, az) => look([c[0] + d * Math.cos(el) * Math.sin(az), c[1] - d * Math.cos(el) * Math.cos(az), c[2] + d * Math.sin(el)], c);
+const el = (i) => document.getElementById(i), show = (n) => { for (const k in sets) sets[k].visible = k === n; };
+// Landing moments, for the click sounds
+const S = starts; for (let i = 0; i < 16; i++) hits.push(S[0] + 2.35 + i * .1 + .45); for (let i = 0; i < 8; i++) hits.push(S[2] + 1.95 + i * .17 + .43); for (let i = 0; i < 4; i++) { hits.push(S[3] + .25 + i * .3 + .5); hits.push(S[4] + 2.25 + i * .45 + .4); } hits.push(S[4] + .75, S[5] + 3.9, S[5] + 4.85);
+window.seek = (t) => {
+  let seg = 0; for (let i = 0; i < S.length; i++) if (t >= S[i] - .08) seg = i; const u = t - S[seg]; let name = "", pop = 0, url = 0;
+  if (seg < 2) { show("tray"); const { tray, G } = sets.tray.userData, k = drop((u - 1.75) / .6); tray.position.z = seg ? 0 : lerp(330, 0, k); tray.visible = seg > 0 || u > 1.75;
+    G.forEach((g, i) => { const [x, y] = well(i), n = (i * 7) % 16, a0 = rnd(i) * 6.28, rad = 22 + 62 * rnd(i + 40), sx = ((i * 5) % 4 - 1.5) * 34 + (rnd(i) - .5) * 14, sy = (Math.floor(i / 4) - 1.5) * 42 + (rnd(i + 9) - .5) * 16 + 4; const e = seg ? 1 : (u - 2.35 - n * .1) / .45, m = io(e), lift = seg ? 0 : 70 * io((u - 1.5) / .5) * (1 - m), fall = seg ? 1 : drop((u + .75 - i * .03) / .7), tip = (1 - m) * (rnd(i + 3) > .45 ? Math.PI / 2 : 0);
+      g.position.set(lerp(sx, x, m), lerp(sy, y, m), lerp(tip ? (i + 11) * .4 : 0, 3.5, m) + lift + Math.sin(Math.PI * clamp(e)) * 30 + (1 - fall) * 90); g.rotation.set(tip, 0, a0 + (1 - m) * 2); });
+    if (!seg) orbit([0, 2, 4], lerp(470, 480, io(u / 4)), lerp(.95, 1.02, io(u / 4)), lerp(-.12, .1, u / 4.2)); else { orbit([lerp(0, 4, io(u / 5)), lerp(2, -12, io(u / 5)), 4], lerp(480, 440, io(u / 4)), lerp(1.02, .88, io(u / 4)), lerp(.1, -.25, io(u / 5.5))); name = "Pinion tray"; pop = clamp((u - 4.9) / .18); } }
+  else if (seg === 2 && u < 1.85) { show("all"); orbit([35, 45, 15], lerp(1420, 1370, u / 1.85), .8, lerp(-.14, 0, u / 1.85)); name = "Six more designs"; }
+  else if (seg === 2) { show("drv"); const v = u - 1.95; sets.drv.userData.D.forEach((d, i) => { const x = (i % 4 - 1.5) * 30, y = (.5 - Math.floor(i / 4)) * 36 + 6, k = drop((v - i * .17) / .6); d.position.set(x, y, lerp(330, 3, k)); d.visible = v > i * .17; }); orbit([0, 0, 56], 590, lerp(.95, .8, io(v / 2.6)), lerp(-.35, .1, io(v / 2.7))); name = "Driver stand"; }
+  else if (seg === 3) { show("shk"); sets.shk.userData.K.forEach((d, i) => { const k = io((u - .25 - i * .3) / .5); d.position.set((i - 1.5) * 33, lerp(-190, -18, k), 70); d.visible = u > .25 + i * .3 - .02; }); orbit([0, -6, 54], lerp(580, 540, io(u / 3.6)), lerp(.5, .62, io(u / 3.6)), lerp(.5, -.3, io(u / 3.6))); name = "Shock stand"; }
+  else if (seg === 4 && u < 2.05) { show("whl"); const { w } = sets.whl.userData, k = drop((u - .1) / .75); w.position.z = lerp(300, 67, k); w.rotation.z = u > .8 ? (u - .8) * 2.6 : 0; orbit([0, 0, 42], 500, .5, lerp(-.2, .15, u / 2)); name = "Wheel stands"; }
+  else if (seg === 4) { show("bat"); const v = u - 2.25; sets.bat.userData.P.forEach((d, i) => { const k = drop((v - i * .45) / .55); d.position.set((i - 1.5) * 41, 5, lerp(300, 3, k)); d.visible = v > i * .45; }); orbit([0, 0, 18], lerp(690, 660, io(v / 3)), lerp(.95, .78, io(v / 3)), lerp(-.3, .2, io(v / 3.3))); name = "Battery tray"; }
+  else if (seg === 5 && u < 2.72) { show("tear"); sets.tear.userData.N.forEach((d, i) => { const b = i % 8, x = -100 + 2 + 23.75 + (b % 4) * 49.5 + (rnd(i) - .5) * 30, y = (b < 4 ? 1 : -1) * 35 + 7 + (rnd(i + 70) - .5) * 32, k = drop((u - .05 - rnd(i + 20) * 1.5) / .5); d.position.set(x, y, lerp(260, 5.4, k)); d.rotation.set(Math.PI / 2 * k + (1 - k) * 3, 0, rnd(i + 5) * 6.28, "ZYX"); d.visible = k > 0; }); orbit([0, 0, 6], lerp(760, 720, io(u / 2.7)), lerp(1.05, .9, io(u / 2.7)), lerp(.18, -.15, io(u / 2.7))); name = "Teardown tray"; }
+  else if (seg === 5) { show("stand"); const v = u - 2.72, { B, top } = sets.stand.userData; B.position.z = lerp(170, 0, io((v - .35) / .8)); top.position.z = lerp(300, 100, io((v - 1.3) / .8)); top.visible = v > 1.25; orbit([0, 0, 58], lerp(760, 720, io(v / 3)), .46, lerp(-.5, .45, io(v / 3.5))); name = "Flat-pack truck stand"; }
+  else { show("tray"); const { tray, G } = sets.tray.userData; tray.visible = true; tray.position.z = 0; G.forEach((g, i) => { const [x, y] = well(i); g.position.set(x, y, 3.5); g.rotation.set(0, 0, i); }); orbit([0, -6, 4], lerp(560, 590, io(u / 5)), .95, lerp(-.3, .2, io(u / 6))); name = "Start with the free tray"; url = io((u - .9) / .25); }
+  const c = { tray: [0, 0], all: [35, 60] }[Object.keys(sets).find((k) => sets[k].visible)] || [0, 0], big = sets.all.visible ? 360 : 170; sun.target.position.set(c[0], c[1], 0); sun.position.set(c[0] - 260, c[1] - 180, 460); Object.assign(sun.shadow.camera, { left: -big, right: big, top: big, bottom: -big, near: 50, far: 1100 }); sun.shadow.camera.updateProjectionMatrix();
+  r.render(s, cam);
+  if (el("name").textContent !== name) el("name").textContent = name;
+  el("free").style.cssText = `display:${pop || 0 ? "flex" : "none"};transform:rotate(8deg) scale(${lerp(.4, 1, pop)})`; el("url").style.cssText = `display:${url ? "block" : "none"};opacity:${url}`;
+  const g = groups.find((g) => t >= g.a && t < g.z); el("cap").innerHTML = g ? g.w.map(([w, a], i) => `<span class="${t >= a && !(t >= (g.w[i + 1]?.[1] ?? 1e9)) ? "on" : ""}">${w}</span>`).join("") : "";
+};
+</script>
