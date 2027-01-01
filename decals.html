@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC decal sheet maker</title>
+<meta name="claude:search" content="Custom RC truck decal maker. Type a driver name and race number, pick one of three lettering styles and a color set, and see the decals on a white truck and on a full Letter-size sticker sheet. Opens on a side view of a white RC truck against a cobalt blue wall, wearing the decals you design.">
+<meta name="description" content="Put your name and number on your RC truck. Pick a style and colors, and see the full decal sheet before you print.">
+<link rel="canonical" href="https://rc.trovanc.com/decals.html">
+<meta property="og:title" content="Your name and number on your RC truck">
+<meta property="og:description" content="Pick a style and colors, and see the full decal sheet.">
+<meta property="og:url" content="https://rc.trovanc.com/decals.html">
+<meta property="og:image" content="https://rc.trovanc.com/img/side.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--blue:#0b3bd9;--sky:#104add;--deep:#06206f;--ink:#0a1230;--hot:#ffd400}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.hero{background:var(--sky);color:#fff;padding-block:clamp(16px,2.6vw,36px) 0}
+nav,h1{position:relative;z-index:1}nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;font-weight:600;margin-bottom:8px}nav img{width:36px;height:36px;border-radius:8px}nav a{color:#fff;padding-block:10px}nav b{display:flex;align-items:center;gap:10px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:800;margin:0}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 8px}
+p{max-width:68ch;margin:0 0 12px}
+#truck{display:block;width:100vw;height:auto;margin:clamp(-110px,-8vw,0px) calc(50% - 50vw) 0}
+.deep{background:var(--deep);color:#fff}
+.form{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,4fr);gap:20px clamp(20px,3vw,40px)}
+label,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}fieldset{border:0;padding:0;margin:0}
+input[type=text]{font:800 22px/1.2 Saira,system-ui,sans-serif;min-height:52px;width:100%;border:0;border-radius:6px;padding:0 14px;background:#fff;color:var(--ink);text-transform:uppercase}
+button{font:600 16px/1.2 Saira,system-ui,sans-serif;min-height:44px;border:0;border-radius:6px;padding:0 16px;cursor:pointer;background:var(--blue);color:#fff}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:10px}.opts button{min-height:52px;flex:1}
+button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.cols{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px clamp(20px,3vw,40px)}
+.cols .opts button{display:flex;align-items:center;justify-content:center;gap:10px}.chip{display:flex;border:2px solid #fff;outline:1px solid #0a123055;flex:none}.chip i{width:14px;height:20px}
+.own{display:flex;gap:14px}.own label{font-weight:400;font-size:14px;margin:0;text-align:center}.own input{display:block;width:64px;height:44px;padding:0;border:2px solid #fff;border-radius:6px;background:none;cursor:pointer;margin:0 auto 2px}
+#bad{grid-column:1/-1;margin:0;font-weight:600;color:var(--hot)}#bad:empty{display:none}
+.make{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(24px,5vw,72px);align-items:start}
+#sheet{background:#fff;box-shadow:0 2px 24px #0a123038}#sheet svg{display:block;width:100%;height:auto}
+.buy{background:var(--hot);color:var(--ink);font-weight:800;font-size:20px;min-height:60px;padding:0 28px;margin:10px 0 14px}
+#said{font-weight:600;font-size:18px}#said:empty{display:none}
+ul{padding-left:20px;margin:0 0 20px}li{margin-bottom:4px}h3{font-size:20px;margin:20px 0 4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px)}
+@media(min-width:1380px){#truck{width:1380px;margin-inline:calc(50% - 690px);-webkit-mask:linear-gradient(90deg,#0000,#000 7% 93%,#0000);mask:linear-gradient(90deg,#0000,#000 7% 93%,#0000)}}
+@media(max-width:800px){.form,.cols,.make,.two{grid-template-columns:minmax(0,1fr)}.form{gap:18px}}
+@media(max-width:640px){nav b span{display:none}nav{column-gap:16px}#truck{margin-top:-6px}.cols .opts{display:grid;grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header class="band hero"><div class="in">
+<nav><b><img src="img/icon-180.png" alt=""><span>RC decal maker</span></b><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a></nav>
+<h1>Your name and number on your truck</h1>
+<svg id="truck" viewBox="0 20 1280 680" role="img" aria-label="Side view of a white RC truck wearing your decals"><image href="img/side.jpg" width="1280" height="720"/><g id="on"></g></svg></div></header>
+<main>
+<section class="band deep"><div class="in form">
+<div><label for="name">Name</label><input id="name" type="text" maxlength="14" autocomplete="off" spellcheck="false"></div>
+<div><label for="number">Number</label><input id="number" type="text" maxlength="3" autocomplete="off"></div>
+<fieldset><legend>Lettering</legend><div class="opts" id="styles"></div></fieldset>
+<div class="cols"><fieldset><legend>Colors</legend><div class="opts" id="sets"></div></fieldset>
+<fieldset><legend>Or your own</legend><div class="own"><label><input type="color" id="main">Letters</label><label><input type="color" id="accent">Accent</label><label><input type="color" id="edge">Outline</label></div></fieldset></div>
+<p id="bad" role="status"></p></div></section>
+<section class="band"><div class="in make">
+<div id="sheet" role="img" aria-label="Your full decal sheet"></div>
+<div><h2>The whole sheet</h2>
+<p>15 decals on one US Letter page, sized for a 1/10 truck.</p>
+<ul><li>7 numbers, for both doors, the roof and small spots</li><li>6 name decals, 2 large and 4 small</li><li>A left and a right side stripe</li></ul>
+<button type="button" class="buy" id="buy">Get the print file, $7</button>
+<p id="said" role="status"></p>
+<h3>How you'd use it</h3>
+<p>Print it at 100% on waterproof sticker paper, or take the file to a sticker shop. Cut around each outline by hand or with a print-then-cut machine, then stick it to a clean, dry body.</p>
+<p>White areas print as the paper color, so use white sticker paper, not clear film.</p></div></div></section>
+<section class="band deep"><div class="in two">
+<div><h2>Measure your door first</h2><p>Bodies differ, even at the same scale. The door numbers are up to 94 mm wide and 62 mm tall (3.7 by 2.4 inches), and the large names are up to 196 mm wide (7.7 inches).</p><p>The truck above is an AI-generated illustration, so placement on yours will look different.</p></div>
+<div><h2>Keep it yours</h2><p>Use your own name and number. Team names, brands and logos belong to someone else.</p><p>We count visits, designs and clicks on the $7 button, with no names, numbers or personal details. What you type stays in your browser.</p></div></div></section>
+</main>
+<script src="glyphs.js"></script><script src="decals.js"></script>
+<script>{
+const $=i=>document.getElementById(i),KEY='rc-decals',{STYLES,options,sticker,stripe,sheet}=Decals;
+const SETS={Classic:['#ffffff','#ffd400','#0a1230'],Hazard:['#0a1230','#ff6a13','#ffffff'],Red:['#ffffff','#e0182d','#0a1230'],Lime:['#0a1230','#a4de1f','#ffffff'],Teal:['#ffffff','#00a3b0','#0a1230'],Mono:['#ffffff','#7d879c','#101010']};
+let S={name:'Riley',number:'27',style:'speed',main:SETS.Classic[0],accent:SETS.Classic[1],edge:SETS.Classic[2]};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o)for(const k in S)if(typeof o[k]==='string')S[k]=o[k].slice(0,40)}catch{}
+const C=['main','accent','edge'];
+// Counts each step once per browser. Sends only the step and the lettering style.
+function count(step){try{if(localStorage.getItem(KEY+'-'+step))return;localStorage.setItem(KEY+'-'+step,'1')}catch{return}
+ fetch('/count',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({step,style:S.style}),keepalive:true}).catch(()=>{})}
+$('styles').innerHTML=Object.entries(STYLES).map(([k,v])=>`<button type="button" id="s-${k}">${v}</button>`).join('');
+$('sets').innerHTML=Object.entries(SETS).map(([k,c])=>`<button type="button" id="c-${k}"><span class="chip">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span>${k}</button>`).join('');
+const put=(x,y,w,h,inner,k=2.05)=>`<g transform="translate(${x} ${y}) scale(${k})">${inner}</g>`;
+function draw(){
+ const o=options(S);
+ for(const k in STYLES)$('s-'+k).setAttribute('aria-pressed',k===o.style);
+ for(const k in SETS)$('c-'+k).setAttribute('aria-pressed',SETS[k].every((c,i)=>c===o[C[i]]));
+ for(const c of C)$(c).value=o[c];
+ // The photo is about 2.05 pixels per millimetre of a 1/10 body, so the decals show at true size.
+ $('on').innerHTML=put(501,334,94,62,sticker(o,o.number,94,62))+put(501,473,94,16,sticker(o,o.name,94,16))+put(800,314,196,12,stripe(o,195.9,12,-1))+put(1112,400,44,20,sticker(o,o.number,44,20),1.9);
+ $('sheet').innerHTML=sheet(S);
+ $('bad').textContent=o.bad.length?`We can't draw ${o.bad.join(' ')} yet, so it's left out. Letters, numbers and - . ' & # ! work.`:!o.name&&!o.number?'Type a name or a number to see your decals.':'';
+ $('buy').disabled=!o.name&&!o.number;
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+for(const k of['name','number']){$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.value;draw();count('design')}}
+for(const k in STYLES)$('s-'+k).onclick=()=>{S.style=k;draw();count('design')};
+for(const k in SETS)$('c-'+k).onclick=()=>{C.forEach((c,i)=>S[c]=SETS[k][i]);draw();count('design')};
+for(const c of C)$(c).oninput=e=>{S[c]=e.target.value;draw();count('design')};
+$('buy').onclick=()=>{count('buy');$('said').textContent="These aren't on sale yet, and you haven't been charged. We're counting clicks to decide whether to sell them, and yours now counts."};
+draw();count('visit');
+}</script></body></html>

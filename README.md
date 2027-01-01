@@ -6,6 +6,7 @@
 - `gear.js` 계산식과 차량 제원
 - `repair-costs.html` 수리비 비교 화면, `parts.js` 부품 번호와 가격
 - `battery-finder.html` 배터리 찾기 화면, `batteries.js` 차량별 배터리 칸 치수와 배터리 치수·가격
+- `decals.html` 이름·번호 데칼 화면, `decals.js` 시트 그리기, `glyphs.js` 글자 윤곽(`tools/glyphs.py`로 생성, 글꼴 라이선스는 `FONT-LICENSES.txt`)
 - `node --test` 계산 검사
 
 배터리 자료도 같은 날 같은 두 곳에서 확인했다. Granite V3의 칸 치수만 공식 자료가 없어 판매점(astramodel.cz) 표기를 썼다.
@@ -19,6 +20,8 @@
 주소: https://rc.trovanc.com
 
 `CLOUDFLARE_ACCOUNT_ID=... deploy/deploy.sh`로 Cloudflare Worker(`rc-pinion-picker`)에 올린다. 푸시해도 자동으로 올라가지는 않는다. 그림을 추가하면 `deploy/worker.js`와 `deploy/deploy.sh`에도 넣어야 한다.
+
+데칼 화면은 방문, 디자인, $7 버튼 클릭을 브라우저마다 한 번씩 센다(날짜·단계·글꼴 모양별 숫자만 저장). `https://rc.trovanc.com/stats?key=STATS_KEY`에서 본다. 열쇠를 바꾸려면 `STATS_KEY=새값`을 붙여 배포한다.
 
 ## 유튜브 영상
 

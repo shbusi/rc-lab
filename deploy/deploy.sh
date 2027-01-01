@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 # Publishes the site as a Cloudflare Worker. Needs CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_API_TOKEN unless a proxy adds it.
+# Set STATS_KEY to create or change the key for /stats. Leave it unset to keep the current one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:?}/workers/scripts/rc-pinion-picker"
 auth=(); [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && auth=(-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
 t=text/plain b=application/octet-stream
+# The click counter (class Tally) is created on the first deploy only.
+scripts=$(curl -sS --fail-with-body "${auth[@]}" "${api%/*}")
+meta=$(SCRIPTS="$scripts" python3 - <<'PY'
+import json, os
+me = next((s for s in json.loads(os.environ["SCRIPTS"])["result"] if s["id"] == "rc-pinion-picker"), {})
+m = {"main_module": "worker.js", "compatibility_date": "2026-12-01", "keep_bindings": ["secret_text"],
+     "bindings": [{"type": "durable_object_namespace", "name": "TALLY", "class_name": "Tally"}]}
+if not me.get("migration_tag"): m["migrations"] = {"new_tag": "v1", "steps": [{"new_sqlite_classes": ["Tally"]}]}
+if os.environ.get("STATS_KEY"): m["bindings"].append({"type": "secret_text", "name": "STATS_KEY", "text": os.environ["STATS_KEY"]})
+print(json.dumps(m))
+PY
+)
 curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
-  -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-12-01"};type=application/json' \
+  --form-string "metadata=$meta" \
   -F "worker.js=@deploy/worker.js;filename=worker.js;type=application/javascript+module" \
   -F "index.html=@index.html;filename=index.html;type=$t" \
   -F "repair-costs.html=@repair-costs.html;filename=repair-costs.html;type=$t" \
@@ -15,6 +28,11 @@ curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   -F "battery-finder.html=@battery-finder.html;filename=battery-finder.html;type=$t" \
   -F "batteries.js.txt=@batteries.js;filename=batteries.js.txt;type=$t" \
   -F "battery.jpg.bin=@img/battery.jpg;filename=battery.jpg.bin;type=$b" \
+  -F "decals.html=@decals.html;filename=decals.html;type=$t" \
+  -F "decals.js.txt=@decals.js;filename=decals.js.txt;type=$t" \
+  -F "glyphs.js.txt=@glyphs.js;filename=glyphs.js.txt;type=$t" \
+  -F "FONT-LICENSES.txt=@FONT-LICENSES.txt;filename=FONT-LICENSES.txt;type=$t" \
+  -F "side.jpg.bin=@img/side.jpg;filename=side.jpg.bin;type=$b" \
   -F "gear.js.txt=@gear.js;filename=gear.js.txt;type=$t" \
   -F "hero.jpg.bin=@img/hero.jpg;filename=hero.jpg.bin;type=$b" \
   -F "heat.jpg.bin=@img/heat.jpg;filename=heat.jpg.bin;type=$b" \
