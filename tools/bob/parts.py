@@ -1,48 +1,15 @@
-# Models the graded truck parts and the pieces on the trail for build.html, and writes them to one GLB. Runs through run.py.
-# Values: out (GLB, full path). Axes and sizes are the game's own: centimetres, y up, z along the axles.
-# Material names say who colors them in the game: G the grade, A its accent, S plain steel, D dark, C copper,
-# P the paint the player picks, W window, H headlight, T tail light, and #rrggbb a fixed color.
-# Titanium also carries the color of heated metal, painted on its points.
-import bpy, bmesh, math
-from mathutils import Matrix, Vector
+#!/usr/bin/env python3
+"""Models the graded truck parts, the pieces on the trail and the roof toppers for build.html, and writes them to one GLB.
 
-TAU = 2 * math.pi
-bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete()
-class Mats(dict): # a name like #ff6a13 is a fixed color
-    def __missing__(self, k): self[k] = bpy.data.materials.new(k); return self[k]
-MATS = Mats()
-pile = []
+Usage: tools/bob/parts.py <folder from setup.sh> <out.glb>     (needs numpy)
+Axes and sizes are the game's own: centimetres, y up, z along the axles.
+Material names say who colors them in the game: G the grade, A its accent, S plain steel, D dark, C copper,
+P the paint the player picks, W window, H headlight, T tail light, and #rrggbb a fixed color.
+Titanium also carries the color of heated metal, painted on its points.
+"""
+import sys
+from kit import *
 
-def add(o, mat, move=None):
-    o.data.materials.clear(); o.data.materials.append(MATS[mat])
-    if move: o.data.transform(move)
-    pile.append(o); return o
-def from_bm(bm):
-    me = bpy.data.meshes.new("m"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("o", me); bpy.context.collection.objects.link(o); return o
-def lathe(profile, mat, seg=36, x=0, y=0): # profile: (radius, z) from one end to the other, spun around z
-    bm = bmesh.new(); rows = [[bm.verts.new((r * math.cos(i * TAU / seg), r * math.sin(i * TAU / seg), z)) for i in range(seg)] for r, z in profile]
-    for a, b in zip(rows, rows[1:]):
-        for i in range(seg): bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
-    for row, flip in ((rows[0], True), (rows[-1], False)):
-        bm.faces.new(row[::-1] if flip else row)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return add(from_bm(bm), mat, Matrix.Translation((x, y, 0)))
-def rod(r, z0, z1, mat, seg=20, x=0, y=0, c=0.06):
-    return lathe([(0.001, z0), (r - c, z0), (r, z0 + c), (r, z1 - c), (r - c, z1), (0.001, z1)], mat, seg, x, y)
-def flat(loops, z0, z1, mat, bevel=0.08): # an outline with holes, made solid
-    cu = bpy.data.curves.new("c", "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"; cu.extrude = (z1 - z0) / 2 - bevel; cu.bevel_depth = bevel; cu.bevel_resolution = 0; cu.offset = -bevel
-    for loop in loops:
-        sp = cu.splines.new("POLY"); sp.points.add(len(loop) - 1); sp.use_cyclic_u = True
-        for p, (x, y) in zip(sp.points, loop): p.co = (x, y, 0, 1)
-    o = bpy.data.objects.new("c", cu); bpy.context.collection.objects.link(o); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
-    return add(bpy.context.collection.objects.link(x := bpy.data.objects.new("o", me)) or x, mat, Matrix.Translation((0, 0, (z0 + z1) / 2)))
-def helix(r, wire, z0, z1, turns, mat, per=16):
-    cu = bpy.data.curves.new("h", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = wire; cu.bevel_resolution = 1; cu.use_fill_caps = True
-    n = int(turns * per); sp = cu.splines.new("POLY"); sp.points.add(n + 2 * per)
-    for i, p in enumerate(sp.points): # a flat coil closes each end, like a ground spring
-        t = min(max(i - per, 0), n) / n; p.co = (r * math.cos(i * TAU / per), r * math.sin(i * TAU / per), z0 + wire + (z1 - z0 - 2 * wire) * t, 1)
-    o = bpy.data.objects.new("h", cu); bpy.context.collection.objects.link(o); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
-    x = bpy.data.objects.new("o", me); bpy.context.collection.objects.link(x); return add(x, mat)
 circle = lambda r, n=24, x=0, y=0, a=0: [(x + r * math.cos(a + i * TAU / n), y + r * math.sin(a + i * TAU / n)) for i in range(n)]
 polar = lambda r, a: (r * math.cos(a), r * math.sin(a))
 def sector(r1, r2, a, w1, w2, twist=0, n=5): # a hole between two spokes
@@ -53,45 +20,12 @@ def threads(r, z0, z1, pitch, deep):
     n = max(2, round((z1 - z0) / pitch)); p = (z1 - z0) / n; out = []
     for i in range(n): out += [(r - deep, z0 + i * p), (r, z0 + (i + 0.35) * p), (r, z0 + (i + 0.65) * p)]
     return out + [(r - deep, z1)]
-def loft(rows, mat): # skins over rings of points, with flat ends
-    bm = bmesh.new(); vs = [[bm.verts.new(p) for p in row] for row in rows]; n = len(rows[0])
-    for a, b in zip(vs, vs[1:]):
-        for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
-    bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return add(from_bm(bm), mat)
 def spoke(path, a, mat="G", cut=0.3): # path: (radius, z, half width, half thickness, turn) from the rim to the hub
     rows = []
     for r, z, w, t, turn in path:
         k = a + turn; c = min(w, t) * cut * 2; x, y = polar(r, k); tx, ty = -math.sin(k), math.cos(k)
         rows.append([(x + tx * u, y + ty * u, z + v) for u, v in ((w, t - c), (w - c, t), (c - w, t), (-w, t - c), (-w, c - t), (c - w, -t), (w - c, -t), (w, c - t))])
     return loft(rows, mat)
-def tube(p, q, r, mat, seg=12, steps=5):
-    p, q = Vector(p), Vector(q); d = (q - p).normalized(); u = d.orthogonal().normalized(); v = d.cross(u)
-    return loft([[p.lerp(q, k / steps) + r * (math.cos(i * TAU / seg) * u + math.sin(i * TAU / seg) * v) for i in range(seg)] for k in range(steps + 1)], mat)
-def ring(big, small, z, mat, x=0, y=0, seg=18, sides=8, turn=None): # a round ring, for eyelets and trim
-    bpy.ops.mesh.primitive_torus_add(major_radius=big, minor_radius=small, major_segments=seg, minor_segments=sides); o = bpy.context.object
-    return add(o, mat, Matrix.Translation((x, y, z)) @ (turn or Matrix()))
-def shell(profile, mat, seg=40): # like lathe, but the profile closes on itself: a ring with any section
-    bm = bmesh.new(); rows = [[bm.verts.new((r * math.cos(i * TAU / seg), r * math.sin(i * TAU / seg), z)) for i in range(seg)] for r, z in profile]
-    for k in range(len(rows)):
-        a, b = rows[k], rows[(k + 1) % len(rows)]
-        for i in range(seg): bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return add(from_bm(bm), mat)
-HEAT = [(0, (1, 0.56, 0.12)), (0.3, (1, 0.3, 0.36)), (0.6, (0.62, 0.2, 0.95)), (1, (0.5, 0.36, 1))] # straw, rose, violet, lilac
-def heat(t):
-    t = max(0, min(1, t))
-    for (a, c), (b, d) in zip(HEAT, HEAT[1:]):
-        if t <= b: k = (t - a) / (b - a); return [x + (y - x) * k for x, y in zip(c, d)] + [1]
-def done(name, upright=False, burn=None): # joins what was made since the last call; upright turns z into y; burn(point) says how far from the heat it was
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in pile: o.select_set(True)
-    bpy.context.view_layer.objects.active = pile[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = name
-    if burn:
-        col = o.data.color_attributes.new("heat", "FLOAT_COLOR", "POINT")
-        for v, c in zip(o.data.vertices, col.data): c.color = heat(burn(v.co))
-        o.data.color_attributes.active_color = col
-    if upright: o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
-    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(34)); pile.clear()
-
 # Wheels: the outside faces +z. Plastic dish, stamped steel beadlock, forged twin spokes, machined turbine.
 for g in range(4):
     shell([(2.9, -2.6), (3.45, -2.6), (3.45, 2.3), (3.3, 2.7), (3.05, 2.7), (2.9, 2.4), (2.8, 0.2)], "G")
@@ -121,7 +55,7 @@ for g in range(4):
     done(f"wheel{g}", burn=(lambda p: (math.hypot(p.x, p.y) - 0.9) / 2.3) if g == 3 else None)
 
 # Shocks: built along z, then stood up. The mounts sit at y -4.2 and 3.9.
-across = Matrix.Rotation(math.pi / 2, 4, "X")
+across = Matrix.Rotation(math.pi / 2, "X")
 for g in range(4):
     rod(0.22 + 0.02 * g, -3.9, 0.4, "S" if g < 3 else "A", 16)
     for z in (-4.2, 3.95): ring(0.36, 0.2, z, "D" if g < 2 else "G", turn=across); tube((0, -0.34, z), (0, 0.34, z), 0.24, "S", 12, 1)
@@ -174,7 +108,7 @@ for g in range(4):
 def coils(n, r, z0, z1):
     for i in range(n):
         x, y = polar(r, i * TAU / n)
-        for k in range(3): ring(0.3 + 0.07 * k, 0.07, (z0 + z1) / 2, "C", *polar(r + 0.02 + 0.13 * k, i * TAU / n), 10, 5, Matrix.Rotation(i * TAU / n, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Scale((z1 - z0) / 0.75, 4, (1, 0, 0)))
+        for k in range(3): ring(0.3 + 0.07 * k, 0.07, (z0 + z1) / 2, "C", *polar(r + 0.02 + 0.13 * k, i * TAU / n), 10, 5, Matrix.Rotation(i * TAU / n, "Z") @ Matrix.Rotation(math.pi / 2, "Y") @ Matrix.Diagonal(((z1 - z0) / 0.75, 1, 1, 1)))
 for g in range(4):
     rod(0.28, 2.4, 5.2, "S", 14); rod(0.9, 2.6, 2.95, "S" if g < 3 else "A", 22)
     for y in (-1.4, 1.4): rod(0.3, 2.6, 2.95, "S", 6, 0, y)
@@ -207,7 +141,7 @@ def box(x0, x1, y0, y1, z0, z1, mat, b=0.12): return flat([[(x0, y0), (x1, y0), 
 def mirror_box(x0, x1, y0, y1, z0, z1, mat, b=0.12): box(x0, x1, y0, y1, z0, z1, mat, b); box(x0, x1, y0, y1, -z1, -z0, mat, b)
 def cage(points, r, mat, steps=4): # tubes end to end, with a ball at each corner
     for p, q in zip(points, points[1:]): tube(p, q, r, mat, 8, steps)
-    for p in points: bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4, radius=r * 1.02); add(bpy.context.object, mat, Matrix.Translation(p))
+    for p in points: ball(r * 1.02, *p, mat, seg=8, rings=4)
 both = lambda pts: ([(x, y, z) for x, y, z in pts], [(x, y, -z) for x, y, z in pts])
 def flare(wide, mat, thick=0.8, bolts=None): # a lip around each wheel arch
     for cx in (-15.5, 15.5):
@@ -228,13 +162,10 @@ def glassy(pts, side): # a window just proud of the leaning cab side
     loft([[(x, y, side * (10.5 * lean(y) + d)) for x, y in pts] for d in (-0.3, 0.06)], "W")
 for g in range(4):
     arch = lambda cx: [(cx + 6.6 * math.cos(a), -0.6 + 6.6 * math.sin(a)) for a in [math.pi * (0.97 - 0.94 * i / 24) for i in range(25)]]
-    top = TOPS[g]; shell_ = flat([[(-23.2, 0.2)] + arch(-15.5) + arch(15.5) + top], -10.5, 10.5, "P", 0.5)
-    if g == 1: # an open bed
-        bpy.ops.mesh.primitive_cube_add(size=1); cut = bpy.context.object; cut.data.transform(Matrix.Translation((-15.3, 9.5, 0)) @ Matrix.Diagonal((13.6, 4, 17, 1)))
-        m = shell_.modifiers.new("bed", "BOOLEAN"); m.object = cut; m.operation = "DIFFERENCE"; m.solver = "EXACT"; bpy.context.view_layer.objects.active = shell_; bpy.ops.object.modifier_apply(modifier="bed"); bpy.data.objects.remove(cut)
-    bm = bmesh.new(); bm.from_mesh(shell_.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-    for v in bm.verts: v.co.z *= lean(v.co.y)
-    bm.to_mesh(shell_.data); bm.free(); shell_.data.materials.clear(); shell_.data.materials.append(MATS["P"])
+    top = TOPS[g]
+    hull = flat([[(-23.2, 0.2)] + arch(-15.5) + arch(15.5) + top], -10.5, 10.5, "P", 0.5)
+    if g == 1: hull.made += " | cut(box(13.6, 4, 17, at=(-15.3, 9.5, 0)))" # an open bed
+    hull.bend = lambda p: (p[0], p[1], p[2] * lean(p[1]))
     hood, roof, back, deck = top[3], top[4], top[5], top[6]
     slope = (roof[1] - hood[1]) / (roof[0] - hood[0]); wx = lambda y: hood[0] + (y - hood[1]) / slope
     y0, y1 = hood[1] + 0.5, roof[1] - 0.6; nx, ny = -slope, 1; k = math.hypot(nx, ny); nx, ny = nx / k, ny / k
@@ -254,7 +185,7 @@ for g in range(4):
         box(23.2, 24.1, 1.2, 5.6, -5.6, 5.6, "D")
         for i in range(5): box(23.9, 24.45, 1.6 + i * 0.85, 2.0 + i * 0.85, -5.4, 5.4, "G", 0.06)
         for s_ in (-1, 1): # round headlights in steel rings
-            o = rod(1.35, 0, 0.9, "H", 20, c=0.2); o.data.transform(Matrix.Translation((23.5, 3.6, s_ * 7.7)) @ Matrix.Rotation(math.pi / 2, 4, "Y")); ring(1.45, 0.22, 0, "G", 24.1, 3.6, 20, 6, Matrix.Translation((0, 0, s_ * 7.7)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+            o = rod(1.35, 0, 0.9, "H", 20, c=0.2); o.transform(Matrix.Translation((23.5, 3.6, s_ * 7.7)) @ Matrix.Rotation(math.pi / 2, "Y")); ring(1.45, 0.22, 0, "G", 24.1, 3.6, 20, 6, Matrix.Translation((0, 0, s_ * 7.7)) @ Matrix.Rotation(math.pi / 2, "Y"))
         mirror_box(-23.75, -23, 3.6, 7.4, 8.2, 9.8, "T"); box(-23.7, -23, 2.6, 7.8, -7.2, 7.2, "P", 0.15); box(-23.95, -23.5, 5.6, 6.3, -2.2, 2.2, "G")
         cage([(-8.9, 7.6, -7.9), (-8.9, 14.3, -7.3), (-8.9, 14.3, 7.3), (-8.9, 7.6, 7.9)], 0.5, "G")
         for side in both([(-8.9, 13.6, 7.3), (-18.5, 7.8, 7.6)]): cage(side, 0.42, "G")
@@ -278,18 +209,18 @@ for g in range(4):
         for x, y, z in ((21.6, 6.3, 7.2), (4.7, 13.7, 8.7), (-3.2, 14.0, 8.6), (-22.8, 11.3, 9.2)): cage([(x, y, -z), (x, y, z)], 0.4, "G", 8)
         cage([(-11.8, 11.2, -9.4), (-22.8, 11.3, 9.2)], 0.34, "G", 8); cage([(-11.8, 11.2, 9.4), (-22.8, 11.3, -9.2)], 0.34, "G", 8)
         for x, y, z in ((12.2, 9.1, 9.9), (4.7, 13.7, 8.7), (-3.2, 14.0, 8.6), (-11.8, 11.2, 9.4)):
-            for s_ in (-1, 1): bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.72); add(bpy.context.object, "A", Matrix.Translation((x, y, s_ * z)))
+            for s_ in (-1, 1): ball(0.72, x, y, s_ * z, "A", seg=10)
         for s_ in (-1, 1): # hood vents, slim lights
             for i in range(4): x = 14 + i * 1.5; y = 8.3 - (x - 12.4) * 0.2925; loft([[(x, y - 0.1, s_ * z), (x + 1, y - 0.4, s_ * z), (x + 0.15, y + 0.5, s_ * z)] for z in (2, 5.6)], "A")
             loft([[(23.5, 3.7, s_ * 2.6), (24.4, 2.4, s_ * 2.6), (23.9, 3.0, s_ * 9.9), (23.1, 4.8, s_ * 9.9)], [(24.1, 3.9, s_ * 2.6), (25.0, 2.7, s_ * 2.6), (24.4, 3.3, s_ * 9.9), (23.6, 5.0, s_ * 9.9)]], "H")
         box(23.5, 24.35, 0.2, 1.9, -6.5, 6.5, "D"); box(23.9, 24.6, 0.9, 1.25, -6.5, 6.5, "A", 0.06)
         box(-23.9, -23, 7.9, 9.1, -9.6, 9.6, "T"); box(-23.8, -23, 2.0, 7.1, -8.6, 8.6, "D")
         for s_ in (-1, 1): # twin round cooling ducts, easy to see from behind
-            turn = Matrix.Translation((-23.5, 4.6, s_ * 4.6)) @ Matrix.Rotation(-math.pi / 2, 4, "Y")
+            turn = Matrix.Translation((-23.5, 4.6, s_ * 4.6)) @ Matrix.Rotation(-math.pi / 2, "Y")
             n = len(pile); shell([(1.75, -0.4), (2.2, -0.4), (2.2, 1.0), (1.95, 1.2), (1.75, 1.0)], "A", 26)
             for i in range(9): spoke([(1.85, 0.3, 0.09, 0.3, 0.5), (1.1, 0.3, 0.09, 0.3, 0.2), (0.4, 0.3, 0.09, 0.3, 0)], i * TAU / 9, "G")
             rod(0.5, -0.2, 0.9, "A", 14)
-            for o in pile[n:]: o.data.transform(turn)
+            for o in pile[n:]: o.transform(turn)
             loft([[(-8.4, -1, s_ * 10.3), (-8.4, 1.4, s_ * 10.3), (-8.4, 0.2, s_ * 12.6)], [(8.4, -1, s_ * 10.3), (8.4, 1.4, s_ * 10.3), (8.4, 0.2, s_ * 12.6)]], "G"); box(-8, 8, 0, 0.4, s_ * 12.5 - 0.25, s_ * 12.5 + 0.25, "A", 0.05)
             loft([[(-14, 10.2, s_ * (9.7 + d)), (-23.4, 10.2, s_ * (9.7 + d)), (-25, 13.9, s_ * (9.5 + d)), (-22, 13.9, s_ * (9.5 + d))] for d in (0, 0.45)], "P") # tail fins
     done(f"body{g}", burn=(lambda p: abs(((p.x + 46) / 8.5) % 2 - 1)) if g == 3 else None)
@@ -305,13 +236,13 @@ for g in range(4):
         if g == 1:
             bar([(24.2, 4.8, -12), (26.4, 4.8, -9), (26.4, 4.8, 9), (24.2, 4.8, 12)], 3.0, 1.5, "G")
             cage([(26.6, 6, -6.2), (27.6, 9.6, -5.4), (27.6, 9.6, 5.4), (26.6, 6, 6.2)], 0.55, "G"); cage([(27.1, 7.8, -5.8), (27.1, 7.8, 5.8)], 0.4, "G")
-            for i in range(7): z = -7.5 + i * 2.5; o = rod(0.28, 0, 0.35, "S", 6, c=0.04); o.data.transform(Matrix.Translation((27.05, 4.8, z)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
-            for s_ in (-1, 1): ring(0.8, 0.24, s_ * 9.2, "A", 27.6, 4.2, 14, 6, Matrix.Rotation(0, 4, "X"))
+            for i in range(7): z = -7.5 + i * 2.5; o = rod(0.28, 0, 0.35, "S", 6, c=0.04); o.transform(Matrix.Translation((27.05, 4.8, z)) @ Matrix.Rotation(math.pi / 2, "Y"))
+            for s_ in (-1, 1): ring(0.8, 0.24, s_ * 9.2, "A", 27.6, 4.2, 14, 6, Matrix.Rotation(0, "X"))
         if g == 2:
             bar([(23.6, 5.2, -12.6), (26.6, 4.9, -9.4), (27.3, 4.9, -4), (27.3, 4.9, 4), (26.6, 4.9, 9.4), (23.6, 5.2, 12.6)], 2.0, 1.3, "G")
-            o = flat([[(-7.5, -2.3), (7.5, -2.3), (9, 2.3), (-9, 2.3)]] + [[(x - 0.55, -1.4), (x + 0.55, -1.4), (x + 0.55, 1.4), (x - 0.55, 1.4)] for x in (-6, -3.6, -1.2, 1.2, 3.6, 6)], -0.25, 0.25, "G", 0.06); o.data.transform(Matrix.Translation((26.2, 2.7, 0)) @ Matrix.Rotation(math.radians(32), 4, "Z") @ Matrix(((0, 0, 1, 0), (0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 0, 1))))
+            o = flat([[(-7.5, -2.3), (7.5, -2.3), (9, 2.3), (-9, 2.3)]] + [[(x - 0.55, -1.4), (x + 0.55, -1.4), (x + 0.55, 1.4), (x - 0.55, 1.4)] for x in (-6, -3.6, -1.2, 1.2, 3.6, 6)], -0.25, 0.25, "G", 0.06); o.transform(Matrix.Translation((26.2, 2.7, 0)) @ Matrix.Rotation(math.radians(32), "Z") @ Matrix(((0, 0, 1, 0), (0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 0, 1))))
             for s_ in (-1, 1):
-                o = flat([[(-1.3, -1.6), (1.3, -1.6), (1.1, 2.6), (-1.1, 2.6)], circle(0.55, 14, 0, 1.4)], -0.3, 0.3, "G", 0.08); o.data.transform(Matrix.Translation((27.3, 6.6, s_ * 5.6)) ); box(27.6, 28.1, 4.5, 5.3, s_ * 7.6 - 1, s_ * 7.6 + 1, light)
+                o = flat([[(-1.3, -1.6), (1.3, -1.6), (1.1, 2.6), (-1.1, 2.6)], circle(0.55, 14, 0, 1.4)], -0.3, 0.3, "G", 0.08); o.transform(Matrix.Translation((27.3, 6.6, s_ * 5.6)) ); box(27.6, 28.1, 4.5, 5.3, s_ * 7.6 - 1, s_ * 7.6 + 1, light)
             bar([(27.4, 8.6, -6.4), (27.4, 8.6, 6.4)], 0.9, 0.9, "G"); box(27.7, 28.15, 4.4, 5.4, -3, 3, "S", 0.08)
         if g == 3:
             cage([(23.6, 6.2, -12.8), (26.8, 5.8, -9.6), (27.8, 5.8, -4), (27.8, 5.8, 4), (26.8, 5.8, 9.6), (23.6, 6.2, 12.8)], 0.62, "G", 4)
@@ -319,12 +250,12 @@ for g in range(4):
             cage([(27.4, 6, -6.6), (26.6, 10, -5), (26.6, 10, 5), (27.4, 6, 6.6)], 0.5, "G", 4)
             for s_ in (-1, 1):
                 cage([(27.8, 5.8, s_ * 4), (26.6, 2.7, s_ * 4)], 0.42, "G"); cage([(26.8, 5.8, s_ * 9.6), (24.6, 2.9, s_ * 8.8)], 0.42, "G")
-                for q in ((23.6, 6.2, s_ * 12.8), (27.8, 5.8, s_ * 4), (26.6, 2.7, s_ * 4), (26.6, 10, s_ * 5)): bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.85); add(bpy.context.object, "A", Matrix.Translation(q))
+                for q in ((23.6, 6.2, s_ * 12.8), (27.8, 5.8, s_ * 4), (26.6, 2.7, s_ * 4), (26.6, 10, s_ * 5)): ball(0.85, *q, "A", seg=10)
                 k = len(pile); rod(1.35, -0.4, 0.7, light, 20, c=0.25); shell([(1.35, -0.9), (1.7, -0.9), (1.7, 0.6), (1.35, 0.6)], "A", 22)
-                for o in pile[k:]: o.data.transform(Matrix.Translation((27.4, 8, s_ * 2.5)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+                for o in pile[k:]: o.transform(Matrix.Translation((27.4, 8, s_ * 2.5)) @ Matrix.Rotation(math.pi / 2, "Y"))
             box(26.9, 27.5, 3.2, 5.2, -3.6, 3.6, "D")
         if end < 0:
-            for o in pile[n:]: o.data.transform(Matrix.Rotation(math.pi, 4, "Y"))
+            for o in pile[n:]: o.transform(Matrix.Rotation(math.pi, "Y"))
     done(f"bumper{g}", burn=(lambda p: abs((abs(p.z) / 4.6) % 2 - 1)) if g == 3 else None)
 
 # What lies on the trail
@@ -334,16 +265,14 @@ flat([teeth(16, 5, 0.55), circle(1.1, 18)] + [circle(0.85, 14, *polar(2.9, i * T
 flat([circle(2, 28), circle(1.1, 18)], -1.5, 1.5, "A", 0.12)
 done("gear")
 
-bpy.ops.object.select_all(action="SELECT")
 # Roof toppers to collect, and the crate they come in. Made standing on z 0 and facing +x, about 6 tall.
 # The foot tells how rare one is: dark, silver or gold.
-def ball(r, x, y, z, mat, sx=1, sy=1, sz=1, seg=16): bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=seg // 2 + 1, radius=r); return add(bpy.context.object, mat, Matrix.Translation((x, y, z)) @ Matrix.Diagonal((sx, sy, sz, 1)))
 def horn(r, p, q, mat, seg=12): # a cone from p to its tip q
-    p, q = Vector(p), Vector(q); o = lathe([(0.001, 0), (r, 0), (0.02, (q - p).length)], mat, seg); o.data.transform(Matrix.Translation(p) @ (q - p).to_track_quat("Z", "Y").to_matrix().to_4x4()); return o
+    return lathe([(0, 0), (r, 0), (0.02, math.dist(p, q))], mat, seg).transform(Matrix.Aim(p, q))
 def upright(loops, x0, x1, mat, bevel=0.08): # an outline of (side, height) points, standing across the truck
-    o = flat(loops, x0, x1, mat, bevel); o.data.transform(Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))); return o
+    o = flat(loops, x0, x1, mat, bevel); o.transform(Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))); return o
 def along(loops, y0, y1, mat, bevel=0.08): # an outline of (forward, height) points, standing along the truck
-    o = flat(loops, y0, y1, mat, bevel); o.data.transform(Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))); return o
+    o = flat(loops, y0, y1, mat, bevel); o.transform(Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))); return o
 def cone():
     box(-1.9, 1.9, -1.9, 1.9, 0.4, 0.9, "#ff6a13", 0.15)
     cut = lambda z: 1.6 - (z - 0.9) * 0.26
@@ -358,11 +287,11 @@ def burger():
     lathe([(0.001, 3.2), (2.35, 3.2), (2.4, 3.7), (2.05, 4.6), (1.3, 5.2), (0.001, 5.45)], "#e09a45", 24)
     for i in range(11): a, q = i * 2.4, 0.5 + 0.13 * i; ball(0.17, q * math.cos(a), q * math.sin(a), 5.5 - q * q * 0.235, "#fff0c4", 1, 1, 0.7, 6)
 def donut():
-    turn = Matrix.Translation((0, 0, 3.3)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
-    bpy.ops.mesh.primitive_torus_add(major_radius=1.85, minor_radius=1.05, major_segments=26, minor_segments=12); add(bpy.context.object, "#dd9a4e", turn)
-    for s_ in (-1, 1): bpy.ops.mesh.primitive_torus_add(major_radius=1.85, minor_radius=0.95, major_segments=26, minor_segments=12); add(bpy.context.object, "#ff6fae", turn @ Matrix.Translation((0, 0, s_ * 0.3)))
+    turn = Matrix.Translation((0, 0, 3.3)) @ Matrix.Rotation(math.pi / 2, "Y")
+    ring(1.85, 1.05, 0, "#dd9a4e", seg=26, sides=12, turn=turn)
+    for s_ in (-1, 1): ring(1.85, 0.95, 0, "#ff6fae", seg=26, sides=12, turn=turn @ Matrix.Translation((0, 0, s_ * 0.3)))
     for s_ in (-1, 1):
-        for i in range(12): a = i * TAU / 12 + 0.2 * s_; q = 1.85 + 0.4 * math.sin(i * 2.3); b_ = a + i * 1.7; c = Vector((s_ * 1.24, q * math.cos(a), 3.3 + q * math.sin(a))); d = Vector((0, math.cos(b_), math.sin(b_))) * 0.3; tube(c - d, c + d, 0.12, ("#ffffff", "#ffd400", "#0bb3d9")[i % 3], 6, 1)
+        for i in range(12): a = i * TAU / 12 + 0.2 * s_; q = 1.85 + 0.4 * math.sin(i * 2.3); b_ = a + i * 1.7; c = np.array((s_ * 1.24, q * math.cos(a), 3.3 + q * math.sin(a))); d = np.array((0, math.cos(b_), math.sin(b_))) * 0.3; tube(c - d, c + d, 0.12, ("#ffffff", "#ffd400", "#0bb3d9")[i % 3], 6, 1)
 def cactus():
     lathe([(0.001, 0.4), (1.3, 0.4), (1.75, 1.7), (1.9, 1.7), (1.9, 2.2), (0.001, 2.2)], "#d9663a", 20)
     def arm(points, r): cage(points, r, "#2f9e57", 2)
@@ -379,7 +308,7 @@ def shark():
 def rocket():
     lathe([(0.001, 1.6), (1.0, 1.6), (1.35, 2.6), (1.35, 3.9), (1.0, 5.1), (0.001, 5.1)], "#ffffff", 22); lathe([(0.001, 5.1), (1.0, 5.1), (0.6, 6.0), (0.05, 6.8)], "#e0182d", 22); lathe([(0.001, 1.1), (0.95, 1.1), (0.7, 1.6), (0.001, 1.6)], "D", 18); lathe([(0.02, 0.4), (0.7, 0.9), (0.6, 1.2), (0.001, 1.2)], "#ffb000", 12)
     for i in range(4):
-        o = along([[(0.9, 1.5), (2.2, 0.6), (2.2, 1.7), (1.2, 3.1)]], -0.14, 0.14, "#e0182d", 0.05); o.data.transform(Matrix.Rotation(i * TAU / 4 + TAU / 8, 4, "Z"))
+        o = along([[(0.9, 1.5), (2.2, 0.6), (2.2, 1.7), (1.2, 3.1)]], -0.14, 0.14, "#e0182d", 0.05); o.transform(Matrix.Rotation(i * TAU / 4 + TAU / 8, "Z"))
     for s_ in (-1, 1): ball(0.62, s_ * 1.22, 0, 3.7, "S", 0.35, 1, 1, 14); ball(0.45, s_ * 1.32, 0, 3.7, "#0bb3d9", 0.4, 1, 1, 12)
 def robot():
     box(-0.9, 0.9, -1.35, 1.35, 1.3, 3.5, "#00a3b0", 0.18); box(-1.0, 1.0, -1.5, 1.5, 3.8, 5.9, "S", 0.25); rod(0.5, 3.4, 3.9, "D", 10); rod(0.1, 5.8, 6.6, "D", 6); ball(0.32, 0, 0, 6.8, "#e0182d", seg=10)
@@ -393,11 +322,11 @@ def dino():
     for x, z, k in ((0.3, 5.9, 0.8), (-0.45, 4.9, 0.9), (-1.0, 3.9, 1.0), (-1.55, 2.9, 0.9), (-2.1, 2.0, 0.7)): horn(0.42, (x, 0, z), (x - k * 0.75, 0, z + k * 0.75), "#ff6a13", 4)
 def trophy():
     lathe([(0.001, 0.4), (1.5, 0.4), (1.5, 1.3), (0.001, 1.3)], "D", 20); lathe([(0.001, 1.3), (1.1, 1.3), (0.9, 1.6), (0.35, 2.0), (0.35, 2.7), (1.3, 3.3), (1.85, 4.4), (2.0, 6.0), (1.75, 6.0), (1.55, 4.6), (0.001, 3.8)], "A", 28)
-    for s_ in (-1, 1): cage([(0, s_ * 1.85, 5.5), (0, s_ * 2.75, 5.3), (0, s_ * 2.7, 4.4), (0, s_ * 1.55, 3.8)], 0.2, "A", 2); o = upright([[polar(0.8 if i % 2 == 0 else 0.34, math.pi / 2 + i * math.pi / 5) for i in range(10)]], -0.12, 0.12, "#ffffff", 0.03); o.data.transform(Matrix.Translation((s_ * 1.93, 0, 4.9)))
+    for s_ in (-1, 1): cage([(0, s_ * 1.85, 5.5), (0, s_ * 2.75, 5.3), (0, s_ * 2.7, 4.4), (0, s_ * 1.55, 3.8)], 0.2, "A", 2); o = upright([[polar(0.8 if i % 2 == 0 else 0.34, math.pi / 2 + i * math.pi / 5) for i in range(10)]], -0.12, 0.12, "#ffffff", 0.03); o.transform(Matrix.Translation((s_ * 1.93, 0, 4.9)))
 def crown():
     shell([(1.75, 0.5), (2.15, 0.5), (2.15, 1.7), (1.75, 1.7)], "A", 30); lathe([(0.001, 0.6), (1.75, 0.6), (1.6, 3.0), (0.9, 3.9), (0.001, 4.1)], "#9b1fd1", 20)
     for i in range(6):
-        a = i * TAU / 6; o = upright([[(-1.05, 1.5), (1.05, 1.5), (0.3, 2.9), (0, 4.4), (-0.3, 2.9)]], -0.17, 0.17, "A", 0.06); o.data.transform(Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((1.95, 0, 0)) @ Matrix.Rotation(0.12, 4, "Y")); ball(0.42, 2.35 * math.cos(a), 2.35 * math.sin(a), 4.7, "#ffffff", seg=10)
+        a = i * TAU / 6; o = upright([[(-1.05, 1.5), (1.05, 1.5), (0.3, 2.9), (0, 4.4), (-0.3, 2.9)]], -0.17, 0.17, "A", 0.06); o.transform(Matrix.Rotation(a, "Z") @ Matrix.Translation((1.95, 0, 0)) @ Matrix.Rotation(0.12, "Y")); ball(0.42, 2.35 * math.cos(a), 2.35 * math.sin(a), 4.7, "#ffffff", seg=10)
         ball(0.36, 2.15 * math.cos(a), 2.15 * math.sin(a), 1.1, ("#e0182d", "#0bb3d9")[i % 2], 1, 1, 1, 8)
     ball(0.55, 0, 0, 4.6, "A", seg=12)
 for i, (make_, foot) in enumerate([(cone, "D"), (duck, "D"), (burger, "D"), (donut, "D"), (cactus, "D"), (wrench, "D"), (shark, "S"), (rocket, "S"), (robot, "S"), (dino, "S"), (trophy, "A"), (crown, "A")]):
@@ -405,27 +334,15 @@ for i, (make_, foot) in enumerate([(cone, "D"), (duck, "D"), (burger, "D"), (don
 # The champion's crown, worn by whoever leads the weekly board. It sits on the roof in place of the topper.
 shell([(2.9, 0), (3.5, 0), (3.6, 0.35), (3.45, 0.6), (3.45, 1.5), (3.6, 1.75), (3.5, 2.1), (2.9, 2.1)], "A", 40); lathe([(0.001, 0.4), (2.9, 0.4), (3.0, 2.2), (2.5, 3.6), (1.4, 4.4), (0.001, 4.6)], "#e0182d", 28)
 for i in range(8):
-    a = i * TAU / 8; tall = 5.6 if i % 2 == 0 else 4.3; o = upright([[(-1.25, 1.9), (1.25, 1.9), (0.45, 3.2), (0, tall), (-0.45, 3.2)]], -0.2, 0.2, "A", 0.07); o.data.transform(Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((3.2, 0, 0)) @ Matrix.Rotation(0.1, 4, "Y"))
+    a = i * TAU / 8; tall = 5.6 if i % 2 == 0 else 4.3; o = upright([[(-1.25, 1.9), (1.25, 1.9), (0.45, 3.2), (0, tall), (-0.45, 3.2)]], -0.2, 0.2, "A", 0.07); o.transform(Matrix.Rotation(a, "Z") @ Matrix.Translation((3.2, 0, 0)) @ Matrix.Rotation(0.1, "Y"))
     q = 3.2 + tall * 0.1; ball(0.5, q * math.cos(a), q * math.sin(a), tall + 0.2, "A", seg=12); ball(0.42, 3.5 * math.cos(a), 3.5 * math.sin(a), 1.05, ("#ffffff", "#0bb3d9")[i % 2], seg=10)
     cage([(q * 0.84 * math.cos(a), q * 0.84 * math.sin(a), 2.0), (2.5 * math.cos(a), 2.5 * math.sin(a), 4.3), (0, 0, 5.3)], 0.22, "A", 1) if i % 2 == 0 else None
 ball(0.8, 0, 0, 5.9, "A", seg=14)
 done("champ", upright=True)
 box(-4.6, 4.6, -4.6, 4.6, 0.3, 7.2, "#ffd400", 0.3); box(-5, 5, -5, 5, 6.6, 8.6, "#ffd400", 0.3)
-for s_ in (0, 1): o = box(-1, 1, -5.15, 5.15, 0.2, 8.8, "#0b3bd9", 0.1); o.data.transform(Matrix.Rotation(s_ * math.pi / 2, 4, "Z"))
-for s_ in (-1, 1): bpy.ops.mesh.primitive_torus_add(major_radius=1.5, minor_radius=0.5, major_segments=18, minor_segments=8); add(bpy.context.object, "#0b3bd9", Matrix.Translation((0, s_ * 1.7, 9.9)) @ Matrix.Rotation(s_ * 0.5, 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+for s_ in (0, 1): o = box(-1, 1, -5.15, 5.15, 0.2, 8.8, "#0b3bd9", 0.1); o.transform(Matrix.Rotation(s_ * math.pi / 2, "Z"))
+for s_ in (-1, 1): ring(1.5, 0.5, 9.9, "#0b3bd9", 0, s_ * 1.7, turn=Matrix.Rotation(s_ * 0.5, "X") @ Matrix.Rotation(math.pi / 2, "Y"))
 ball(0.8, 0, 0, 9.3, "#0b3bd9", seg=10)
 done("crate", upright=True)
 
-tri = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
-print(", ".join(f"{o.name} {tri(o)}" for o in bpy.data.objects))
-bpy.ops.export_scene.gltf(filepath=ARGS["out"], export_format="GLB", export_yup=False, export_texcoords=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_animations=False, export_skins=False, export_morph=False)
-# Round the numbers a little: no visible change, and the file packs much smaller.
-import json, struct, numpy as np
-raw = bytearray(open(ARGS["out"], "rb").read()); size = struct.unpack_from("<I", raw, 12)[0]; j = json.loads(raw[20:20 + size])
-for m in j["meshes"]:
-    for p in m["primitives"]:
-        for key, i in p["attributes"].items():
-            a = j["accessors"][i]; at = 28 + size + j["bufferViews"][a["bufferView"]].get("byteOffset", 0) + a.get("byteOffset", 0); n = a["count"] * {"VEC3": 3, "VEC4": 4}[a["type"]]
-            if a["componentType"] == 5126: v = np.frombuffer(raw, "<f4", n, at); k = 256 if key == "POSITION" else 64; v[:] = np.round(v * k) / k
-            elif a["componentType"] == 5123: v = np.frombuffer(raw, "<u2", n, at); v[:] = np.minimum(65535, np.round(v / 1024.0) * 1024)
-open(ARGS["out"], "wb").write(raw)
+build(sys.argv[1], Path(sys.argv[1]) / "work", sys.argv[2])

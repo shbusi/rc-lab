@@ -277,7 +277,7 @@ function hauled(s, run, points, top, story) {
   if (pid && top) send().then((w) => { if (step === "hauled" && w.me) $("place").textContent += w.won ? " You took the crown!" : w.lost ? ` ${beaten(w)}` : w.me.place === 1 ? " The crown is still yours." : ` That puts you ${nth(w.me.place)} of ${w.of}. The crown is at ${lead}.`; }, () => {});
   if (f) $("mend").onclick = () => fix(f.part); $("box").onclick = () => workshop(); $("drive").onclick = collect; $("back").onclick = back;
 }
-const SHOTS = ["arm", "shock", "motor", "wheel", "body", "bumper"]; // pictures from tools/blender/cards.py
+const SHOTS = ["arm", "shock", "motor", "wheel", "body", "bumper"]; // pictures from tools/bob/cards.py
 const grades = (k, fresh) => `<span class="grades" aria-hidden="true">${GRADES.map((_, i) => `<img src="img/parts/${SHOTS[k]}${i}.webp" alt="" width="72" height="72" class="${i === b.up[k] ? (fresh ? "on new" : "on") : i < b.up[k] ? "had" : "yet"}">`).join("")}</span>`;
 const stock = () => `<ul class="stock">${KINDS.map((k) => `<li><img src="img/parts/${k}.webp" alt="" width="44" height="44">${n(k, stash[k])}</li>`).join("")}</ul>`;
 function workshop(said, quietly) {

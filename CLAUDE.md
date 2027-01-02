@@ -2,20 +2,23 @@
 
 Overview, file list and deployment: `README.md`. Run `node --test` before committing.
 
-## 3D work: use the owner's Blender forks
+## 3D work: use Bob
 
-Make 3D models, product pictures and game parts in Blender through the fork `shbusi/mcp-for-blender`, not with a new tool.
+The owner moved all 3D work to Bob 2.0 on 2027-01-02 (`Bndrwe/bob`, MIT, one 1.3 MB program). Needs Linux on x86-64, Python with numpy, and Pillow for the pictures.
 
 ```
-tools/blender/setup.sh <folder outside the repo>        # once per machine, about 1.5 GB
-tools/blender/run.py <that folder> <script.py> name=value ...
+tools/bob/setup.sh <folder outside the repo>                          # once per machine, about 20 MB
+tools/bob/parts.py <that folder> models/truck-parts.glb               # graded parts, trail pieces, toppers: under a second
+tools/bob/cards.py <that folder> models/truck-parts.glb img/parts     # their pictures: a few minutes; add name+name for some only
+tools/bob/product.py <that folder> <tray.stl> <stand.stl> <out.png>   # the named tray and wheel stand
 ```
 
-- `tools/blender/parts.py` makes `models/truck-parts.glb` (graded truck parts, trail pieces). `tools/blender/cards.py` then makes the pictures in `img/parts`: run it again whenever the parts change, and raise the `?v=` after `truck-parts.glb` in `build.html` and `build-scene.js`, because browsers keep the old file for a day. `tools/blender/product.py` makes a picture of the named tray and wheel stand.
-- `setup.sh` pins the fork to one commit. To update: sync the fork on GitHub, read the changes, change `REV`, rerun both scripts and compare the results, then commit. Do not update on a schedule.
-- `run.py` sets `DISABLE_TELEMETRY=true`. Keep it. The add-on runs any Python it is given, so never pass it code from a web page or an issue.
+- Run `cards.py` whenever the parts change, and raise the `?v=` after `truck-parts.glb` in `build.html` and `build-scene.js`, because browsers keep the old file for a day.
+- `tools/bob/kit.py` writes the scripts for Bob and packs its answers into one GLB. It stops if a part has a gap or is inside out.
+- Bob is a new program from an outside author. `kit.py` runs it without a network and lets it write only to its work folder: keep that. `setup.sh` pins one version and its checksum. Do not use Bob's own installer, and do not update on a schedule: try a new version, compare the pictures, then change both lines.
 - A render is not a photo. Say so wherever one is shown to buyers.
-- Precise parts to print stay in Python and manifold3d, like `tools/pinion_tray.py`. Blender is for looks.
+- Precise parts to print stay in Python and manifold3d, like `tools/pinion_tray.py`.
+- `tools/blender/` still starts Blender through the fork `shbusi/mcp-for-blender`, for work Bob can't do. The old Blender models are in git history. `run.py` sets `DISABLE_TELEMETRY=true`: keep it, and never pass it code from a web page or an issue.
 
 The other forks, checked 2027-01-01:
 
