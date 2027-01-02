@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engineering simulations you can check at home</title>
+<meta name="claude:search" content="Simple engineering simulators by field: bending strength, spring vibration, cooling, draining water, wire voltage drop and rolling down a ramp. Set the inputs, watch it run, then measure the real thing and see how far off the prediction was.">
+<meta name="description" content="Simulate strength, vibration, heat, flow, electricity and motion. Then try it for real and see how close we got.">
+<link rel="canonical" href="https://rc.trovanc.com/sims.html">
+<meta property="og:title" content="Simulate it, then check it for real">
+<meta property="og:description" content="Simulate strength, vibration, heat, flow, electricity and motion. Then try it for real and see how close we got.">
+<meta property="og:url" content="https://rc.trovanc.com/sims.html">
+<meta property="og:image" content="https://rc.trovanc.com/img/sims.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#06206f">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<style>
+.top h1{max-width:20ch}#fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:20px}#fields button{background:var(--deep);min-height:84px;text-align:left;padding:10px 12px;font-size:18px;line-height:1.2}#fields small{display:block;font-weight:500;font-size:14px;margin-top:4px}#fields [aria-pressed=true]{background:var(--hot);color:var(--ink)}
+.lab{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);color:#fff;--ring:var(--hot);background:var(--deep)}.run{background:#fff;color:var(--ink);padding:24px clamp(16px,3vw,48px);--ring:var(--ink)}
+#pic{max-height:300px}svg text{font-family:Saira,system-ui,sans-serif;font-weight:600}#value{font-size:clamp(40px,6vw,72px);line-height:1;font-weight:800;margin:10px 0 4px}#chart{margin-top:12px}
+input,select{display:block;font:600 18px/1.2 Saira,system-ui,sans-serif;min-height:48px;width:100%;border:0;border-radius:var(--r);padding:0 12px;margin:6px 0 0;background:#fff;color:var(--ink)}input[type=range]{padding:0;min-height:44px;background:none;accent-color:var(--hot);margin:0}
+.side{background:var(--deep);padding:20px clamp(16px,2.4vw,36px) 28px}.side button:not(.go){background:var(--blue)}.side a{color:var(--hot);font-weight:600}.say{margin:12px 0 0;font-weight:600}.say:empty{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rows li{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.rows b{display:block}.rows a{color:var(--blue);font-weight:600;padding:10px 0}.rows .row{gap:8px 20px}.soft{color:var(--muted)}.small{font-size:15px}fieldset{border:0;padding:0;margin:0 0 14px}legend{padding:0;font-weight:600}
+.c{margin-bottom:10px}.c output{float:right}.warn{padding-left:20px;margin:10px 0;max-width:68ch}.warn li{margin-bottom:4px;font-weight:600}.try{border-top:1px solid #3c55ab;margin-top:18px;padding-top:16px}.try label{margin-top:10px}#play{background:var(--blue)}
+@media(max-width:800px){#fields{grid-template-columns:repeat(3,minmax(0,1fr))}#fields button{min-height:72px;font-size:15px;padding:8px 9px}#fields small{font-size:13px}.lab{grid-template-columns:minmax(0,1fr)}.run{padding-top:14px}#pic{max-height:210px}}
+</style></head><body>
+<a class="skip" href="#tool">Skip to the tool</a>
+<header class="bar"><div class="in"><a class="home" href="index.html"><img src="img/icon-180.png" width="32" height="32" alt="">RC Lab</a>
+<nav aria-label="Tools"><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a><a href="build.html">Build</a><a href="fuels.html">Fuels</a></nav></div></header>
+<main id="tool" tabindex="-1">
+<section class="band top" style="padding-bottom:28px"><div class="in"><h1>Simulate it, then check it for real</h1><p style="font-size:18px;margin-top:10px">Pick a field. Every prediction here is one you can test at home.</p><div id="fields" role="group" aria-label="Fields"></div></div></section>
+<div class="lab"><div class="run"><h2 id="ask"></h2><svg id="pic" viewBox="0 0 400 200" aria-hidden="true"></svg><p id="value" role="status"></p><p id="got"></p><ul class="warn" id="notes"></ul><button type="button" id="play">Run it again</button><svg id="chart" role="img"></svg></div>
+<section class="side" aria-label="Inputs"><div id="inputs"></div>
+<form class="try" id="try"><h3>Did you try it?</h3><p id="way" style="margin:6px 0 0"></p><label for="real" id="reallabel"></label><input id="real" inputmode="decimal" autocomplete="off" required><label for="nick">Your nickname, shown in public</label><input id="nick" maxlength="12" autocomplete="off" required><button class="go" style="margin-top:16px">Send my result</button><p class="say" id="say" role="status"></p><button type="button" id="receipt" hidden style="margin-top:12px">Save your receipt</button></form></section></div>
+<section class="band"><div class="in two"><div><h2>How close we got</h2><p id="sum">Loading the results.</p><ul class="list rows" id="list"></ul></div><div><h2>The rule behind it</h2><p id="rule"></p><h3>What it leaves out</h3><p id="leaves"></p></div></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>More to run</h2><ul class="list rows"><li><b>Design</b><a href="drawing.html">Draw a bumper together with other owners</a></li><li><b>Production</b><a href="factory.html">Run a truck factory with a virtual line</a></li><li><b>Gearing</b><a href="index.html">See top speed and motor load for a pinion</a></li><li><b>Fuels</b><a href="fuels.html">Compare battery, nitro, gasoline and hydrogen trucks</a></li></ul></div></section>
+<section class="band deep"><div class="in two"><div><h2>What these can and can't do</h2><p>These are short textbook formulas. They work well for simple shapes and are easy to check, and that's why we start here.</p><p>Crashes, air around a body, magnetic fields in a motor and wear over months need far bigger models and lab measurements. We don't offer those, and we won't show a number we can't stand behind.</p><p>Don't use these results for anything that holds people, brakes, steers or carries mains power.</p></div>
+<div><h2>What your result is for</h2><p>A simulation is only as good as its last check against reality. Your number shows everyone how far off we are, and where.</p><p>Results are public under your nickname, free for anyone to use with credit to this page (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), and get a Bitcoin timestamp. That proves a result hasn't been changed, not that it's right. You can take one back, and only its fingerprint stays. <a href="records.html">How records work</a>.</p></div></div></section>
+</main>
+<script src="count.js" data-page="sims"></script><script src="fits.js"></script><script src="share.js"></script><script src="sims.js"></script>
+<script src="sims-page.js"></script></body></html>

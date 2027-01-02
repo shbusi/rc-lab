@@ -7,15 +7,18 @@ import { makeBoard } from "./board.js";
 import S from "./shapes.js"; // bodies.js, wrapped by deploy.sh
 import { makeRecords } from "./records.js";
 import { makeDesigns } from "./designs.js";
-const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records", "factory", "bodies"], STYLES = ["speed", "stencil", "burst"];
-const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"], shift: ["factory"], publish: ["bodies"], vote: ["bodies"], wear: ["bodies"] };
+import P from "./bumper.js"; // the shared drawing and the simulations, wrapped by deploy.sh
+import M from "./sims.js";
+import { makeWork } from "./work.js";
+const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records", "factory", "bodies", "drawing", "sims"], STYLES = ["speed", "stencil", "burst"];
+const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"], shift: ["factory"], publish: ["bodies"], vote: ["bodies"], wear: ["bodies"], measure: ["drawing"], version: ["drawing"], test: ["drawing"], check: ["sims"] };
 // One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS tally (day TEXT, step TEXT, style TEXT, n INTEGER, PRIMARY KEY (day, step, style))");
     const sql = (q, ...a) => ctx.storage.sql.exec(q, ...a).toArray();
-    this.board = makeBoard(sql, B); this.records = makeRecords(sql, R); this.designs = makeDesigns(sql, S, this.records); this.busy = new Map();
+    this.board = makeBoard(sql, B); this.records = makeRecords(sql, R); this.designs = makeDesigns(sql, S, this.records); this.work = makeWork(sql, P, M, this.records); this.busy = new Map();
   }
   add(day, step, style) {
     this.ctx.storage.sql.exec("INSERT INTO tally VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1", day, step, style);
@@ -48,6 +51,11 @@ export class Tally extends DurableObject {
   }
   unpublish(who, hash) { return this.designs.drop(who, hash); }
   hideBody(hash) { this.designs.hide(hash); }
+  // So does shared work: the drawing and the checks of our simulations.
+  seeWork(who, ask, owner) { return this.work.view(who, ask, owner); }
+  async addWork(who, o, from) { if (this.flood(from)) return { error: "slow" }; const out = await this.work.add(who, o, Date.now()); await this.wake(); return out; }
+  dropWork(who, hash) { return this.work.drop(who, hash); }
+  hideWork(hash) { this.work.hide(hash); }
   helped(who) { return this.records.helped(who); }
   takeBack(who, truck, pack) { return this.records.drop(who, truck, pack); }
   answers() { return this.records.all(); }
@@ -117,6 +125,16 @@ async function designs(req, env, url) {
   const out = await book(env).publish(who, { code: b.code, name: b.name, by: b.by, base: b.base }, req.headers.get("cf-connecting-ip") || "");
   return answer(out, out.error ? { slow: 429, full: 503, blocked: 403, many: 422, name: 422, close: 409, same: 409, base: 409 }[out.error] || 400 : 200);
 }
+// Shared work: GET reads the drawing (?of=bumper), a simulation's checks (?of=arm), all counts (?of=sims) or one receipt (?hash=). POST adds, DELETE takes back.
+async function work(req, env, url) {
+  const q = url.searchParams, owner = isOwner(env, url), hash = /^[0-9a-f]{64}$/.test(q.get("hash")) ? q.get("hash") : "";
+  if (owner && req.method === "DELETE" && hash) { await book(env).hideWork(hash); return answer({ hidden: true }); }
+  const who = await visitor(req); if (req.method === "GET") return answer(await book(env).seeWork(who, { hash, of: q.get("of") || "" }, owner));
+  const b = who && !foreign(req, url) ? await req.json().catch(() => null) : null; if (!b || typeof b !== "object") return answer({ error: "bad" }, 400);
+  if (req.method === "DELETE") return answer(await book(env).dropWork(who, String(b.hash)));
+  const out = await book(env).addWork(who, b, req.headers.get("cf-connecting-ip") || "");
+  return answer(out, out.error ? { slow: 429, full: 503, blocked: 403, many: 422, name: 422, size: 422, far: 422, same: 409, base: 409, early: 409, old: 409 }[out.error] || 400 : 200);
+}
 // Body of the week: POST gives a design one of your votes, DELETE takes it back.
 async function votes(req, env, url) {
   const who = await visitor(req), b = who && !foreign(req, url) ? await req.json().catch(() => null) : null; if (!b) return answer({ error: "bad" }, 400);
@@ -137,6 +155,7 @@ export default {
     if (p === "/board" && ["GET", "POST", "DELETE"].includes(req.method)) return board(req, env, u);
     if (p === "/fits" && ["GET", "POST", "DELETE"].includes(req.method)) return fits(req, env, u);
     if (p === "/designs" && ["GET", "POST", "DELETE"].includes(req.method)) return designs(req, env, u);
+    if (p === "/work" && ["GET", "POST", "DELETE"].includes(req.method)) return work(req, env, u);
     if (p === "/votes" && ["POST", "DELETE"].includes(req.method)) return votes(req, env, u);
     if (req.method !== "GET" && req.method !== "HEAD") return plain("Method not allowed", 405);
     if (p === "/proofs" || p.startsWith("/proofs/")) return proofs(env, p);
