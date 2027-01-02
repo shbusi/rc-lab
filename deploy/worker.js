@@ -10,8 +10,8 @@ import { makeDesigns } from "./designs.js";
 import P from "./bumper.js"; // the shared drawing and the simulations, wrapped by deploy.sh
 import M from "./sims.js";
 import { makeWork } from "./work.js";
-const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records", "factory", "bodies", "drawing", "sims"], STYLES = ["speed", "stencil", "burst"];
-const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"], shift: ["factory"], publish: ["bodies"], vote: ["bodies"], wear: ["bodies"], measure: ["drawing"], version: ["drawing"], test: ["drawing"], check: ["sims"] };
+const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records", "factory", "bodies", "drawing", "sims", "swipe"], STYLES = ["speed", "stencil", "burst"];
+const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"], shift: ["factory"], publish: ["bodies"], vote: ["bodies"], wear: ["bodies"], measure: ["drawing"], version: ["drawing"], test: ["drawing"], check: ["sims"], crate: ["swipe"], job: ["swipe"], all: ["swipe"] };
 // One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {
   constructor(ctx, env) {

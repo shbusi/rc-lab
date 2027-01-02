@@ -10,6 +10,7 @@
 - `prints.html` 3D 프린트 화면, `prints/pinion-tray.stl` 무료 파일(`tools/pinion_tray.py`로 생성). 유료 예정 파일은 저장소가 공개라서 올리지 않는다. 프린터 가격은 2027-01-01에 각 제조사 미국 상점에서 확인했다.
 - `tools/bend_test.py` 시험 막대와 받침을 만들고 휨을 계산한다(사이트에는 없음). 막대로 재질 강성을 재서 받침의 예상값을 고치는 작은 디지털 트윈 실험이다.
 - `build.html` 온라인 조립 게임(지붕 장식 수집, 칭호, 자랑 카드 포함. 규칙은 `build.js`의 `TOPPERS`, `RANKS`). `build.js` 조립 순서·고장·기록 규칙, `build-page.js` 단계별 화면, `build-scene.js` 3D 작업대와 경주, `models/truck-parts.glb` 등급별 부품 모양(`tools/bob/parts.py`로 생성), `img/parts` 그 부품 그림(`tools/bob/cards.py`로 생성), `lib/three.js` 줄인 three.js(`build-scene.js`에서 새 three.js 기능을 쓰면 `tools/three.sh`로 다시 만든다). 친구 대결은 링크의 `#r=` 뒤에 차 설정을 담아 보내며 서버에 저장하지 않는다.
+- `swipe.html` 세로 화면 부품 수집 게임. 상자에서 10장이 한 장씩 나오고 3장만 챙긴다(위로 밀면 챙기기, 아래로 밀면 넘기기). 같은 것 3개는 한 등급 위가 되고, 차고에서 좌우로 밀어 바꿔 끼워 의뢰를 맞춘다. 규칙과 확률은 `swipe.js`(검사 `swipe.test.js`), 화면은 `swipe-page.js`, 3D 트럭은 `build-scene.js`를 같이 쓴다. 돈을 내는 기능은 없고, `build.html`의 차고나 주간 순위표와 이어지지 않는다.
 - `fuels.html` 연료별(배터리, 나이트로, 휘발유, 수소) 비교 화면. `fuels.js` 부품, 시동 순서, 비교 수치와 출처, `fuels-page.js` 화면, `fuel-scene.js` 차체를 벗긴 3D 트럭(`build-scene.js`의 부품을 함께 쓴다), `models/fuel-parts.glb` 그 부품 모양. 가격과 제원은 2027-01-02에 확인했다. 고치면 `fuels.js`와 `fuels.html`의 날짜도 함께 고친다.
 - `records.html` 기여 기록 확인 화면(메뉴에는 없고 배터리 화면에서 들어간다). `records-page.js` 영수증 검사와 목록, `fits.js` 서버와 주고받기, `ots.js` OpenTimestamps 증명 읽기와 쓰기(서버와 브라우저가 함께 쓴다)
 - `tools/bob/` 게임 부품(`parts.py`), 부품 그림(`cards.py`), 제품 그림(`product.py`)을 만드는 도구. Bob 2.0을 인터넷 없이 돌린다. 쓰는 법과 규칙은 `CLAUDE.md`.

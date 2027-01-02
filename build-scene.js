@@ -139,7 +139,7 @@ export function scene(canvas, on) {
   const floor = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshStandardMaterial({ map: mt, roughness: 0.9 })); floor.rotation.x = -PI / 2; floor.receiveShadow = true; bench.add(floor);
   bench.add(box(18, 2.6, 7, M(0x06206f), 0, 1.3, 0));
   const base = chassis(); bench.add(base);
-  let parts = {}, build = Build.fresh(), tall = false, busy = false, dirty = true, hold = null, anim = [], loop = null, ghosts = new T.Group(), still = matchMedia("(prefers-reduced-motion:reduce)").matches, lifted = false;
+  let parts = {}, build = Build.fresh(), tall = false, busy = false, dirty = true, hold = null, anim = [], loop = null, ghosts = new T.Group(), still = matchMedia("(prefers-reduced-motion:reduce)").matches, lifted = false, tidy = null;
   bench.add(ghosts);
   const ghostMat = new T.MeshBasicMaterial({ color: 0xffd400, transparent: true, opacity: 0.42, depthWrite: false });
   const driver = group(rod(0.35, 9, steel, 0, 4.5, 0), rod(1.3, 7, red, 0, 12, 0), rod(1.5, 1, black, 0, 15.6, 0), box(0.5, 6, 2.9, black, 0, 12, 0)); driver.visible = false; bench.add(driver);
@@ -167,7 +167,7 @@ export function scene(canvas, on) {
   const view = { a: 0.35, e: 0.72, r: 120, t: V(0, 4, 0) }, want = { a: 0.35, e: 0.72, r: 120, t: V(0, 4, 0) };
   const look = (a, e, r, t) => { Object.assign(want, { a, e, r, t }); if (still) { Object.assign(view, { a, e, r }); view.t.copy(t); } dirty = true; };
   const whole = () => { parts.body.visible = true; (tall ? look(0.12, 0.98, 200, V(0, 0, 8)) : look(0.2, 0.8, 122 * Math.max(1, 1.7 / cam.aspect), V(1, 0, -1))); };
-  const near = () => { parts.body.visible = true; look(tall ? 0.45 : 0.5, 0.42, tall ? 112 : 82, V(0, 7, 0)); };
+  const near = (k = 1) => { parts.body.visible = true; look(tall ? 0.45 : 0.5, 0.42, (tall ? 112 : 82) * k, V(0, 7, 0)); };
   const SHOT = { battery: [0.35, 0.85, 50, V(6, 6, 0)], shell: [0.85, 0.42, 92, V(0, 9, 0)], ends: [1.05, 0.3, 84, V(6, 6, 0)], cans: [PI + 0.25, 0.62, 44, V(-3.5, 7, -1)], tyres: [0.42, 0.24, 48, V(AX - 2, 6, 10)], rear: [0.5, 0.75, 62, V(-AX, 6, 0)], front: [0.3, 0.75, 62, V(AX, 6, 0)], motor: [-0.05, 0.28, 46, V(-6, 8, 4)], fl: [PI - 0.35, 0.3, 66, V(AX, 6, -12)], rl: [PI + 0.35, 0.3, 66, V(-AX, 6, -12)], fr: [0.35, 0.3, 66, V(AX, 6, 12)], rr: [-0.35, 0.3, 66, V(-AX, 6, 12)] };
   const focus = (id) => { parts.body.visible = id === "shell" || id === "ends"; // it would block the view of anything inside
     const [a, e, r, t] = SHOT[id]; look(a, e, tall ? r * 1.25 : r, t); };
@@ -303,10 +303,11 @@ export function scene(canvas, on) {
     if (anim.length) { const run = anim; anim = []; anim = [...run.filter((f) => f(now)), ...anim]; }
     if (bench.visible) { let d = Math.abs(want.a - view.a) + Math.abs(want.e - view.e) + Math.abs(want.r - view.r) / 50 + want.t.distanceTo(view.t) / 20; if (d > 0.002) { for (const k of ["a", "e", "r"]) view[k] += (want[k] - view[k]) * 0.13; view.t.lerp(want.t, 0.13); dirty = true; }
       if (dirty) { const c = Math.cos(view.e) * view.r; cam.position.set(view.t.x + Math.sin(view.a) * c, view.t.y + Math.sin(view.e) * view.r, view.t.z + Math.cos(view.a) * c); cam.lookAt(view.t); } }
-    if (dirty) { dirty = false; gl.render(world, cam); }
+    if (dirty) { dirty = false; if (tidy) for (const id in parts) if (id !== "body" || !tidy(id)) parts[id].visible = tidy(id); gl.render(world, cam); }
   }
   const api = {
     load(b) { mine = build = b; lifted = false; driver.visible = false; setPinion(); for (const id in OWN) remake(id); remake("battery"); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
+    tidy(shown) { tidy = shown; dirty = true; }, // for swipe.html: shows only the parts that `shown(id)` allows
     dress() { trim(parts, build); dirty = true; },
     suit(design) { suit = design; remake("body"); if (build.on.includes("body") && !lifted) seat("body"); api.dress(); }, // your own design, or null for the standard body
     power() { remake("battery"); if (build.on.includes("battery")) seat("battery"); dirty = true; },

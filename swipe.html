@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swipe up an RC truck</title>
+<meta name="description" content="Open a crate, swipe up the parts you want to keep, and swap them on a 3D RC truck. Free, one thumb, no account.">
+<link rel="canonical" href="https://rc.trovanc.com/swipe.html">
+<meta property="og:title" content="Three parts a crate. Which ones do you keep?">
+<meta property="og:description" content="Swipe up the parts you want and swap them on your 3D truck. Free, one thumb, no account.">
+<meta property="og:url" content="https://rc.trovanc.com/swipe.html">
+<meta property="og:image" content="https://rc.trovanc.com/img/swipe.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#06206f">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="models/truck-parts.glb?v=8" as="fetch" crossorigin>
+<link rel="stylesheet" href="site.css">
+<style>
+.stage{background:var(--deep);color:#fff;--ring:var(--hot)}
+#game{max-width:480px;height:100svh;min-height:480px;max-height:920px;margin:auto;display:flex;flex-direction:column;background:var(--blue);overflow:clip;position:relative}
+.view{flex:1 1 40%;min-height:120px;position:relative}#bench{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y!important}
+.view h1{position:absolute;left:16px;top:12px;font-size:20px;line-height:1.1;pointer-events:none}.view div{position:absolute;right:12px;top:8px;display:flex;gap:6px}.view button,.view a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--r);background:#06206fcc;color:#fff;font-weight:600;text-decoration:none}#mute[aria-pressed=true]{background:#fff;color:var(--ink)}
+#job{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--deep);min-height:64px}#job p{margin:0;flex:1;font-weight:600;line-height:1.25;font-size:15px}
+#job button{flex:none;width:48px;height:48px;padding:2px;background:#0a2a8c;position:relative;border:2px solid #7f95e6}#job img{width:100%;height:100%;display:block}#job .ok{border-color:var(--hot)}#job .ok:after{content:"✓";position:absolute;right:-5px;top:-7px;width:20px;height:20px;border-radius:50%;background:var(--hot);color:var(--ink);font:800 14px/20px Saira,sans-serif}#job .no img{filter:brightness(0);opacity:.45}
+#deck{flex:1 1 60%;min-height:0;display:flex;flex-direction:column;padding:0 12px 12px;background:var(--deep)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.tabs button{background:#0a2a8c}.tabs [aria-pressed=true]{background:#fff;color:var(--ink)}
+.slots{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 8px;padding:3px 12px;flex:none}.slots button{flex:none;padding:0 12px;background:#0a2a8c}.slots [aria-pressed=true]{background:var(--hot);color:var(--ink)}[hidden]{display:none!important}
+#pile{flex:1;min-height:0;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;outline-offset:-3px;border-radius:12px}
+.card{position:absolute;inset:0 9%;border-radius:12px;padding:10px 14px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;background:#0a2a8c;color:#fff;will-change:transform;box-shadow:inset 0 0 0 2px #7f95e6}
+.card img{flex:1 1 0;min-height:0;width:100%;height:auto;object-fit:contain;pointer-events:none}.card b{font-size:clamp(18px,5.4vw,24px);font-weight:800;line-height:1.15}.card span{font-size:15px;line-height:1.3;font-weight:600;text-wrap:balance}
+.card.t1{background:#dfe5f5;color:var(--ink)}.card.t2{background:var(--hot);color:var(--ink)}.card.t3{background:#1c1038;box-shadow:inset 0 0 0 4px #c98bff}.card.t4,.card.t5{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 4px var(--hot)}
+.card.gold{background:var(--hot);color:var(--ink);box-shadow:none}.card.lost{background:#0a1f6b;color:#fff;box-shadow:inset 0 0 0 2px #4560c0}.card.lost img{filter:brightness(0);opacity:.4}.card.paint{box-shadow:none}
+.card .mark{position:absolute;inset:auto 0 50%;font:800 30px/1 Saira,sans-serif;opacity:0;pointer-events:none}.card .mark i{font-style:normal;background:var(--ink);color:#fff;padding:8px 18px;border-radius:var(--r)}.card .mark.yes i{background:var(--hot);color:var(--ink);outline:3px solid var(--ink)}
+.two-up{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.two-up button{min-height:52px;font-size:18px;background:#0a2a8c}.two-up button.main{background:var(--hot);color:var(--ink)}.two-up .wide{grid-column:1/-1}
+#say{margin:8px 0 0;min-height:22px;font-size:15px;line-height:22px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:350px){.view h1{font-size:16px;top:20px}}
+@media(max-height:640px){.card{padding:6px 10px 8px}#job{min-height:56px;padding-block:4px}.two-up button{min-height:46px}.two-up{margin-top:6px}}
+.odds{border-collapse:collapse;margin:0 0 12px}.odds td,.odds th{padding:6px 24px 6px 0;text-align:left;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.odds th{font-weight:500}
+</style></head><body>
+<a class="skip" href="#tool">Skip to the game</a>
+<main id="tool" tabindex="-1">
+<div class="stage"><div id="game">
+<div class="view"><canvas id="bench" aria-label="Your truck in 3D. Drag sideways to turn it."></canvas><h1>Swipe up a truck</h1><div><a href="#rules">Rules</a><button type="button" id="mute" aria-pressed="false">Mute</button></div></div>
+<section id="job" aria-label="Job"></section>
+<section id="deck" aria-label="Parts"><div class="tabs"><button type="button" id="crate" aria-pressed="true">Crate</button><button type="button" id="garage" aria-pressed="false">Garage</button></div>
+<div class="slots" id="slots" hidden></div><div id="pile"></div><div class="two-up" id="keys"></div><p id="say" role="status"></p></section>
+</div></div>
+<header class="bar"><div class="in"><a class="home" href="index.html"><img src="img/icon-180.png" width="32" height="32" alt="">RC Lab</a>
+<nav aria-label="Tools"><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a><a href="build.html">Build</a><a href="fuels.html">Fuels</a></nav></div></header>
+<section class="band" id="rules"><div class="in two">
+<div><h2>Ten parts, room for three</h2><p>Parts come out of the crate one at a time. Swipe up to keep one, or down to skip it. A skipped part is gone, so you choose between what's in front of you and what might come next.</p><p>Three of the same make one of the next grade, and you still keep one. Plastic becomes steel, steel becomes aluminum, and aluminum becomes titanium.</p><p>In the garage, swipe sideways to swap a part and up or down to go to the next place on the truck. Tap a part in the job to fit it, if you have it. Fit exactly what the job asks for, and your next crate holds nothing below aluminum.</p></div>
+<div><h2>What's in a crate</h2><table class="odds"><tbody id="odds"></tbody></table><p>These are the odds for each card while you still need parts of every kind. Once you've finished a kind, the others come more often. Every crate has at least one part better than steel for as long as you still need one.</p><p>You can't buy crates, parts or better odds. Nothing here costs money, and crates never run out.</p></div></div></section>
+<section class="band deep"><div class="in two">
+<div><h2>Want to do the wrenching?</h2><p><a href="build.html">Build a truck piece by piece</a>, tighten every screw and race it. That game has its own garage, so parts you find here stay here.</p></div>
+<div><h2>It's a game</h2><p>The parts are our own simplified 3D designs, not real products. Your collection is saved in this browser only. We count visits, opened crates, finished jobs and full collections, with no names or personal details.</p></div></div></section>
+</main>
+<script src="count.js" data-page="swipe"></script><script src="build.js"></script><script src="bodies.js"></script><script src="swipe.js"></script>
+<script type="module" src="swipe-page.js"></script></body></html>
