@@ -1,0 +1,137 @@
+{
+ "tire": [
+  {
+   "version": "v1",
+   "date": "2027-01-02",
+   "decision": "v2로 바뀜",
+   "asked": "처음 만든 조립 게임의 타이어",
+   "changed": "매끈한 고리에 상자 모양 돌기 60개를 붙임",
+   "note": "이때는 예전 파란 배경이 반사에 남아 있어 금속이 파랗게 보입니다.",
+   "bob": null,
+   "commit": "3a5353ca28066443e6e359291de7b1a83b60be9d",
+   "code": [
+    "build-scene.js"
+   ],
+   "model": null
+  },
+  {
+   "version": "v2",
+   "date": "2027-01-02",
+   "decision": "채택, 게임에 공개",
+   "asked": "타이어를 더 손보고, 3D에서 질감도 표현",
+   "changed": "상자 돌기 대신 깎은 홈과 옆면 줄, 옆면 글자를 넣고, 고무 결과 고르지 않은 광택, 홈 안의 흙먼지를 더함. 금속에 비치던 파란 기도 없앰",
+   "bob": "2.0",
+   "commit": "fc40b80133e2c7377d97f7d8bcc82a669b5b92bd",
+   "code": [
+    "tools/bob/tire.py",
+    "build-scene.js"
+   ],
+   "model": {
+    "triangles": 22574,
+    "size": [
+     11.6,
+     11.6,
+     6.2
+    ],
+    "shape": "fdd5991f806ae732"
+   }
+  }
+ ],
+ "body": [
+  {
+   "version": "now",
+   "date": "2027-01-02",
+   "decision": "지금 게임에 쓰는 차체",
+   "asked": "범퍼랑 차체도 등급별로 바뀌게",
+   "changed": "평평한 판을 이은 차체에 펜더, 미러, 지붕 레일",
+   "note": "시안과 비교하려고 새 타이어를 끼워 찍었습니다. 날짜는 부품 코드가 마지막으로 바뀐 날입니다.",
+   "bob": "2.0",
+   "commit": "fc40b80133e2c7377d97f7d8bcc82a669b5b92bd",
+   "code": [
+    "tools/bob/parts.py",
+    "build-scene.js"
+   ],
+   "model": {
+    "triangles": 3500,
+    "size": [
+     48.5,
+     15.5,
+     25.2
+    ],
+    "shape": "30707420cfa73b1d"
+   }
+  },
+  {
+   "version": "ridge",
+   "date": "2027-01-02",
+   "decision": "시안, 결정 전",
+   "asked": "디자인을 더 섬세하게, 용량은 조금 넘겨도 됨",
+   "changed": "각진 정통 오프로더: 둥근 전조등, 지붕 선반, 뒤에 단 예비 타이어, 문틈",
+   "note": "시안이라 게임에는 아직 없습니다. 광택 도장과 유리, 등은 시안용 설정으로 찍었습니다.",
+   "bob": "2.0",
+   "commit": "6d85ddffefb9dd2652ed53daddbf605ccd20b3a1",
+   "code": [
+    "tools/bob/ideas/three.py",
+    "tools/bob/ideas/form.py",
+    "tools/bob/ideas/look.json"
+   ],
+   "model": {
+    "triangles": 109088,
+    "size": [
+     49.8,
+     18.4,
+     26.7
+    ],
+    "shape": "0ded27fa5f6f6a13"
+   }
+  },
+  {
+   "version": "dune",
+   "date": "2027-01-02",
+   "decision": "시안, 결정 전",
+   "asked": "디자인을 더 섬세하게, 용량은 조금 넘겨도 됨",
+   "changed": "사막 픽업: 부푼 어깨, 가로로 긴 조명, 짐칸과 보호대",
+   "note": "시안이라 게임에는 아직 없습니다. 광택 도장과 유리, 등은 시안용 설정으로 찍었습니다. 그릴 아래쪽 경계를 다듬어야 합니다.",
+   "bob": "2.0",
+   "commit": "6d85ddffefb9dd2652ed53daddbf605ccd20b3a1",
+   "code": [
+    "tools/bob/ideas/three.py",
+    "tools/bob/ideas/form.py",
+    "tools/bob/ideas/look.json"
+   ],
+   "model": {
+    "triangles": 110455,
+    "size": [
+     46.8,
+     16.8,
+     28.3
+    ],
+    "shape": "ff47f38cd6561896"
+   }
+  },
+  {
+   "version": "vector",
+   "date": "2027-01-02",
+   "decision": "시안, 결정 전",
+   "asked": "디자인을 더 섬세하게, 용량은 조금 넘겨도 됨",
+   "changed": "낮은 스포츠형: 가는 전조등, 뒤로 흐르는 지붕",
+   "note": "시안이라 게임에는 아직 없습니다. 광택 도장과 유리, 등은 시안용 설정으로 찍었습니다. 도장 부분에 틈이 하나 있어 메워야 합니다.",
+   "bob": "2.0",
+   "commit": "6d85ddffefb9dd2652ed53daddbf605ccd20b3a1",
+   "code": [
+    "tools/bob/ideas/three.py",
+    "tools/bob/ideas/form.py",
+    "tools/bob/ideas/look.json"
+   ],
+   "model": {
+    "triangles": 92997,
+    "size": [
+     48.6,
+     14.8,
+     27.9
+    ],
+    "shape": "c43b18638930fcbc"
+   }
+  }
+ ]
+}
