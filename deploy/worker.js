@@ -4,16 +4,18 @@ import F from "./files.js"; // path -> [contents, type], written by deploy.sh
 import B from "./rules.js"; // build.js, wrapped by deploy.sh
 import R from "./packs.js"; // batteries.js, wrapped by deploy.sh
 import { makeBoard } from "./board.js";
+import S from "./shapes.js"; // bodies.js, wrapped by deploy.sh
 import { makeRecords } from "./records.js";
-const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records", "factory"], STYLES = ["speed", "stencil", "burst"];
-const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"], shift: ["factory"] };
+import { makeDesigns } from "./designs.js";
+const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records", "factory", "bodies"], STYLES = ["speed", "stencil", "burst"];
+const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"], shift: ["factory"], publish: ["bodies"], wear: ["bodies"] };
 // One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS tally (day TEXT, step TEXT, style TEXT, n INTEGER, PRIMARY KEY (day, step, style))");
     const sql = (q, ...a) => ctx.storage.sql.exec(q, ...a).toArray();
-    this.board = makeBoard(sql, B); this.records = makeRecords(sql, R); this.busy = new Map();
+    this.board = makeBoard(sql, B); this.records = makeRecords(sql, R); this.designs = makeDesigns(sql, S, this.records); this.busy = new Map();
   }
   add(day, step, style) {
     this.ctx.storage.sql.exec("INSERT INTO tally VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1", day, step, style);
@@ -33,6 +35,14 @@ export class Tally extends DurableObject {
     if (this.flood(from)) return { error: "slow" };
     const out = await this.records.add(who, truck, pack, fits, Date.now()); await this.wake(); return out;
   }
+  // Body designs share that copy, its daily files and its alarm.
+  bodies(who, ask, owner) { return this.designs.view(who, ask, owner); }
+  async publish(who, design, from) {
+    if (this.flood(from)) return { error: "slow" };
+    const out = await this.designs.add(who, design, Date.now()); await this.wake(); return out;
+  }
+  unpublish(who, hash) { return this.designs.drop(who, hash); }
+  hideBody(hash) { this.designs.hide(hash); }
   helped(who) { return this.records.helped(who); }
   takeBack(who, truck, pack) { return this.records.drop(who, truck, pack); }
   answers() { return this.records.all(); }
@@ -89,6 +99,16 @@ async function fits(req, env, url) {
   const out = await book(env).answer(who, b.truck, b.pack, b.fits, req.headers.get("cf-connecting-ip") || "");
   return answer(out, out.error ? { slow: 429, full: 503, blocked: 403, many: 422 }[out.error] || 400 : 200);
 }
+// Body designs: GET lists them (?mine=1, ?before=id, ?hash=), POST publishes one, DELETE takes one back.
+async function designs(req, env, url) {
+  const q = url.searchParams, owner = isOwner(env, url), hash = q.get("hash") || "";
+  if (owner && req.method === "DELETE" && /^[0-9a-f]{64}$/.test(hash)) { await book(env).hideBody(hash); return answer({ hidden: true }); }
+  const who = await visitor(req); if (req.method === "GET") return answer(await book(env).bodies(who, { before: +q.get("before") || 0, mine: q.get("mine") === "1", hash }, owner));
+  const b = who && !foreign(req, url) ? await req.json().catch(() => null) : null; if (!b) return answer({ error: "bad" }, 400);
+  if (req.method === "DELETE") return answer(await book(env).unpublish(who, String(b.hash)));
+  const out = await book(env).publish(who, { code: b.code, name: b.name, by: b.by, base: b.base }, req.headers.get("cf-connecting-ip") || "");
+  return answer(out, out.error ? { slow: 429, full: 503, blocked: 403, many: 422, name: 422, close: 409, same: 409, base: 409 }[out.error] || 400 : 200);
+}
 // The daily files: /proofs lists them, /proofs/2027-01-02.txt is one, and .txt.ots is its OpenTimestamps proof.
 async function proofs(env, path) {
   if (path === "/proofs") return answer(await book(env).days());
@@ -102,6 +122,7 @@ export default {
     if (p === "/count" && req.method === "POST") return count(req, env, u);
     if (p === "/board" && ["GET", "POST", "DELETE"].includes(req.method)) return board(req, env, u);
     if (p === "/fits" && ["GET", "POST", "DELETE"].includes(req.method)) return fits(req, env, u);
+    if (p === "/designs" && ["GET", "POST", "DELETE"].includes(req.method)) return designs(req, env, u);
     if (req.method !== "GET" && req.method !== "HEAD") return plain("Method not allowed", 405);
     if (p === "/proofs" || p.startsWith("/proofs/")) return proofs(env, p);
     // Owner only: /stats?key=STATS_KEY

@@ -65,6 +65,10 @@ export function makeRecords(sql, R, get = (...a) => fetch(...a)) {
       return view(who);
     },
     drop(who, truck, pack) { sql("DELETE FROM fits WHERE who = ? AND truck = ? AND pack = ?", who, truck, pack); return view(who); },
+    // For designs.js, which files its fingerprints in the same days.
+    blocked(who) { return sql("SELECT who FROM blocked WHERE who = ?", who).length > 0; },
+    full(now) { return sql("SELECT COUNT(*) AS n FROM prints WHERE day = ?", day(now))[0].n >= 20000; },
+    print(hash, now) { sql("INSERT INTO prints (day, hash) VALUES (?, ?)", day(now), hash); },
     helped(who) { return grade(mine(who)).n; },
     all() { return sql("SELECT who, truck, pack, fits, at FROM fits ORDER BY at DESC LIMIT 1000"); },
     block(who) { sql("INSERT OR IGNORE INTO blocked VALUES (?)", who); },

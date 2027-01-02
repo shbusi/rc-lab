@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design an RC truck body</title>
+<meta name="claude:search" content="RC truck body designer. Choose the cab, nose, hood, roof, fenders, details, colors and pattern in 3D; every design is a short code. Publish it to a public list with an OpenTimestamps Bitcoin proof, credit remixes, and wear it in the truck game.">
+<meta name="description" content="Shape and paint your own RC truck body. Publish it with a Bitcoin timestamp, remix other people's, and drive it in our game.">
+<link rel="canonical" href="https://rc.trovanc.com/bodies.html">
+<meta property="og:title" content="Design your own truck body">
+<meta property="og:description" content="Shape and paint your own RC truck body. Publish it with a Bitcoin timestamp, remix other people's, and drive it in our game.">
+<meta property="og:url" content="https://rc.trovanc.com/bodies.html">
+<meta property="og:image" content="https://rc.trovanc.com/img/bodies.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#06206f">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="models/truck-parts.glb?v=8" as="fetch" crossorigin>
+<link rel="stylesheet" href="site.css">
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);background:#2a4df3;color:#fff;--ring:var(--hot)}
+.view{position:sticky;top:0;height:min(100svh,760px);overflow:clip}#stand{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.view h1{position:absolute;inset:20px auto auto var(--edge);font-size:clamp(24px,3vw,40px);pointer-events:none}#flat{position:absolute;inset:45% 16px auto;text-align:center;margin:auto}
+.side{background:var(--deep);padding:20px clamp(16px,2.4vw,36px) 28px}.side button:not(.go){background:var(--blue)}.side [aria-pressed=true]:not(.colors button){background:var(--hot)!important;color:var(--ink)}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:16px}#tabs button{padding:0 4px}
+fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:600;padding:0;margin-bottom:6px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.colors button{width:44px;padding:0;border:2px solid #ffffff40}.colors [aria-pressed=true]{outline:3px solid var(--hot);outline-offset:2px}
+input{display:block;font:600 18px/1.2 Saira,system-ui,sans-serif;min-height:48px;width:min(100%,320px);border:0;border-radius:var(--r);padding:0 12px;margin:6px 0 14px;background:#fff;color:var(--ink)}#number{width:110px}
+.foot{border-top:1px solid #3c55ab;margin-top:18px;padding-top:16px}#code{font:600 15px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all}#say{margin:12px 0 0;overflow-wrap:anywhere}#say:empty{display:none}.side a{color:var(--hot);font-weight:600}.small{font-size:15px}
+.grid{list-style:none;padding:0;margin:16px 0 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:28px 24px}.grid canvas{display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:var(--r);background:var(--blue)}
+.what{margin:10px 0;line-height:1.35;overflow-wrap:anywhere}.what b{font-size:18px}.what b,.what span{display:block}.grid a{color:var(--blue);font-weight:600;padding:10px 4px}
+.pick [aria-pressed=true]{background:var(--blue)}.pick [aria-pressed=false]{background:var(--tint);color:var(--ink)}
+.codes{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:12px 0}.codes dt{font:600 16px/1.5 ui-monospace,monospace}.codes dd{margin:0}
+@media(max-width:800px){.lab{grid-template-columns:minmax(0,1fr)}.view{height:40svh;min-height:270px;z-index:1}.view h1{inset:10px 16px auto;font-size:20px}.side{padding-top:14px}}
+</style></head><body>
+<a class="skip" href="#tool">Skip to the tool</a>
+<header class="bar"><div class="in"><a class="home" href="index.html"><img src="img/icon-180.png" width="32" height="32" alt="">RC Lab</a>
+<nav aria-label="Tools"><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a><a href="build.html">Build</a><a href="fuels.html">Fuels</a></nav></div></header>
+<main id="tool" tabindex="-1">
+<div class="lab"><div class="view"><canvas id="stand" aria-label="3D view of your truck body. Drag sideways to turn it."></canvas><h1>Design your own body</h1><p id="flat" hidden>The 3D view didn't load. Check your connection and reload.</p></div>
+<section class="side" aria-label="Design"><div id="tabs" role="group" aria-label="Steps"></div><div id="choices"></div>
+<div class="foot"><div class="row"><button type="button" id="wear" aria-pressed="false">Put it on my truck</button><button type="button" id="random">Surprise me</button><button type="button" id="undo">Undo</button><button type="button" id="link">Copy link</button></div><p id="say" role="status"></p><p style="margin:14px 0 0">Design code<br><span id="code"></span></p></div></section></div>
+<section class="band"><div class="in"><h2>Designs by people here</h2><p id="count" role="status">Loading the list.</p><div class="row pick" role="group" aria-label="Which designs"><button type="button" id="all" aria-pressed="true">Everyone's</button><button type="button" id="own" aria-pressed="false">Mine</button></div><ul class="grid" id="list"></ul><button type="button" id="more" hidden>Show more</button></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>Start from one of ours</h2><ul class="grid" id="starters"></ul></div></section>
+<section class="band deep"><div class="in two">
+<div><h2>One design, one code</h2><p>Every choice is one character. The code is the whole design, so a receipt is enough to draw it again.</p><dl class="codes"><dt>B1</dt><dd>The first version of this system</dd><dt>7 characters</dt><dd>Shape: body, nose, hood, roof, windshield, fenders, tail</dd><dt>3 characters</dt><dd>Details: front, hood, roof</dd><dt>7 characters</dt><dd>Paint: three colors, pattern, size, finish, windows</dd><dt>2 digits</dt><dd>Racing number</dd></dl><p>Every shape clears the tires and the shock towers, so every body fits the truck in <a href="build.html">our game</a>.</p>
+<h2 style="margin-top:28px">Remixing</h2><p>Anyone may start from your design. To publish the result they have to change at least three things, and the record names your design as its source. Copies are refused.</p></div>
+<div><h2>What Bitcoin proves</h2><p>That this exact design existed before the block was made. We can't backdate it or change it quietly, and neither can anyone else.</p><p>It doesn't prove who thought of it first, and it isn't a design registration or a copyright certificate. There's no coin, no NFT, no wallet and no fee.</p><p>Only a fingerprint goes into the block, through <a href="https://opentimestamps.org" target="_blank" rel="noopener">OpenTimestamps</a>. <a href="records.html">See how it works, or check a record</a>.</p>
+<h2 style="margin-top:28px">What we keep</h2><p>A published design, its two names and its receipt are public until you take it back. Then we delete them, and the fingerprint stays. A random key in this browser shows that a design is yours, so save your receipts before you clear your browser's data. Until you publish, nothing is sent.</p><p>We count visits, published designs and designs put on a truck, with no personal details. We hide designs with offensive names.</p></div></div></section>
+</main>
+<script src="count.js" data-page="bodies"></script><script src="build.js"></script><script src="bodies.js"></script><script src="fits.js"></script>
+<script type="module" src="bodies-page.js"></script></body></html>

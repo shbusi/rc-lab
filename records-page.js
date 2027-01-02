@@ -29,6 +29,10 @@ async function check(text) {
 $("check").onsubmit = (e) => { e.preventDefault(); check($("text").value); };
 $("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 5000) { $("out").hidden = false; $("steps").replaceChildren(); $("result").textContent = "This isn't an RC Lab receipt"; return; } $("text").value = await f.text(); check($("text").value); };
 
+// A link from bodies.html brings a published design's receipt.
+const design = new URLSearchParams(location.search).get("design");
+if (/^[0-9a-f]{64}$/.test(design || "")) get(`/designs?hash=${design}`).then((r) => r.json()).then(({ list: [m] }) => { if (m) { $("text").value = m.text; check(m.text); } else { $("out").hidden = false; $("result").textContent = "This design was taken back"; } }, () => {});
+
 const name = (list, k, v) => list.find((x) => x[k] === v)?.name || v;
 const STATE = { counts: "Confirmed. It counts toward your grade.", late: "Confirmed, but 5 owners said so before you.", other: "Most owners say the opposite.", waiting: "Waiting for more owners." };
 Fits.ask().then(({ mine, help }) => {

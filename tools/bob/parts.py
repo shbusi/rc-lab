@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Models the graded truck parts, the pieces on the trail and the roof toppers for build.html, and writes them to one GLB.
-The parts for fuels.html go to fuel-parts.glb beside it, with the few truck parts that page needs.
+The parts for fuels.html go to fuel-parts.glb beside it, with the few truck parts that page needs, and the pieces for bodies.html to body-parts.glb.
 
 Usage: tools/bob/parts.py <folder from setup.sh> <out.glb>     (needs numpy)
 Axes and sizes are the game's own: centimetres, y up, z along the axles.
@@ -440,5 +440,61 @@ cage([(-7.1, -4.7, 0.3), (-7.1, -1.9, 0.3), (-6.3, -0.5, 0.1), (-4.6, 0, 0)], 0.
 for x in (-4.1, 3.7): ring(1.45, 0.1, 0, "D", turn=Matrix.Translation((x, 0, 0)) @ side, seg=32)
 cage([(4.1, 0, -0.3), (5.2, 0.3, -0.4), (5.7, 1.9, -0.6)], 0.4, "D", 2); done("x_gpipe", upright=True)
 
+# Pieces for bodies.html, where people design their own body. The body itself is made in the browser from the chosen shape (body-scene.js).
+# Hood, roof, tail and face pieces sit on a point that moves with the shape: x forward, y up from it. The rest use the body's own axes.
+def arch(wide, mat, thick, square, bolts=None): # a flare; square 0 is round, 1 is boxy
+    for cx in (-15.5, 15.5):
+        for s_ in (-1, 1):
+            rows = []
+            for i in range(25):
+                a = math.pi * (0.99 - 0.98 * i / 24); k = (1 / max(abs(math.cos(a)), math.sin(a) / 0.98)) ** (square * 0.55)
+                rows.append([(cx + r * k * math.cos(a), -0.6 + min(r * k, r + 0.5) * math.sin(a), s_ * z) for r, z in ((6.5, 10.1), (6.5, 10.5 + wide), (6.5 + thick * 0.5, 10.5 + wide), (6.5 + thick, 10.5 + wide * 0.6), (6.5 + thick * 1.25, 10.1))])
+            loft(rows, mat)
+flare(0.9, "G", 0.7); done("b_flare0")
+arch(1.7, "G", 0.8, 1); done("b_flare1")
+flare(2.7, "G", 1.05, "S"); done("b_flare2")
+loft([[(-3, -0.3, -3), (-3, -0.3, 3), (-3, 2.1, 2.5), (-3, 2.1, -2.5)], [(0, -0.3, -3), (0, -0.3, 3), (0, 1.9, 2.5), (0, 1.9, -2.5)], [(4, -0.3, -2), (4, -0.3, 2), (4, 0.25, 1.7), (4, 0.25, -1.7)]], "P") # a scoop that opens to the windshield
+loft([[(-3.1, 0.2, -2.5), (-3.1, 0.2, 2.5), (-3.1, 1.75, 2.2), (-3.1, 1.75, -2.2)], [(-2.7, 0.2, -2.5), (-2.7, 0.2, 2.5), (-2.7, 1.75, 2.2), (-2.7, 1.75, -2.2)]], "D"); done("b_hood0")
+for s_ in (-1, 1):
+    box(-3, 3, -0.2, 0.12, s_ * 4.4 - 1.9, s_ * 4.4 + 1.9, "D", 0.05)
+    for i in range(5): x = -2.9 + i * 1.2; loft([[(x, 0, s_ * z), (x + 1, 0, s_ * z), (x + 0.1, 0.65, s_ * z)] for z in (2.7, 6.1)], "G")
+done("b_hood1")
+box(-2.9, 2.9, -0.4, 1.3, -1.7, 1.7, "S", 0.25); box(-2.2, 2.2, 1.2, 3.2, -1.5, 1.5, "G", 0.3) # a supercharger
+for i in range(5): box(-2 + i * 0.95, -1.65 + i * 0.95, 1.5, 3.35, -1.7, 1.7, "S", 0.05)
+loft([[(-1.9, 3.1, -1.7), (-1.9, 3.1, 1.7), (-1.9, 4.9, 2.2), (-1.9, 4.9, -2.2)], [(1.7, 3.1, -1.7), (1.7, 3.1, 1.7), (1.7, 4.9, 2.2), (1.7, 4.9, -2.2)]], "P"); box(1.6, 1.85, 3.5, 4.6, -1.7, 1.7, "D", 0.05)
+for s_ in (-1, 1):
+    for i in range(3): cage([(-2 + i * 2, 0.5, s_ * 1.6), (-2 + i * 2, 1.0, s_ * 3.2), (-2.4 + i * 2, 0.1, s_ * 4.3)], 0.36, "S", 2)
+done("b_hood2")
+for s_ in (-1, 1): cage([(-3.9, 1.3, s_ * 6), (3.9, 1.3, s_ * 6)], 0.34, "G", 2); cage([(-3.4, -0.3, s_ * 6), (-3.4, 1.3, s_ * 6)], 0.28, "G", 2); cage([(3.4, -0.3, s_ * 6), (3.4, 1.3, s_ * 6)], 0.28, "G", 2)
+for x in (-3.9, -1.95, 0, 1.95, 3.9): cage([(x, 1.3, -6), (x, 1.3, 6)], 0.24, "G", 2)
+box(-3.3, 0.3, 1.5, 3.1, -4.9, -1.2, "#2f6b3c", 0.3); box(-3.2, 2.4, 1.5, 2.5, 0.6, 4.4, "D", 0.35); box(-1.9, -1.4, 1.45, 3.2, -5, -1.1, "D", 0.05); done("b_roof0")
+cage([(-0.6, -2.6, 11.2), (-0.6, 0, 11.2), (-2.6, 4.9, 9.6), (-2.6, 6.8, 9.4)], 0.62, "D", 3); box(-3.3, -1.5, 6.5, 8.3, 8.5, 10.3, "D", 0.3); box(-1.6, -1.35, 6.8, 8.0, 8.7, 10.1, "S", 0.04); box(-1.6, 1.2, -3.2, -1.6, 10.3, 11.7, "D", 0.25); done("b_roof1")
+loft([[(-3.4, -0.3, -1.6), (-3.4, -0.3, 1.6), (-3.4, 0.1, 1.4), (-3.4, 0.1, -1.4)], [(0.5, -0.3, -2.4), (0.5, -0.3, 2.4), (0.5, 1.8, 2.0), (0.5, 1.8, -2.0)], [(3, -0.3, -2.6), (3, -0.3, 2.6), (3, 1.9, 2.2), (3, 1.9, -2.2)]], "P")
+loft([[(x, 0.15, -2.2), (x, 0.15, 2.2), (x, 1.55, 1.9), (x, 1.55, -1.9)] for x in (2.7, 3.12)], "D"); done("b_roof2")
+# Faces: y from the bottom of the nose, drawn for a nose 6.4 high and stretched to fit
+box(-0.2, 0.9, 1.7, 4.0, -4, 4, "D"); mirror_box(-0.2, 1.0, 2.6, 4.7, 5, 9.3, "H"); done("b_face0")
+box(-0.2, 0.8, 1.3, 4.9, -5.2, 5.2, "D")
+for i in range(6): box(0.7, 1.15, 1.5, 4.7, -4.6 + i * 1.75, -4.15 + i * 1.75, "G", 0.06)
+for s_ in (-1, 1):
+    o = rod(1.45, -0.2, 0.8, "H", 20, c=0.2); o.transform(Matrix.Translation((0.3, 3.2, s_ * 7.5)) @ Matrix.Rotation(math.pi / 2, "Y")); ring(1.55, 0.25, 0, "G", 1.0, 3.2, 20, 6, Matrix.Translation((0, 0, s_ * 7.5)) @ Matrix.Rotation(math.pi / 2, "Y"))
+done("b_face1")
+box(-0.2, 0.9, 3.5, 4.5, -9.4, 9.4, "H", 0.2); box(-0.2, 0.8, 1.0, 2.9, -7.2, 7.2, "D"); box(0.6, 1.1, 1.7, 2.2, -7, 7, "G", 0.06); done("b_face2")
+box(-0.2, 0.7, 1.2, 4.6, -9.2, 9.2, "D", 0.3)
+for z in (-7.3, -4.5, 4.5, 7.3): o = rod(1.05, -0.2, 0.8, "H", 18, c=0.2); o.transform(Matrix.Translation((0.5, 3.0, z)) @ Matrix.Rotation(math.pi / 2, "Y"))
+cage([(0.8, 2.0, -2.8), (0.8, 2.0, 2.8)], 0.22, "G", 2); cage([(0.8, 3.0, -2.8), (0.8, 3.0, 2.8)], 0.22, "G", 2); cage([(0.8, 4.0, -2.8), (0.8, 4.0, 2.8)], 0.22, "G", 2); done("b_face3")
+mirror_box(-23.75, -22.8, 4.0, 6.0, 5.6, 9.3, "T"); box(-23.6, -22.8, 1.8, 3.4, -2.8, 2.8, "D"); box(-23.75, -23.3, 2.1, 3.1, -2.3, 2.3, "S", 0.05); done("b_rear")
+loft([[(2.2, -0.4, z), (-0.7, -0.5, z), (-1.9, 1.7, z), (-1.3, 1.8, z)] for z in (-8.6, 8.6)], "P"); done("b_tail0")
+for s_ in (-1, 1): loft([[(8, -0.3, s_ * (8.1 + d)), (-0.6, -0.5, s_ * (8.1 + d)), (-2.4, 4.0, s_ * (8.1 + d)), (-0.2, 4.1, s_ * (8.1 + d))] for d in (0, 0.5)], "P"); box(-2.6, -0.5, 1.5, 2.4, s_ * 8.35 - 0.4, s_ * 8.35 + 0.4, "G", 0.1)
+done("b_tail1")
+# An open bed's floor and rails, and the inside of an open truck with its cage. The cage is drawn 6 tall from y 0 and stretched to the chosen height.
+for z in (-7.6, -4.6, -1.5, 1.5, 4.6, 7.6): box(-22, -8.6, 7.6, 8.0, z - 0.4, z + 0.4, "D", 0.05)
+done("b_bed")
+for s_ in (-1, 1):
+    cage([(6.4, -0.4, s_ * 9), (2.4, 6, s_ * 7.6), (-5, 6, s_ * 7.6), (-10.5, -0.4, s_ * 9)], 0.5, "G"); cage([(-5, 6, s_ * 7.6), (-6, -0.3, s_ * 8.8)], 0.42, "G")
+for x, y, z in ((2.4, 6, 7.6), (-5, 6, 7.6)): cage([(x, y, -z), (x, y, z)], 0.5, "G", 6)
+cage([(2.4, 6, 0), (-5, 6, 0)], 0.36, "G"); done("b_cage")
+for s_ in (-1, 1): box(-5.2, 0.6, 0, 1.0, s_ * 4 - 2.3, s_ * 4 + 2.3, "D", 0.3); loft([[(-5.6, 0.2, s_ * 4 + z), (-4.2, 0.2, s_ * 4 + z), (-5.6, 4.4, s_ * 4 + z), (-6.6, 4.3, s_ * 4 + z)] for z in (-2.1, 2.1)], "D"); box(-6.0, -5.1, 1.2, 3.6, s_ * 4 - 0.5, s_ * 4 + 0.5, "G", 0.1)
+ring(1.3, 0.22, 0, "D", turn=Matrix.Translation((3.6, 2.4, -4)) @ Matrix.Rotation(math.pi / 2 - 0.4, "Y")); cage([(5.6, 1.2, -4), (3.6, 2.4, -4)], 0.25, "S", 2); box(5.2, 6.8, 0, 1.9, -8.4, 8.4, "D", 0.3); done("b_seats")
+
 out = Path(sys.argv[2]); names = [p[0] for p in parts]
-build(sys.argv[1], Path(sys.argv[1]) / "work", {out: [n for n in names if n[:2] != "x_"], out.with_name("fuel-parts.glb"): ["wheel1", "arm1", "shock1", "body1", "bumper1", "motor1", "power0"] + [n for n in names if n[:2] == "x_"]})
+build(sys.argv[1], Path(sys.argv[1]) / "work", {out: [n for n in names if n[:2] not in ("x_", "b_")], out.with_name("fuel-parts.glb"): ["wheel1", "arm1", "shock1", "body1", "bumper1", "motor1", "power0"] + [n for n in names if n[:2] == "x_"], out.with_name("body-parts.glb"): [n for n in names if n[:2] == "b_"]})

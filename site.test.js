@@ -1,7 +1,7 @@
 // Checks what every page shares: links, files, ids, picture sizes and text contrast.
 const test = require("node:test"), assert = require("node:assert"), fs = require("node:fs");
 const PAGES = ["index", "battery-finder", "repair-costs", "decals", "prints", "build", "fuels"].map((p) => p + ".html");
-const EXTRA = [...PAGES, "records.html", "factory.html"]; // reached from the battery page and the game, not from the menu
+const EXTRA = [...PAGES, "records.html", "factory.html", "bodies.html"]; // reached from the battery page and the game, not from the menu
 const read = (f) => fs.readFileSync(`${__dirname}/${f}`, "utf8"), css = read("site.css");
 const all = (s, re) => [...s.matchAll(re)].map((m) => m[1]);
 const nav = (s) => s.match(/<nav[\s\S]*?<\/nav>/)[0];
@@ -37,7 +37,7 @@ test("colors readers depend on have enough contrast", () => {
   for (const [a, b] of [["field", "white"]]) assert.ok(ratio(a, b) >= 3, `${a} on ${b}`);
 });
 test("the game's model and part pictures exist, and both places ask for the same model version", () => {
-  const glb = (p) => read(p).match(/models\/truck-parts\.glb\?v=\d+/)[0]; for (const p of ["build.html", "factory.html"]) assert.equal(glb(p), glb("build-scene.js"));
+  const glb = (p) => read(p).match(/models\/truck-parts\.glb\?v=\d+/)[0]; for (const p of ["build.html", "factory.html", "bodies.html"]) assert.equal(glb(p), glb("build-scene.js"));
   for (const n of ["bolt", "spring", "gear", "crate", "champ", "power0", "power1", ...Array.from({ length: 15 }, (_, i) => `top${i + 1}`), ...["arm", "shock", "motor", "wheel", "body", "bumper"].flatMap((k) => [0, 1, 2, 3].map((g) => k + g))]) assert.ok(fs.existsSync(`${__dirname}/img/parts/${n}.webp`), n);
   for (const n of ["bolt", "spring", "gear", "upgrade", "smash", "heart"]) assert.ok(fs.existsSync(`${__dirname}/sounds/${n}.mp3`), n);
 });

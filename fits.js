@@ -11,6 +11,6 @@ const Fits = (() => {
   function receipt(m) { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([m.text], { type: "text/plain" })); a.href = u; a.download = `rc-lab-${m.pack}-${new Date(m.at).toISOString().slice(0, 10)}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
   // Your grade, and what the next one takes.
   const grade = (h) => (!h?.name ? "" : `You're ${/^[AEIOU]/.test(h.name) ? "an" : "a"} ${h.name}${h.n ? `, with ${h.n} confirmed ${h.n === 1 ? "answer" : "answers"}` : ""}.${h.next ? ` ${h.next.at - h.n} more confirmed ${h.next.at - h.n === 1 ? "answer makes" : "answers make"} you ${/^[AEIOU]/.test(h.next.name) ? "an" : "a"} ${h.next.name}.` : ""}`);
-  return { ask, say, grade, receipt, key: read };
+  return { ask, say, grade, receipt, key: read, own: key };
 })();
 if (typeof module !== "undefined") module.exports = Fits;

@@ -23,6 +23,9 @@ try {
 } catch {}
 const tallyUp = () => points(b.up, found, owned, best), save = () => { b.rank = rank(tallyUp()); try { localStorage.setItem(KEY, JSON.stringify({ b, best, stash, owned, found, wk, pid, king, helped })); } catch {} };
 b.rank = rank(tallyUp());
+// A body from bodies.html. It changes how your own truck looks on this screen, and nothing else: races and the board stay the same.
+let draft = null; try { draft = JSON.parse(localStorage.getItem("rc-design")); } catch {} const own = Bodies.decode(draft?.code); let worn = !!(own && draft.wear);
+const wearing = async (on) => { if (on) await loadKit("models/body-parts.glb?v=1"); worn = on; bench.suit(on ? own : null); try { localStorage.setItem("rc-design", JSON.stringify({ ...draft, wear: on })); } catch {} };
 const fromLink = () => decode(new URLSearchParams(location.hash.slice(1)).get("r"));
 rival = fromLink();
 
@@ -135,9 +138,10 @@ function power(fixing) {
 function paint(first) {
   bench.near();
   show("paint", `<h2>${first ? "Make it yours" : "Name and color"}</h2><div class="cols"><div><label for="name">Name on the door</label><input type="text" id="name" maxlength="10" autocomplete="off" spellcheck="false"></div>
-<fieldset><legend>Color</legend><div class="row">${COLORS.map((c, i) => `<button type="button" class="sw" data-c="${i}" aria-label="${COLOR_NAMES[i]}" style="background:${c}"></button>`).join("")}</div></fieldset></div><p style="margin:16px 0 0"><button type="button" class="go" id="done">${first ? "Finish the build" : "Done"}</button></p>`);
+<fieldset id="colors"><legend>Color</legend><div class="row">${COLORS.map((c, i) => `<button type="button" class="sw" data-c="${i}" aria-label="${COLOR_NAMES[i]}" style="background:${c}"></button>`).join("")}</div></fieldset></div><p style="margin:16px 0 0" class="row">${own ? '<button type="button" id="suit"></button>' : ""}<a class="btn" href="bodies.html">${own ? "Change your design" : "Design your own body"}</a></p><p style="margin:16px 0 0"><button type="button" class="go" id="done">${first ? "Finish the build" : "Done"}</button></p>`);
   const draw = () => { panel.querySelectorAll("[data-c]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.c === b.color)); bench.dress(); };
-  $("name").value = b.name; draw();
+  $("name").value = b.name; draw(); const suit = () => { $("colors").hidden = worn; if (own) $("suit").textContent = worn ? "Use the standard body" : "Use the body you designed"; }; suit();
+  if (own) $("suit").onclick = async () => { try { await wearing(!worn); snap(); suit(); } catch { $("suit").textContent = "It didn't load. Try again."; } };
   $("name").oninput = (e) => { b.name = cleanName(e.target.value); if (e.target.value.toUpperCase() !== b.name) e.target.value = b.name; draw(); };
   panel.querySelectorAll("[data-c]").forEach((x) => (x.onclick = () => { b.color = +x.dataset.c; draw(); }));
   $("done").onclick = () => { b.name = b.name.trim(); save(); if (first) count("built", "build"); ready(); };
@@ -146,7 +150,7 @@ function paint(first) {
 function ready(said) {
   inView();  bench.home(); bench.tool(null); bench.near(); const foe = rival || HOUSE;
   show("ready", `<h2>${esc(called(b, "Your truck"))} is ready</h2><p role="status">${RANKS[b.rank].name}. ${said ? said + " " : ""}${rival ? `You're up against ${esc(called(rival, "your friend"))}${rival.rank ? `, ${RANKS[rival.rank].name}` : ""}.` : "You're up against the shop truck."}${best ? ` Your best is ${sec(best)}.` : ""}</p>
-<div class="row"><button type="button" class="go" id="race">Race ${esc(called(foe, "your friend"))}</button><button type="button" class="go alt" id="drive">Collect parts</button><button type="button" id="box">Workshop</button><button type="button" id="shelf">Collection</button><button type="button" id="week">Weekly board</button><button type="button" id="regear">Change the gears</button><button type="button" id="repower">Battery or hydrogen</button><button type="button" id="repaint">Name and color</button><a class="btn" href="factory.html">Run a truck factory</a><button type="button" class="plain" id="over">Start over</button></div>`);
+<div class="row"><button type="button" class="go" id="race">Race ${esc(called(foe, "your friend"))}</button><button type="button" class="go alt" id="drive">Collect parts</button><button type="button" id="box">Workshop</button><button type="button" id="shelf">Collection</button><button type="button" id="week">Weekly board</button><button type="button" id="regear">Change the gears</button><button type="button" id="repower">Battery or hydrogen</button><button type="button" id="repaint">Name and color</button><a class="btn" href="bodies.html">Design a body</a><a class="btn" href="factory.html">Run a truck factory</a><button type="button" class="plain" id="over">Start over</button></div>`);
   $("race").onclick = go; $("drive").onclick = collect; $("box").onclick = () => workshop(); $("shelf").onclick = () => shelf(); $("week").onclick = () => weekly(); $("regear").onclick = () => fix("pinion"); $("repower").onclick = () => fix("battery"); $("repaint").onclick = () => paint(false); $("over").onclick = restart;
 }
 
@@ -362,7 +366,7 @@ ${mine.faults.length ? `<ul class="faults">${mine.faults.map((f) => `<li><span>$
 try {
   await loadKit();
   bench = scene($("bench"), { free: () => step === "bench", pick: (id) => note(missing(b, id).length ? `Fit the ${id === "body" ? "other parts" : list(missing(b, id).map(low))} first.` : `Drop the ${low(id)} on the yellow shape.`), tap: put, place: put, miss: (id) => note(missing(b, id).length ? `The ${low(id)} can't go on yet.` : `Drop the ${low(id)} closer to the yellow shape.`), sized: () => { if (bench && step === "bench") bench.whole(); else if (bench && step === "shelf" && built()) bench.near(); } });
-  bench.load(b); if (king && king !== monday()) king = null; bench.crown(!!king); home(null, true);
+  bench.load(b); if (worn) try { await wearing(true); } catch { worn = false; } if (king && king !== monday()) king = null; bench.crown(!!king); home(null, true);
   // Someone may have taken the crown since the last visit.
   if (pid) ask().then((w) => { const p = panel.querySelector("[role=status]"); if (w.lost && (step === "ready" || step === "bench") && p) p.prepend(beaten(w) + " "); }, () => {});
   if (Fits.key()) thanks().catch(() => {});

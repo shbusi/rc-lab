@@ -40,7 +40,8 @@ PY
 )
 { echo "const module = { exports: {} };"; cat build.js; echo "export default module.exports;"; } > "$tmp/rules.js" # the game's rules, for the weekly board
 { echo "const module = { exports: {} };"; cat batteries.js; echo "export default module.exports;"; } > "$tmp/packs.js" # trucks and packs, for owners' answers
-sed 's#"\.\./ots\.js"#"./ots.js"#' deploy/records.js > "$tmp/records.js" # every module sits in one folder there
+{ echo "const module = { exports: {} };"; cat bodies.js; echo "export default module.exports;"; } > "$tmp/shapes.js" # the rules of a body design
+for f in records designs; do sed 's#"\.\./ots\.js"#"./ots.js"#' "deploy/$f.js" > "$tmp/$f.js"; done # every module sits in one folder there
 echo "$(wc -l < "$tmp/list") files"; [ -z "${DRY_RUN:-}" ] || { cat "$tmp/files.js"; exit 0; }
 curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   --form-string "metadata=$meta" \
@@ -49,6 +50,8 @@ curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   -F "rules.js=@$tmp/rules.js;filename=rules.js;type=application/javascript+module" \
   -F "packs.js=@$tmp/packs.js;filename=packs.js;type=application/javascript+module" \
   -F "records.js=@$tmp/records.js;filename=records.js;type=application/javascript+module" \
+  -F "shapes.js=@$tmp/shapes.js;filename=shapes.js;type=application/javascript+module" \
+  -F "designs.js=@$tmp/designs.js;filename=designs.js;type=application/javascript+module" \
   -F "ots.js=@ots.js;filename=ots.js;type=application/javascript+module" \
   -F "files.js=@$tmp/files.js;filename=files.js;type=application/javascript+module" \
   "${form[@]}" | grep -o '"success": *[a-z]*'

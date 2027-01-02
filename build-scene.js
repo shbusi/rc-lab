@@ -1,5 +1,6 @@
 // The 3D bench and the drag strip for build.html. Units are centimetres at 1/10 scale: x is forward, y is up, +z is the truck's right side.
 import * as T from "./lib/three.js";
+import { shell } from "./body-scene.js";
 const { TRAIL, PARTS, WHEELS, DRIVE, missing, perks, swerve } = Build;
 export const COLORS = ["#ffd400", "#e0182d", "#ff6a13", "#00a3b0", "#f4f6fc", "#6b3fd4"];
 const INK = 0x141b38, STEEL = 0xaab3c5, BLUE = 0x0b3bd9, PI = Math.PI;
@@ -33,12 +34,12 @@ export async function loadKit(file = "models/truck-parts.glb?v=8") {
   for (const n of j.nodes) kit[n.name] = j.meshes[n.mesh].primitives.map((p) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(read(p.attributes.POSITION), 3)); g.setAttribute("normal", new T.BufferAttribute(read(p.attributes.NORMAL), 3)); if ("COLOR_0" in p.attributes) g.setAttribute("color", new T.BufferAttribute(read(p.attributes.COLOR_0), 4, j.accessors[p.attributes.COLOR_0].normalized)); g.setIndex(new T.BufferAttribute(read(p.indices), 1)); return [g, j.materials[p.material].name]; });
 }
 // Metals need something to reflect. scene() fills this in.
-const metals = [], metal = (color, rough, more) => { const m = new T.MeshPhysicalMaterial({ color, roughness: rough, metalness: 1, ...more }); metals.push(m); return m; };
+let sky = null; const metals = [], metal = (color, rough, more) => { const m = new T.MeshPhysicalMaterial({ color, roughness: rough, metalness: 1, envMap: sky, ...more }); if (!sky) metals.push(m); return m; };
 const shiny = metal(0xdfe4ef, 0.28);
 const GRADE = [M(0xa3abc0, 0.75), metal(0xc3cad8, 0.3), metal(0xff3b4e, 0.32), metal(0xc98bff, 0.2, { iridescence: 0.4, iridescenceIOR: 1.7 })], ACCENT = [red, red, M(0xffd400, 0.45), metal(0xffc53a, 0.25)], GOLD = metal(0xffc02e, 0.24);
 const BURNT = metal(0xffffff, 0.2, { vertexColors: true }), copper = metal(0xf0824a, 0.3); // titanium colored by heat: the colors come with the model
 const fixed = {}, tint = (c) => (fixed[c] ??= M(c, 0.5)); // a material named #rrggbb keeps that color
-const part = (name, g) => group(...kit[name].map(([geo, mat]) => mesh(geo, { G: geo.attributes.color && g === 3 ? BURNT : GRADE[g], A: ACCENT[g], S: shiny, D: black, C: copper, P: black, W: glass, H: rim, T: red }[mat] || tint(mat))));
+const part = (name, g) => group(...kit[name].map(([geo, mat]) => mesh(geo, (typeof g === "object" && g[mat]) || { G: geo.attributes.color && g === 3 ? BURNT : GRADE[g], A: ACCENT[g], S: shiny, D: black, C: copper, P: black, W: glass, H: rim, T: red }[mat] || tint(mat))));
 
 // The pieces, each drawn around its own middle.
 function axle(front, up) { // both arms, the tower and the hubs
@@ -74,21 +75,23 @@ function wheel(up) {
 }
 // A row of stars for the rank, on the door and on the picture to share.
 export function star(x, cx, cy, r, n) { for (let k = 0; k < n; k++) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = (i * PI) / 5 - PI / 2, q = i % 2 ? r * 0.45 : r; x.lineTo(cx + (k - (n - 1) / 2) * r * 2.4 + q * Math.cos(a), cy + q * Math.sin(a)); } x.fill(); } }
-function body(up) {
-  const paint = M(COLORS[0], 0.35), shell = part("body" + up, up), g = group(shell); // the model; its P pieces take the player's paint
-  shell.children.forEach((m, i) => { if (kit["body" + up][i][1] === "P") m.material = paint; });
+function body(up, design) { // `design`: a body from bodies.html, in place of the model for this grade
+  const own = design && shell(design, up, { part, M, metal, GRADE, hex: Bodies.COLORS.map((c) => c[1]) }), at = own?.at || { hat: [-1.4, [13.5, 13.7, 13.35, 13.15][up]], bar: [3, 13.6], rear: [-20, 8] };
+  const paint = M(COLORS[0], 0.35), model = own ? own.g : part("body" + up, up), g = group(model); // the model; its P pieces take the player's paint
+  if (!own) model.children.forEach((m, i) => { if (kit["body" + up][i][1] === "P") m.material = paint; });
   const c = document.createElement("canvas"); c.width = 512; c.height = 160; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
   for (const z of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(16, 5), new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5 })); m.position.set(0.2, 5.3, z * 10.56); if (z < 0) m.rotation.y = PI; g.add(m); }
   // Extras made from collected pieces, in the order of their bits
-  const flag = group(rod(0.16, 13, steel, 0, 6.5, 0), plate([[0, 0], [-7, 2.2], [0, 4.4]], 0.15, red)); flag.children[1].position.set(0, 8.4, 0); flag.position.set(-20, 8, 7.5);
-  const bar = group(box(1.2, 1.2, 15, black, 0, 1.1, 0), ...[-6, -3, 0, 3, 6].map((z) => mesh(new T.CylinderGeometry(1.15, 1.15, 0.7, 18), lamp, 0.7, 1.3, z, 0, 0, PI / 2))); bar.position.set(3, 13.6, 0);
-  const wing = group(box(5, 0.5, 21, black, 0, 5.4, 0), box(5.4, 2.6, 0.5, red, 0, 5.2, 10.6), box(5.4, 2.6, 0.5, red, 0, 5.2, -10.6), box(1.4, 5.4, 0.5, black, 0.6, 2.7, 5), box(1.4, 5.4, 0.5, black, 0.6, 2.7, -5)); wing.position.set(-20, 8, 0); wing.children[0].rotation.z = 0.14;
-  g.add(flag, bar, wing); g.userData.extras = (n) => [flag, bar, wing].forEach((o, i) => (o.visible = !!(n & (1 << i))));
-  const hat = new T.Group(); hat.position.set(-1.4, [13.5, 13.7, 13.35, 13.15][up], 0); g.add(hat);
-  g.userData.topper = (n) => { if (hat.userData.n === n) return; hat.userData.n = n; hat.clear(); if (n) hat.add(part(n === CROWN ? "champ" : "top" + n, 3)); };
+  const flag = group(rod(0.16, 13, steel, 0, 6.5, 0), plate([[0, 0], [-7, 2.2], [0, 4.4]], 0.15, red)); flag.children[1].position.set(0, 8.4, 0); flag.position.set(own ? at.rear[0] + 2 : -20, at.rear[1], 7.5);
+  const bar = group(box(1.2, 1.2, 15, black, 0, 1.1, 0), ...[-6, -3, 0, 3, 6].map((z) => mesh(new T.CylinderGeometry(1.15, 1.15, 0.7, 18), lamp, 0.7, 1.3, z, 0, 0, PI / 2))); bar.position.set(...at.bar, 0);
+  const wing = group(box(5, 0.5, 21, black, 0, 5.4, 0), box(5.4, 2.6, 0.5, red, 0, 5.2, 10.6), box(5.4, 2.6, 0.5, red, 0, 5.2, -10.6), box(1.4, 5.4, 0.5, black, 0.6, 2.7, 5), box(1.4, 5.4, 0.5, black, 0.6, 2.7, -5)); wing.position.set(own ? at.rear[0] + 2 : -20, at.rear[1], 0); wing.children[0].rotation.z = 0.14;
+  g.add(flag, bar, wing); g.userData.extras = (n) => [flag, bar, wing].forEach((o, i) => (o.visible = !!(n & (1 << i)))); g.userData.free = () => { own?.free(); tex.dispose(); };
+  const hat = new T.Group(); hat.position.set(...at.hat, 0); g.add(hat);
+  g.userData.topper = (n) => { if (hat.userData.n === n) return; hat.userData.n = n; hat.clear(); if (n) hat.add(part(n === CROWN ? "champ" : "top" + n, 3)); own?.clear(!!n); };
   g.userData.dress = (color, name, rank = 0, cell = 0) => { const row = rank || cell; // a second line for the stars and the hydrogen mark
     paint.color.set(COLORS[color]); const x = c.getContext("2d"); x.clearRect(0, 0, 512, 160);
-    x.fillStyle = [0, 2, 4].includes(color) ? "#0a1230" : "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
+    if (own && (name || row)) { x.fillStyle = "#f4f6fc"; x.beginPath(); x.roundRect(6, 4, 500, 152, 30); x.fill(); } // a plate, so the name can be read on any pattern
+    x.fillStyle = own || [0, 2, 4].includes(color) ? "#0a1230" : "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
     let size = row ? 112 : 130; do x.font = `800 ${(size -= 6)}px Saira,sans-serif`; while (x.measureText(name).width > 490); x.fillText(name, 256, row ? 62 : 84); if (rank) star(x, 256, 134, 18, rank); if (cell) { x.font = "800 58px Saira,sans-serif"; x.fillText("H2", rank ? 440 : 256, 134); } tex.needsUpdate = true;
   };
   return g;
@@ -110,17 +113,17 @@ const TALL = { rear: [-14, 1.6, 30], front: [13, 1.6, 30], motor: [-20, 2.2, 47]
 const LIE = { rshock: [0, 0, PI / 2], fshock: [0, 0, PI / 2], fl: [-PI / 2, 0, 0], fr: [-PI / 2, 0, 0], rl: [-PI / 2, 0, 0], rr: [-PI / 2, 0, 0], pinion: [-PI / 2, 0, 0] };
 const TOOL = { rear: [V(-AX + 1.5, 7.6, 1.8), V(0, 1, 0)], front: [V(AX + 1.5, 7.6, 1.8), V(0, 1, 0)], motor: [V(-3.9, 8.8, 4), V(0, 0, 1)], fl: [V(AX, 5.5, -16), V(0, 0, -1)], fr: [V(AX, 5.5, 16), V(0, 0, 1)], rl: [V(-AX, 5.5, -16), V(0, 0, -1)], rr: [V(-AX, 5.5, 16), V(0, 0, 1)] };
 
-const CROWN = -1; let king = false, mine = null, out = null; // the leader of the weekly board wears the crown, and only on their own screen
+const CROWN = -1; let king = false, mine = null, out = null, suit = null; // the leader of the weekly board wears the crown, and only on their own screen
 const trim = (at, b) => { at.body.userData.dress(b.color, b.name, b.rank, b.cell); at.body.userData.topper(king && b === mine ? CROWN : b.topper || 0); at.body.userData.extras(b.extras || 0); for (const w of WHEELS) at[w].userData.gold(!!(b.extras & 8)); };
 function truck(b) { const t = new T.Group(), at = {}; t.add(chassis()); for (const p of PARTS) { at[p.id] = make(p.id, b); at[p.id].position.copy(HOME[p.id]); if (p.id === "fl" || p.id === "rl") at[p.id].rotation.y = PI; t.add(at[p.id]); } t.add(make("bumper", b)); t.userData.at = at; return t; }
 const OWN = { body: 4, bumper: 5, rear: 0, front: 0, rshock: 1, fshock: 1, motor: 2, fl: 3, fr: 3, rl: 3, rr: 3 }; // which grade a part follows
-function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? part("power" + (b.cell || 0), 3) : id === "body" ? body(up) : id === "bumper" ? part("bumper" + up, up) : WHEELS.includes(id) ? wheel(up) : shocks(up); }
+function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? part("power" + (b.cell || 0), 3) : id === "body" ? body(up, b === mine ? suit : null) : id === "bumper" ? part("bumper" + up, up) : WHEELS.includes(id) ? wheel(up) : shocks(up); }
 
 // A small studio for the metals to reflect: bright panels in a deep blue room.
 export function studio(gl) {
   const room = new T.Scene(), glow = (c, k) => { const m = new T.MeshBasicMaterial({ color: c }); m.color.multiplyScalar(k); m.side = T.DoubleSide; return m; }, wall = (w, h, c, k, ...at) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), glow(c, k)); m.position.set(...at); m.lookAt(0, 0, 0); room.add(m); };
   room.background = new T.Color(0x2a3f8f); wall(14, 8, 0xffffff, 5, 0, 12, 4); wall(5, 12, 0xffffff, 3.2, -12, 3, 6); wall(4, 12, 0xffe2b0, 2.6, 12, 4, 5); wall(10, 4, 0xffffff, 2, 0, 3, -13); wall(30, 30, 0x0a1230, 1, 0, -9, 0);
-  const pm = new T.PMREMGenerator(gl), env = pm.fromScene(room, 0.03).texture; for (const m of metals) m.envMap = env; pm.dispose();
+  const pm = new T.PMREMGenerator(gl), env = pm.fromScene(room, 0.03).texture; for (const m of metals) m.envMap = env; sky = env; pm.dispose();
 }
 export { chassis, axle, shocks, motor, part, wheel, body, HOME, M, V }; // for fuel-scene.js
 export function scene(canvas, on) {
@@ -305,6 +308,7 @@ export function scene(canvas, on) {
   const api = {
     load(b) { mine = build = b; lifted = false; driver.visible = false; setPinion(); for (const id in OWN) remake(id); remake("battery"); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
     dress() { trim(parts, build); dirty = true; },
+    suit(design) { suit = design; remake("body"); if (build.on.includes("body") && !lifted) seat("body"); api.dress(); }, // your own design, or null for the standard body
     power() { remake("battery"); if (build.on.includes("battery")) seat("battery"); dirty = true; },
     pinion() { setPinion(); if (build.on.includes("pinion")) slide(build.mesh); dirty = true; },
     upgrade(k) { const ids = Object.keys(OWN).filter((i) => OWN[i] === k); ids.forEach(remake); api.dress(); for (const i of ids) if (build.on.includes(i)) seat(i); burst(ids, ["#a3abc0", "#ffffff", "#ff5b6b", "#c9b8ff"][build.up[k]]); },
