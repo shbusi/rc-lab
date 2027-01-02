@@ -42,3 +42,7 @@ test("banked stretches count more each time, and can't be padded", async () => {
   assert.equal(board.add("a", link(), [base, [5, 1, 0], [5, 1, 0]], NOW).me.score, 10 + 7 * 2 + 7 * 3); assert.ok(board.add("b", link(), [base, one], NOW).me);
   for (const run of [[], [base, [one[0] + 1, 0, 0]], [base, [1, 1]], Array(B.MOST + 2).fill(base), {}, "x", null]) assert.equal(board.add("x", link(), run, NOW).error, "bad");
 });
+test("a hydrogen drive may bring back more than a battery drive, and only with a hydrogen link", async () => {
+  const { board } = await start(), up = [0, 0, 0, 0, 0, 0], most = B.limit(up, 0, 1);
+  assert.equal(board.add("a", link(), [most], NOW).error, "bad"); assert.equal(board.add("a", link({ cell: 1 }), [most], NOW).me.score, B.worth(most));
+});

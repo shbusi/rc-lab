@@ -9,7 +9,7 @@
     { id: "pinion", name: "Pinion", needs: ["motor"], turn: "motor" },
     { id: "rshock", name: "Rear shocks", needs: ["rear"] },
     { id: "fshock", name: "Front shocks", needs: ["front"] },
-    { id: "battery", name: "Battery", needs: [] },
+    { id: "battery", name: "Power pack", needs: [] },
     { id: "fl", name: "Front left wheel", needs: ["front"], turn: "fl" },
     { id: "fr", name: "Front right wheel", needs: ["front"], turn: "fr" },
     { id: "rl", name: "Rear left wheel", needs: ["rear"], turn: "rl" },
@@ -20,7 +20,7 @@
   const TURNS = ["rear", "front", "motor", ...WHEELS];
   const PINIONS = [16, 17, 18, 19, 20], COLORS = 6, SNUG = [55, 85], MESH = [38, 62], FEET = 132;
 
-  const fresh = () => ({ name: "", color: 0, pinion: 18, mesh: 15, turns: {}, on: [], extras: 0, up: [0, 0, 0, 0, 0, 0], topper: 0, rank: 0 });
+  const fresh = () => ({ name: "", color: 0, pinion: 18, mesh: 15, turns: {}, on: [], extras: 0, up: [0, 0, 0, 0, 0, 0], topper: 0, rank: 0, cell: 0 });
   const KINDS = ["bolt", "spring", "gear"], DRIVE = { seconds: 30, speed: 165, half: 40 };
   // Things to make from what you collect. They change how the truck looks, never how fast it is, so races stay fair.
   const EXTRAS = [
@@ -40,8 +40,11 @@
     { name: "Body panels", shot: "shell", does: "Lighter, so each drive lasts longer" },
     { name: "Bumpers", shot: "ends", does: "Knocks rocks out of the way" },
   ];
+  // What drives the motor, free to swap. Hydrogen drives longer, so it brings back more. Battery is faster, turns quicker and shakes off a rock sooner, which pays on the extra stretches. Like the grades, it counts on the trail only, never in a race.
+  const CELLS = [{ name: "Battery", speed: 1, time: 1, slow: 1, turn: 1 }, { name: "Hydrogen", speed: 0.9, time: 1.2, slow: 1.8, turn: 0.9 }];
+  // rush: the speed on the extra stretches, the same for both, because their pieces are the same for everyone
   // guard: rocks the bumpers take on the extra stretches, for all of them together
-  const perks = ([arms, shocks, motor, wheels, body = 0, bumpers = 0]) => ({ seconds: DRIVE.seconds + body * 2, smash: [0, 2, 4, 7][bumpers], guard: bumpers, reach: 15 + arms * 3, slow: [0.9, 0.65, 0.42, 0.2][shocks], lose: [2, 2, 1, 0][shocks], speed: DRIVE.speed * (1 + motor * 0.07), turn: 150 + wheels * 22 });
+  const perks = ([arms, shocks, motor, wheels, body = 0, bumpers = 0], cell = 0) => ({ seconds: Math.round((DRIVE.seconds + body * 2) * CELLS[cell].time), smash: [0, 2, 4, 7][bumpers], guard: bumpers, reach: 15 + arms * 3, slow: [0.9, 0.65, 0.42, 0.2][shocks] * CELLS[cell].slow, lose: [2, 2, 1, 0][shocks], speed: DRIVE.speed * (1 + motor * 0.07) * CELLS[cell].speed, rush: DRIVE.speed * (1 + motor * 0.07), turn: (150 + wheels * 22) * CELLS[cell].turn });
   // Sideways movement on the trail: a spring with no overshoot, worked out exactly so it feels the same at any frame rate. turn is the top sideways speed.
   const swerve = (z, vz, want, turn, dt) => { const w = turn / 14, far = (turn * Math.E) / w, gap = Math.max(-far, Math.min(far, z - want)), goal = z - gap, c = (vz + w * gap) * dt, fade = Math.exp(-w * dt); return [goal + (gap + c) * fade, (vz - w * c) * fade]; };
   // Roof toppers. Every drive has one crate, and a crate never holds one you already have. Looks only, like the extras.
@@ -57,7 +60,7 @@
   const canMake = (stash, e) => KINDS.every((k) => (stash[k] || 0) >= (e.cost[k] || 0));
   const pay = (stash, e) => Object.fromEntries(KINDS.map((k) => [k, (stash[k] || 0) - (e.cost[k] || 0)]));
   // What lies on the trail: a winding line of pieces, with rocks beside it, never on it. The same seed gives the same trail.
-  const TRAIL = (DRIVE.seconds + 6) * DRIVE.speed * 1.22; // long enough for the fastest truck on the longest drive
+  const TRAIL = (DRIVE.seconds + 6) * DRIVE.speed * 1.32; // long enough for the fastest truck on the longest drive
   const dice = (seed) => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   function course(seed) {
     const rnd = dice(seed), out = [], end = TRAIL, reach = DRIVE.half - 8; let z = 0, goal = 0;
@@ -86,7 +89,7 @@
   // Points for a drive on the weekly board, and the most a truck could pick up: every trail has the same pieces at the same distances.
   const POINTS = [1, 2, 5], worth = (got) => got.reduce((s, v, i) => s + v * POINTS[i], 0);
   const total = (run) => run.reduce((s, got, n) => s + worth(got) * (n ? n + 1 : 1), 0); // run: pieces from the drive, then from each stretch that was banked
-  const limit = (up, n = 0) => { if (n) { const all = stretch(1, n); return KINDS.map((k) => all.filter((i) => i.kind === k).length); } const p = perks(up), near = course(1).filter((i) => i.x <= p.speed * p.seconds + 22); return KINDS.map((k) => near.filter((i) => i.kind === k).length); };
+  const limit = (up, n = 0, cell = 0) => { if (n) { const all = stretch(1, n); return KINDS.map((k) => all.filter((i) => i.kind === k).length); } const p = perks(up, cell), near = course(1).filter((i) => i.x <= p.speed * p.seconds + 22); return KINDS.map((k) => near.filter((i) => i.kind === k).length); };
   // Parts still missing before this one can go on.
   const missing = (b, id) => PART[id].needs.filter((n) => !b.on.includes(n));
   const grip = (v) => (!(v >= SNUG[0]) ? "loose" : v > SNUG[1] ? "tight" : "snug");
@@ -123,14 +126,14 @@
   const ahead = (a, b) => (a.stop === null && b.stop === null ? b.time - a.time : (a.stop ?? 2) - (b.stop ?? 2));
 
   const cleanName = (s) => String(s).toUpperCase().replace(/[^A-Z0-9 ]/g, "").replace(/ +/g, " ").trimStart().slice(0, 10);
-  // A finished build as link text: 1_NAME_color_pinion_mesh_turns, then extras and material grades if it has any, then topper and rank if it has any. Anything out of range is refused.
-  const encode = (b) => ["1", cleanName(b.name).trim().replace(/ /g, "-"), b.color, b.pinion, Math.round(b.mesh), TURNS.map((t) => Math.round(b.turns[t])).join("."), ...(b.extras || b.up.some(Boolean) || b.topper || b.rank ? [b.extras, b.up.join("")] : []), ...(b.topper || b.rank ? [b.topper, b.rank] : [])].join("_");
+  // A finished build as link text: 1_NAME_color_pinion_mesh_turns, then extras and material grades if it has any, then topper and rank if it has any, then 1 for hydrogen. Anything out of range is refused.
+  const encode = (b) => ["1", cleanName(b.name).trim().replace(/ /g, "-"), b.color, b.pinion, Math.round(b.mesh), TURNS.map((t) => Math.round(b.turns[t])).join("."), ...(b.extras || b.up.some(Boolean) || b.topper || b.rank || b.cell ? [b.extras, b.up.join("")] : []), ...(b.topper || b.rank || b.cell ? [b.topper, b.rank] : []), ...(b.cell ? [1] : [])].join("_");
   function decode(s) {
-    const m = /^1_([A-Z0-9-]{0,10})_(\d)_(\d\d)_(\d{1,3})_(\d{1,3}(?:\.\d{1,3}){6})(?:_(\d\d?)_([0-3]{4}(?:[0-3]{2})?)(?:_(\d\d?)_([0-5]))?)?$/.exec(String(s));
+    const m = /^1_([A-Z0-9-]{0,10})_(\d)_(\d\d)_(\d{1,3})_(\d{1,3}(?:\.\d{1,3}){6})(?:_(\d\d?)_([0-3]{4}(?:[0-3]{2})?)(?:_(\d\d?)_([0-5])(?:_(1))?)?)?$/.exec(String(s));
     if (!m) return null;
-    const t = m[5].split(".").map(Number), b = { ...fresh(), name: cleanName(m[1].replace(/-/g, " ")), color: +m[2], pinion: +m[3], mesh: +m[4], turns: Object.fromEntries(TURNS.map((k, i) => [k, t[i]])), on: PARTS.map((p) => p.id), extras: +(m[6] || 0), up: [...(m[7] || "").padEnd(6, "0")].map(Number), topper: +(m[8] || 0), rank: +(m[9] || 0) };
+    const t = m[5].split(".").map(Number), b = { ...fresh(), name: cleanName(m[1].replace(/-/g, " ")), color: +m[2], pinion: +m[3], mesh: +m[4], turns: Object.fromEntries(TURNS.map((k, i) => [k, t[i]])), on: PARTS.map((p) => p.id), extras: +(m[6] || 0), up: [...(m[7] || "").padEnd(6, "0")].map(Number), topper: +(m[8] || 0), rank: +(m[9] || 0), cell: +(m[10] || 0) };
     return b.extras < 16 && b.topper <= TOPPERS.length && b.color < COLORS && PINIONS.includes(b.pinion) && b.mesh <= 100 && t.every((v) => v <= 120) ? b : null;
   }
-  const api = { MOST, pace, stretch, total, POINTS, worth, limit, TOPPERS, RANKS, ALL, has, open, points, rank, TRAIL, PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
+  const api = { CELLS, MOST, pace, stretch, total, POINTS, worth, limit, TOPPERS, RANKS, ALL, has, open, points, rank, TRAIL, PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
   if (typeof module !== "undefined") module.exports = api; else root.Build = api;
 })(this);

@@ -19,7 +19,7 @@ RED = look((0.75, 0.02, 0.03), 0.35, 0); ACCENT = [RED, RED, look((1, 0.62, 0), 
 REST = {"S": look((0.75, 0.77, 0.8), 0.22), "D": look((0.02, 0.022, 0.03), 0.5, 0), "C": look((0.95, 0.36, 0.14), 0.25), "P": look((1, 0.62, 0), 0.3, 0),
         "W": look((0.01, 0.02, 0.06), 0.08, 0), "H": look((0.95, 0.97, 1), 0.2, 0), "T": look((0.8, 0.01, 0.03), 0.3, 0)}
 TRAIL = {"bolt": 1, "spring": 2, "gear": 3}; LILAC = look((0.5, 0.24, 1), 0.2)
-POSE = {"wheel": (0, 0, 22), "shock": (0, 24, 12), "arm": (-62, 0, 32), "motor": (0, 0, 48), "bolt": (0, 28, 0), "spring": (0, 28, 0), "gear": (0, 0, 30), "body": (0, 0, -42), "bumper": (0, 0, -58), "top": (0, 0, -62), "crate": (0, 0, -32), "champ": (0, 0, -20)}
+POSE = {"wheel": (0, 0, 22), "shock": (0, 24, 12), "arm": (-62, 0, 32), "motor": (0, 0, 48), "bolt": (0, 28, 0), "spring": (0, 28, 0), "gear": (0, 0, 30), "body": (0, 0, -42), "bumper": (0, 0, -58), "top": (0, 0, -62), "crate": (0, 0, -32), "champ": (0, 0, -20), "power": (0, 0, -40)}
 # The colors of heated metal as a strip. Each point finds its color on it by its place along the strip.
 Image.fromarray(np.array([[[round(255 * c) for c in srgb(heat(i / 255))] for i in range(256)]] * 4, "u1")).save(work / "heat.png")
 along = np.array([heat(i / 255) for i in range(256)])
@@ -34,7 +34,7 @@ def card(name):
         p = np.array(at["POSITION"], float); p = np.c_[p[:, 0], -p[:, 2], p[:, 1]] # z up, as Bob has it
         if kind == "bumper": tri = tri[(p[tri][:, :, 0] > 0).all(1)] # the front one is enough
         groups.append((mat, p, tri, at.get("COLOR_0")))
-    used = np.concatenate([p[np.unique(t)] for _, p, t, _ in groups]); size = 0.2 if kind in ("body", "bumper") else 1; mid = used.mean(0) if kind in ("body", "bumper", "top", "crate", "champ") else 0
+    used = np.concatenate([p[np.unique(t)] for _, p, t, _ in groups]); size = 0.2 if kind in ("body", "bumper") else 1; mid = used.mean(0) if kind in ("body", "bumper", "top", "crate", "champ", "power") else 0
     place = lambda p: (p - mid) * size @ turn[:3, :3].T
     text = ""
     for i, (mat, p, tri, hot) in enumerate(groups):

@@ -78,3 +78,13 @@ test("steering is quick, never overshoots, and feels the same at any frame rate"
   for (const t of [0.1, 0.2, 0.4]) assert.ok(Math.abs(go(30, t).z - go(120, t).z) < 0.5);
   assert.ok(go(60, 0.3).z > 24, "most of the way in 0.3 s"); assert.ok(go(60, 0.2, B.perks([0, 0, 0, 3]).turn).z > go(60, 0.2).z);
 });
+test("battery and hydrogen each have their own strength, and races ignore both", () => {
+  for (const up of [[0, 0, 0, 0, 0, 0], [3, 3, 3, 3, 3, 3]]) {
+    const a = B.perks(up, 0), h = B.perks(up, 1); assert.deepEqual(B.perks(up), a);
+    assert.ok(h.seconds > a.seconds && h.speed < a.speed && h.turn < a.turn && h.slow > a.slow); assert.equal(h.rush, a.speed);
+    const more = (h.speed * h.seconds) / (a.speed * a.seconds); assert.ok(more > 1.04 && more < 1.12, String(more)); assert.ok(h.speed * h.seconds <= B.course(1).at(-1).x + 60, "the trail must not run out of pieces");
+    assert.ok(B.worth(B.limit(up, 0, 1)) > B.worth(B.limit(up, 0))); assert.deepEqual(B.limit(up, 2, 1), B.limit(up, 2));
+  }
+  for (const b of [good({ cell: 1 }), good({ cell: 1, topper: 4, rank: 2, up: [1, 2, 3, 0, 1, 2] })]) { assert.deepEqual(B.decode(B.encode(b)), b); assert.deepEqual(B.race(b), B.race({ ...b, cell: 0 })); }
+  assert.ok(!B.encode(good({ rank: 1 })).endsWith("_0_1_0")); assert.equal(B.decode(B.encode(good({ cell: 1 })).slice(0, -1) + "2"), null);
+});

@@ -1,13 +1,13 @@
 // The steps of the build bench: pick a part, tighten it, set the gears, paint the body, race.
 import { scene, loadKit, star, COLORS } from "./build-scene.js";
-const { PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, MOST, pace, stretch, total, worth, TOPPERS, RANKS, ALL, has, open, points, rank, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
+const { CELLS, PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, MOST, pace, stretch, total, worth, TOPPERS, RANKS, ALL, has, open, points, rank, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
 const $ = (i) => document.getElementById(i), panel = $("panel"), KEY = "rc-build", COLOR_NAMES = ["Yellow", "Red", "Orange", "Teal", "White", "Purple"];
 const HOUSE = decode("1_SHOP-TRUCK_4_17_58_66.74.62.78.66.72.80");
 let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, found = 0, wk = null, pid = null, king = null, lead = null, step = "bench", bench, rival = null;
 
 try {
   const o = JSON.parse(localStorage.getItem(KEY)), f = fresh();
-  if (o && o.b) b = { name: cleanName(o.b.name || ""), color: COLORS[o.b.color] ? +o.b.color : 0, pinion: PINIONS.includes(o.b.pinion) ? o.b.pinion : f.pinion, mesh: o.b.mesh >= 0 && o.b.mesh <= 100 ? +o.b.mesh : f.mesh, turns: Object.fromEntries(Build.TURNS.filter((t) => o.b.turns?.[t] >= 0 && o.b.turns[t] <= 120).map((t) => [t, +o.b.turns[t]])), on: [], extras: 0, up: f.up.map((x, i) => (GRADES[o.b.up?.[i]] ? +o.b.up[i] : 0)), topper: 0, rank: 0 };
+  if (o && o.b) b = { name: cleanName(o.b.name || ""), color: COLORS[o.b.color] ? +o.b.color : 0, pinion: PINIONS.includes(o.b.pinion) ? o.b.pinion : f.pinion, mesh: o.b.mesh >= 0 && o.b.mesh <= 100 ? +o.b.mesh : f.mesh, turns: Object.fromEntries(Build.TURNS.filter((t) => o.b.turns?.[t] >= 0 && o.b.turns[t] <= 120).map((t) => [t, +o.b.turns[t]])), on: [], extras: 0, up: f.up.map((x, i) => (GRADES[o.b.up?.[i]] ? +o.b.up[i] : 0)), topper: 0, rank: 0, cell: o.b.cell === 1 ? 1 : 0 };
   for (const p of PARTS) if (o?.b?.on?.includes(p.id) && !missing(b, p.id).length) b.on.push(p.id);
   if (o?.best > 0) best = o.best;
   for (const k of KINDS) if (o?.stash?.[k] > 0) stash[k] = Math.floor(o.stash[k]);
@@ -80,7 +80,7 @@ function put(id) {
 }
 // On a phone the buttons can push the bench out of sight: bring it back before something happens there.
 const inView = () => { if ($("game").getBoundingClientRect().top < 0) $("game").scrollIntoView(); };
-function job(id, fixing) { inView(); if (id === "pinion") return gears(fixing); if (PART[id].turn) return tighten(id, fixing); if (id === "body") return paint(true); home(`${PART[id].name} on.`); }
+function job(id, fixing) { inView(); if (id === "pinion") return gears(fixing); if (id === "battery") return power(fixing); if (PART[id].turn) return tighten(id, fixing); if (id === "body") return paint(true); home(`${PART[id].name} on.`); }
 const finish = (id, fixing) => { save(); if (fixing) { bench.lift(false); ready(`${PART[id].name} fixed.`); } else home(`${PART[id].name} on.`); };
 
 const WORD = { loose: "Loose", snug: "Snug", tight: "Too tight" };
@@ -121,6 +121,15 @@ function gears(fixing) {
   $("set").onclick = () => { save(); tighten("pinion", fixing); };
 }
 
+const CELL = ["Faster and turns quicker. Best for extra stretches.", "Slower, but brings back more. Rocks cost more time."];
+function power(fixing) {
+  bench.focus("battery"); bench.tool(null);
+  show("power", `<h2>Battery or hydrogen?</h2><div class="cells">${CELLS.map((c, i) => `<button type="button" data-cell="${i}"><img src="img/parts/power${i}.webp" alt="" width="96" height="96"><span><b>${c.name}, ${perks(b.up, i).seconds} s drives</b><span>${CELL[i]}</span></span></button>`).join("")}</div><p style="margin:12px 0 0"><button type="button" class="go" id="set">${fixing ? "Done" : "Next"}</button></p><p class="small" style="margin:12px 0 0">A fuel cell makes electricity from hydrogen and air, and only water comes out. Races are the same with both, and you can swap any time.</p>`);
+  const draw = () => panel.querySelectorAll("[data-cell]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.cell === b.cell)); draw();
+  panel.querySelectorAll("[data-cell]").forEach((x) => (x.onclick = () => { if (b.cell === +x.dataset.cell) return; b.cell = +x.dataset.cell; snap(); bench.power(); bench.dress(); save(); draw(); }));
+  $("set").onclick = () => { save(); if (fixing) { bench.lift(false); ready(`It runs on ${b.cell ? "hydrogen" : "a battery"}.`); } else home(`${CELLS[b.cell].name} on.`); };
+}
+
 function paint(first) {
   bench.near();
   show("paint", `<h2>${first ? "Make it yours" : "Name and color"}</h2><div class="cols"><div><label for="name">Name on the door</label><input type="text" id="name" maxlength="10" autocomplete="off" spellcheck="false"></div>
@@ -135,8 +144,8 @@ function paint(first) {
 function ready(said) {
   inView();  bench.home(); bench.tool(null); bench.near(); const foe = rival || HOUSE;
   show("ready", `<h2>${esc(called(b, "Your truck"))} is ready</h2><p role="status">${RANKS[b.rank].name}. ${said ? said + " " : ""}${rival ? `You're up against ${esc(called(rival, "your friend"))}${rival.rank ? `, ${RANKS[rival.rank].name}` : ""}.` : "You're up against the shop truck."}${best ? ` Your best is ${sec(best)}.` : ""}</p>
-<div class="row"><button type="button" class="go" id="race">Race ${esc(called(foe, "your friend"))}</button><button type="button" class="go alt" id="drive">Collect parts</button><button type="button" id="box">Workshop</button><button type="button" id="shelf">Collection</button><button type="button" id="week">Weekly board</button><button type="button" id="regear">Change the gears</button><button type="button" id="repaint">Name and color</button><button type="button" class="plain" id="over">Start over</button></div>`);
-  $("race").onclick = go; $("drive").onclick = collect; $("box").onclick = () => workshop(); $("shelf").onclick = () => shelf(); $("week").onclick = () => weekly(); $("regear").onclick = () => fix("pinion"); $("repaint").onclick = () => paint(false); $("over").onclick = restart;
+<div class="row"><button type="button" class="go" id="race">Race ${esc(called(foe, "your friend"))}</button><button type="button" class="go alt" id="drive">Collect parts</button><button type="button" id="box">Workshop</button><button type="button" id="shelf">Collection</button><button type="button" id="week">Weekly board</button><button type="button" id="regear">Change the gears</button><button type="button" id="repower">Battery or hydrogen</button><button type="button" id="repaint">Name and color</button><button type="button" class="plain" id="over">Start over</button></div>`);
+  $("race").onclick = go; $("drive").onclick = collect; $("box").onclick = () => workshop(); $("shelf").onclick = () => shelf(); $("week").onclick = () => weekly(); $("regear").onclick = () => fix("pinion"); $("repower").onclick = () => fix("battery"); $("repaint").onclick = () => paint(false); $("over").onclick = restart;
 }
 
 // Collecting: the truck drives itself, one thumb (or the arrow keys) steers.
@@ -166,7 +175,7 @@ function collect() {
   wheel("Slide to steer"); const sum = (got) => Object.fromEntries(KINDS.map((k) => [k, got.filter((g) => g === k).length]));
   bench.drive(car, run, course(Date.now()), () => { const now = performance.now(), dt = Math.min(0.1, (now - beat) / 1000); beat = now; if (keys) put(aim + keys * 2.7 * dt); return aim; }, (t, last, got, what) => {
     if (what === "crash") { beep(110, 420, "sawtooth", 0.11, 38); navigator.vibrate?.([80, 40, 120]); } else if (what === "rock") { row = 0; beep(90, 220, "sawtooth", 0.09, 45); navigator.vibrate?.(60); } else if (what === "smash") { gain("smash", [1, 0.9, 1.08][hits++ % 3]); navigator.vibrate?.(25); } else if (what === "crate") { crate = true; gain("upgrade", 1.12); navigator.vibrate?.([20, 30, 40]); } else if (what) { if (what === "bolt") { row = t - lastBolt < 1.2 ? Math.min(row + 1, CLIMB.length - 1) : 0; lastBolt = t; gain("bolt", CLIMB[row]); } else gain(what); navigator.vibrate?.(8); }
-    const s = sum(got), text = leg ? `<div>Stretch ${leg}, points x${leg + 1}</div><div class="got"><span>${atStake() + worth(counts(got)) * (leg + 1)} at stake</span><span>${total(pots)} safe</span></div>` : `<div>${Math.ceil(perks(car.up).seconds - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}${crate ? "<span>1 crate</span>" : ""}</div>`;
+    const s = sum(got), text = leg ? `<div>Stretch ${leg}, points x${leg + 1}</div><div class="got"><span>${atStake() + worth(counts(got)) * (leg + 1)} at stake</span><span>${total(pots)} safe</span></div>` : `<div>${Math.ceil(perks(car.up, car.cell).seconds - t)} s</div><div class="got">${KINDS.map((k) => `<span>${n(k, s[k]).split(" ").filter((w, i) => i !== 1).join(" ")}</span>`).join("")}${crate ? "<span>1 crate</span>" : ""}</div>`;
     heart(what === "crash" || !leg ? 0 : atStake() + worth(counts(got)) * (leg + 1)); if (text !== shown) clock.innerHTML = shown = text;
   }, ended);
   // After the drive: the points so far are safe. Extra stretches pay more each time, but what they earn is only yours once you bank it.

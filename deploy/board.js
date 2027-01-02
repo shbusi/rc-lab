@@ -27,7 +27,7 @@ export function makeBoard(sql, B) {
     // Adds a drive. The points are worked out here, and refused when that truck could not have earned them.
     // `run` holds the pieces of the drive, then of each extra stretch that was banked.
     add(who, build, run, now) {
-      const b = B.decode(build), week = monday(now), fits = (got, n) => { const most = B.limit(b.up, n); return Array.isArray(got) && got.length === 3 && got.every((v, i) => Number.isInteger(v) && v >= 0 && v <= most[i]); };
+      const b = B.decode(build), week = monday(now), fits = (got, n) => { const most = B.limit(b.up, n, b.cell); return Array.isArray(got) && got.length === 3 && got.every((v, i) => Number.isInteger(v) && v >= 0 && v <= most[i]); };
       if (!b || !Array.isArray(run) || !run.length || run.length > B.MOST + 1 || !run.every(fits)) return { error: "bad" };
       if (!nameOk(b.name)) return { error: "name" };
       const score = B.total(run), row = [b.name.trim(), b.color, b.topper, b.rank];

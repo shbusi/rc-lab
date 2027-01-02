@@ -27,7 +27,7 @@ function gear(teeth, width, mat, hole = 0.35) {
 // Graded parts and trail pieces, modelled with Bob by tools/bob/parts.py. A GLB is a short JSON list followed by raw numbers.
 const kit = {};
 export async function loadKit() {
-  const res = await fetch("models/truck-parts.glb?v=6"); if (!res.ok) throw new Error("parts: " + res.status);
+  const res = await fetch("models/truck-parts.glb?v=7"); if (!res.ok) throw new Error("parts: " + res.status);
   const buf = await res.arrayBuffer(), size = new DataView(buf).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, size)));
   const read = (i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type]; return new { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType](buf, 28 + size + (v.byteOffset || 0) + (a.byteOffset || 0), n); };
   for (const n of j.nodes) kit[n.name] = j.meshes[n.mesh].primitives.map((p) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(read(p.attributes.POSITION), 3)); g.setAttribute("normal", new T.BufferAttribute(read(p.attributes.NORMAL), 3)); if ("COLOR_0" in p.attributes) g.setAttribute("color", new T.BufferAttribute(read(p.attributes.COLOR_0), 4, j.accessors[p.attributes.COLOR_0].normalized)); g.setIndex(new T.BufferAttribute(read(p.indices), 1)); return [g, j.materials[p.material].name]; });
@@ -63,7 +63,6 @@ function shocks(up) {
 }
 const motor = (up) => group(part("motor" + up, up), between(V(0.8, 0.6, -3), V(3.2, 1.6, -3.4), 0.25, red), between(V(-0.8, 0.6, -3), V(3.2, 2.2, -3.2), 0.25, black));
 const pinion = (t) => group(gear(t, 1.3, brass, 0.28), mesh(new T.CylinderGeometry(0.72, 0.72, 0.9, 20), brass, 0, 0, 1, PI / 2));
-const battery = () => group(box(12.4, 3.4, 4.7, orange), box(12.5, 1.2, 4.8, rim, 0, 0.2, 0), box(0.5, 3.6, 4.9, black, -3.5, 0, 0), box(0.5, 3.6, 4.9, black, 3.5, 0, 0), between(V(-6, 0.8, 0.9), V(-8, 2, 1.2), 0.3, red), between(V(-6, 0.8, -0.9), V(-8, 2, -0.6), 0.3, black));
 function wheel(up) {
   const tyre = mesh(new T.LatheGeometry([[3, -2.7], [4.6, -2.9], [5.25, -2.2], [5.3, 0], [5.25, 2.2], [4.6, 2.9], [3, 2.7]].map(([r, y]) => new T.Vector2(r, y)), 40), rubber, 0, 0, 0, PI / 2);
   const lugs = new T.InstancedMesh(new T.BoxGeometry(0.75, 0.6, 1.7), rubber, 60), d = new T.Object3D();
@@ -87,10 +86,10 @@ function body(up) {
   g.add(flag, bar, wing); g.userData.extras = (n) => [flag, bar, wing].forEach((o, i) => (o.visible = !!(n & (1 << i))));
   const hat = new T.Group(); hat.position.set(-1.4, [13.5, 13.7, 13.35, 13.15][up], 0); g.add(hat);
   g.userData.topper = (n) => { if (hat.userData.n === n) return; hat.userData.n = n; hat.clear(); if (n) hat.add(part(n === CROWN ? "champ" : "top" + n, 3)); };
-  g.userData.dress = (color, name, rank = 0) => {
+  g.userData.dress = (color, name, rank = 0, cell = 0) => { const row = rank || cell; // a second line for the stars and the hydrogen mark
     paint.color.set(COLORS[color]); const x = c.getContext("2d"); x.clearRect(0, 0, 512, 160);
     x.fillStyle = [0, 2, 4].includes(color) ? "#0a1230" : "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
-    let size = rank ? 112 : 130; do x.font = `800 ${(size -= 6)}px Saira,sans-serif`; while (x.measureText(name).width > 490); x.fillText(name, 256, rank ? 62 : 84); if (rank) star(x, 256, 134, 18, rank); tex.needsUpdate = true;
+    let size = row ? 112 : 130; do x.font = `800 ${(size -= 6)}px Saira,sans-serif`; while (x.measureText(name).width > 490); x.fillText(name, 256, row ? 62 : 84); if (rank) star(x, 256, 134, 18, rank); if (cell) { x.font = "800 58px Saira,sans-serif"; x.fillText("H2", rank ? 440 : 256, 134); } tex.needsUpdate = true;
   };
   return g;
 }
@@ -112,10 +111,10 @@ const LIE = { rshock: [0, 0, PI / 2], fshock: [0, 0, PI / 2], fl: [-PI / 2, 0, 0
 const TOOL = { rear: [V(-AX + 1.5, 7.6, 1.8), V(0, 1, 0)], front: [V(AX + 1.5, 7.6, 1.8), V(0, 1, 0)], motor: [V(-3.9, 8.8, 4), V(0, 0, 1)], fl: [V(AX, 5.5, -16), V(0, 0, -1)], fr: [V(AX, 5.5, 16), V(0, 0, 1)], rl: [V(-AX, 5.5, -16), V(0, 0, -1)], rr: [V(-AX, 5.5, 16), V(0, 0, 1)] };
 
 const CROWN = -1; let king = false, mine = null, out = null; // the leader of the weekly board wears the crown, and only on their own screen
-const trim = (at, b) => { at.body.userData.dress(b.color, b.name, b.rank); at.body.userData.topper(king && b === mine ? CROWN : b.topper || 0); at.body.userData.extras(b.extras || 0); for (const w of WHEELS) at[w].userData.gold(!!(b.extras & 8)); };
+const trim = (at, b) => { at.body.userData.dress(b.color, b.name, b.rank, b.cell); at.body.userData.topper(king && b === mine ? CROWN : b.topper || 0); at.body.userData.extras(b.extras || 0); for (const w of WHEELS) at[w].userData.gold(!!(b.extras & 8)); };
 function truck(b) { const t = new T.Group(), at = {}; t.add(chassis()); for (const p of PARTS) { at[p.id] = make(p.id, b); at[p.id].position.copy(HOME[p.id]); if (p.id === "fl" || p.id === "rl") at[p.id].rotation.y = PI; t.add(at[p.id]); } t.add(make("bumper", b)); t.userData.at = at; return t; }
 const OWN = { body: 4, bumper: 5, rear: 0, front: 0, rshock: 1, fshock: 1, motor: 2, fl: 3, fr: 3, rl: 3, rr: 3 }; // which grade a part follows
-function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? battery() : id === "body" ? body(up) : id === "bumper" ? part("bumper" + up, up) : WHEELS.includes(id) ? wheel(up) : shocks(up); }
+function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? part("power" + (b.cell || 0), 3) : id === "body" ? body(up) : id === "bumper" ? part("bumper" + up, up) : WHEELS.includes(id) ? wheel(up) : shocks(up); }
 
 export function scene(canvas, on) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping;
@@ -162,7 +161,7 @@ export function scene(canvas, on) {
   const look = (a, e, r, t) => { Object.assign(want, { a, e, r, t }); if (still) { Object.assign(view, { a, e, r }); view.t.copy(t); } dirty = true; };
   const whole = () => { parts.body.visible = true; (tall ? look(0.12, 0.98, 200, V(0, 0, 8)) : look(0.2, 0.8, 122 * Math.max(1, 1.7 / cam.aspect), V(1, 0, -1))); };
   const near = () => { parts.body.visible = true; look(tall ? 0.45 : 0.5, 0.42, tall ? 112 : 82, V(0, 7, 0)); };
-  const SHOT = { shell: [0.85, 0.42, 92, V(0, 9, 0)], ends: [1.05, 0.3, 84, V(6, 6, 0)], cans: [PI + 0.25, 0.62, 44, V(-3.5, 7, -1)], tyres: [0.42, 0.24, 48, V(AX - 2, 6, 10)], rear: [0.5, 0.75, 62, V(-AX, 6, 0)], front: [0.3, 0.75, 62, V(AX, 6, 0)], motor: [-0.05, 0.28, 46, V(-6, 8, 4)], fl: [PI - 0.35, 0.3, 66, V(AX, 6, -12)], rl: [PI + 0.35, 0.3, 66, V(-AX, 6, -12)], fr: [0.35, 0.3, 66, V(AX, 6, 12)], rr: [-0.35, 0.3, 66, V(-AX, 6, 12)] };
+  const SHOT = { battery: [0.35, 0.85, 50, V(6, 6, 0)], shell: [0.85, 0.42, 92, V(0, 9, 0)], ends: [1.05, 0.3, 84, V(6, 6, 0)], cans: [PI + 0.25, 0.62, 44, V(-3.5, 7, -1)], tyres: [0.42, 0.24, 48, V(AX - 2, 6, 10)], rear: [0.5, 0.75, 62, V(-AX, 6, 0)], front: [0.3, 0.75, 62, V(AX, 6, 0)], motor: [-0.05, 0.28, 46, V(-6, 8, 4)], fl: [PI - 0.35, 0.3, 66, V(AX, 6, -12)], rl: [PI + 0.35, 0.3, 66, V(-AX, 6, -12)], fr: [0.35, 0.3, 66, V(AX, 6, 12)], rr: [-0.35, 0.3, 66, V(-AX, 6, 12)] };
   const focus = (id) => { parts.body.visible = id === "shell" || id === "ends"; // it would block the view of anything inside
     const [a, e, r, t] = SHOT[id]; look(a, e, tall ? r * 1.25 : r, t); };
 
@@ -254,14 +253,17 @@ export function scene(canvas, on) {
     crate: () => { const g = part("crate", 3); g.scale.setScalar(1.2); return g; },
     rock: () => { const m = mesh(new T.SphereGeometry(8, 6, 5), stone, 0, 2, 0, 0.3, Math.random() * 6, 0.2); m.scale.y = 0.75; return group(m); },
   };
+  // A fuel cell leaves only water: drops and mist behind the truck.
+  const mist = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({ color: 0xe6f4ff, transparent: true, opacity: 0.6, depthWrite: false }), 26), drop1 = new T.Object3D(); mist.frustumCulled = mist.visible = false; trail.add(mist);
+  const breathe = (time, x, y, z, speed) => { for (let i = 0; i < 26; i++) { const k = (time * 1.5 + i / 26) % 1, side = ((i * 7) % 13) / 6 - 1; drop1.position.set(x - 25 - k * speed * 0.3, y + 4 + Math.sin(k * 2.6) * (3 + (i % 4) * 1.6), z + side * (1.5 + k * 8)); drop1.scale.setScalar(Math.max(0.001, (0.7 + (i % 3) * 0.35) * (1 - k) * Math.min(1, k * 8) * 2)); drop1.updateMatrix(); mist.setMatrixAt(i, drop1.matrix); } mist.instanceMatrix.needsUpdate = true; };
   let sharp = true; const ease01 = (k) => k * k * (3 - 2 * k);
   function drive(b, result, items, steer, tick, done) {
     for (const o of [...load.children]) load.remove(o);
     bench.visible = strip.visible = false; trail.visible = true; busy = true; world.background.set(0x06206f);
     const g = truck(b), at = g.userData.at; trim(at, b); load.add(g); out = () => trim(at, b); for (const id of ["motor", "pinion", "battery", "rshock", "fshock"]) at[id].visible = false; // the body hides these
     g.traverse((m) => { if (metals.includes(m.material)) m.castShadow = false; }); // tires and body make the shadow
-    const can = perks(b.up), put = (a) => a.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }); let list = put(items), got = [], goal = Infinity, quick = 1, crash = false, prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, smash = can.smash, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
-    const last = can.seconds * (result.stop ?? 1), fault = result.faults[0];
+    const can = perks(b.up, b.cell), put = (a) => a.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }); let list = put(items), got = [], goal = Infinity, quick = 1, crash = false, prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, smash = can.smash, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
+    mist.visible = !!b.cell && !still; const last = can.seconds * (result.stop ?? 1), fault = result.faults[0];
     // An extra stretch: the same truck rolls on over new ground, which ends after its last rock or at the first rock the bumpers can't take.
     const more = (next, faster, take) => { for (const i of list) load.remove(i.o); x %= 60; list = put(next); got = []; goal = Math.max(...next.map((i) => i.x)) + 30; quick = faster; smash = take; prev = null; time = ended = pace = slow = hop = beat = beats = 0; crash = false; busy = true; anim.push(step); };
     for (const i of list) i.o.visible = true; gl.compile(world, cam); // ready every material now, so nothing stutters when a piece first shows up
@@ -271,7 +273,7 @@ export function scene(canvas, on) {
       if (time > 0.5 && real < 0.25) { beat += real; if (++beats === 24) { const res = gl.getPixelRatio(); if (beat / beats > 0.021 && res > 1.3) { gl.setPixelRatio(Math.max(1.3, res - 0.35)); sharp = false; } beat = beats = 0; } }
       slow = Math.max(0, slow - dt); hop = Math.max(0, hop - dt);
       const extra = goal < Infinity, over = extra ? crash || x >= goal : time >= last; if (over) ended += dt;
-      pace += ((slow ? 0.45 : 1) - pace) * ease(slow ? 14 : 5); const speed = can.speed * quick * pace * Math.max(0, 1 - ended / 0.9), want = over ? z : steer() * (DRIVE.half - 4);
+      pace += ((slow ? 0.45 : 1) - pace) * ease(slow ? 14 : 5); const speed = (extra ? can.rush * quick : can.speed) * pace * Math.max(0, 1 - ended / 0.9), want = over ? z : steer() * (DRIVE.half - 4);
       x += speed * dt; [z, vz] = swerve(z, vz, want, can.turn, dt * Math.min(1, speed / 60)); look += (z - look) * ease(7);
       g.position.set(x, Math.sin((hop / 0.4) * PI) * 6, z); for (const w of WHEELS) if (at[w] !== off) at[w].rotation.z -= ((speed * dt) / 5.5) * (w === "fl" || w === "rl" ? -1 : 1);
       if (over && !extra && result.stop !== null && WHEELS.includes(fault.part) && !off) { off = at[fault.part]; load.attach(off); v = V(speed + 60, 60, fault.part.endsWith("r") ? 30 : -30); }
@@ -280,6 +282,7 @@ export function scene(canvas, on) {
       for (const i of list) { i.o.visible = i.x > x - 60 && i.x < x + 620 && !i.took; if (!i.o.visible) continue; if (i.fly) { i.fly.y -= 200 * dt; i.o.position.addScaledVector(i.fly, dt); i.o.rotateX(dt * 9); i.o.rotateZ(-dt * 7); continue; } if (i.kind !== "rock") i.o.rotation.y += dt * 2.6;
         if (over || Math.abs(i.x - x) > 22) continue; const side = Math.abs(i.z - z);
         if (i.kind === "rock") { if (side < 15 && !i.hit && smash > 0) { smash--; i.hit = true; i.fly = V(speed * 1.5, 75, (i.z >= z ? 1 : -1) * 95); tick(time, last, got, "smash"); } else if (side < 15 && !i.hit && extra) { i.hit = crash = true; tick(time, last, got, "crash"); break; } else if (side < 15 && !i.hit) { i.hit = true; slow = can.slow; hop = 0.4; if (can.lose) got.splice(-can.lose); tick(time, last, got, "rock"); } } else if (side < (i.kind === "crate" ? 24 : can.reach)) { i.took = true; i.o.visible = false; if (i.kind !== "crate") got.push(i.kind); tick(time, last, got, i.kind); } }
+      if (mist.visible) breathe(time, x, g.position.y, z, speed);
       const side = cam.aspect < 1.15; cam.position.set(x - (side ? 128 : 100), side ? 92 : 56, look * 0.6); cam.lookAt(x + (side ? 40 : 52), 4, look * 0.45); sun.position.set(x - 30, 90, 50); sun.target.position.set(x + 20, 0, 0); dirty = true;
       tick(Math.min(time, last), last, got, null); if (ended < (extra ? 1 : 1.3)) return true; busy = false; done(got, { crash, left: smash, more }); return false;
     };
@@ -296,8 +299,9 @@ export function scene(canvas, on) {
     if (dirty) { dirty = false; gl.render(world, cam); }
   }
   const api = {
-    load(b) { mine = build = b; lifted = false; driver.visible = false; setPinion(); for (const id in OWN) remake(id); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
+    load(b) { mine = build = b; lifted = false; driver.visible = false; setPinion(); for (const id in OWN) remake(id); remake("battery"); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
     dress() { trim(parts, build); dirty = true; },
+    power() { remake("battery"); if (build.on.includes("battery")) seat("battery"); dirty = true; },
     pinion() { setPinion(); if (build.on.includes("pinion")) slide(build.mesh); dirty = true; },
     upgrade(k) { const ids = Object.keys(OWN).filter((i) => OWN[i] === k); ids.forEach(remake); api.dress(); for (const i of ids) if (build.on.includes(i)) seat(i); burst(ids, ["#a3abc0", "#ffffff", "#ff5b6b", "#c9b8ff"][build.up[k]]); },
     crown(on, show) { if (king === on) return; king = on; trim(parts, build); out?.(); dirty = true; if (show) burst(["body"], "#ffd400"); },

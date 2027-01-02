@@ -345,4 +345,25 @@ for s_ in (-1, 1): ring(1.5, 0.5, 9.9, "#0b3bd9", 0, s_ * 1.7, turn=Matrix.Rotat
 ball(0.8, 0, 0, 9.3, "#0b3bd9", seg=10)
 done("crate", upright=True)
 
+# Power packs, lying along x on the tray, whose top is at z -1.7: a battery in its strap, and two hydrogen tanks feeding a fuel cell.
+side = Matrix.Rotation(math.pi / 2, "Y") # turns something made along z to lie along x
+box(-6.2, 6.2, -2.35, 2.35, -1.7, 1.7, "#ff6a13", 0.25); box(-6.26, 6.26, -2.41, 2.41, -0.55, 0.75, "#ffffff", 0.1)
+for x in (-3.5, 3.5): box(x - 0.45, x + 0.45, -2.48, 2.48, -1.7, 1.85, "D", 0.1); box(x - 0.6, x + 0.6, 0.6, 1.5, 1.8, 2.0, "S", 0.06)
+for y, c in ((-0.9, "T"), (0.5, "D")): cage([(-6, y, 0.9), (-7, y, 1.5), (-8, y * 1.3, 2.0)], 0.3, c, 2)
+done("power0", upright=True)
+for y in (-1.2, 1.2):
+    o = lathe([(0.001, -2.6), (0.5, -2.55), (0.95, -2.2), (1.12, -1.7), (1.12, 4.6), (0.95, 5.1), (0.5, 5.45), (0.001, 5.5)], "#f4f6fc", 28); o.transform(Matrix.Translation((0.6, y, -0.5)) @ side)
+    o = rod(1.16, 0.6, 2.2, "#00a3b0", 28); o.transform(Matrix.Translation((0.6, y, -0.5)) @ side)
+    o = rod(0.34, -3.3, -2.5, "S", 12); o.transform(Matrix.Translation((0.6, y, -0.5)) @ side)
+    for x in (-0.6, 4.6): ring(1.15, 0.12, 0, "D", turn=Matrix.Translation((x, y, -0.5)) @ side)
+box(-1.2, 5.4, -0.35, 0.35, -1.7, -1.1, "D", 0.08)
+cage([(-2.6, -1.2, -0.5), (-2.6, -1.2, 1.1), (-3.4, -0.5, 1.5)], 0.2, "S", 2); cage([(-2.6, 1.2, -0.5), (-2.6, 1.2, 1.1), (-3.4, 0.5, 1.5)], 0.2, "S", 2)
+box(-6.3, -5.9, -2.35, 2.35, -1.7, 2.3, "S", 0.1); box(-3.7, -3.3, -2.35, 2.35, -1.7, 2.3, "S", 0.1) # the cell: thin plates between two ends
+for i in range(7): box(-5.85 + i * 0.3, -5.67 + i * 0.3, -2.15, 2.15, -1.55, 2.1, "D" if i % 2 else "#ffc53a", 0.04)
+for y in (-1.9, 1.9):
+    for z in (-1.3, 1.9): o = rod(0.16, -6.45, -3.15, "S", 8); o.transform(Matrix.Translation((0, y, z)) @ side)
+ring(1.35, 0.2, 2.35, "D", -4.8, 0, 28, 8); rod(0.42, 2.1, 2.55, "D", 16, -4.8)
+for i in range(6): o = box(0.3, 1.25, -0.28, 0.28, 2.25, 2.4, "#00a3b0", 0.04); o.transform(Matrix.Translation((-4.8, 0, 0)) @ Matrix.Rotation(i * TAU / 6, "Z"))
+done("power1", upright=True)
+
 build(sys.argv[1], Path(sys.argv[1]) / "work", sys.argv[2])
