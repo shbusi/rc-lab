@@ -55,3 +55,7 @@ test("the fuels page has a model, a picture and a place for every part, and one 
   for (const j of F.JOBS) j.by.forEach((ids, i) => ids.forEach((id) => assert.ok(F.FUELS[i].parts.includes(id), j.name + id)));
   F.FUELS.forEach((x, i) => x.parts.forEach((id) => assert.ok(F.JOBS.some((j) => j.by[i].includes(id)), `${x.id}: ${id} has no job`)));
 });
+test("every script a page loads can be read by a browser", () => {
+  const vm = require("node:vm"), seen = new Set(EXTRA.flatMap((p) => [...read(p).matchAll(/<script(?![^>]*type="module")[^>]*src="([^":?]+\.js)/g)].map((m) => m[1]))); assert.ok(seen.size > 10);
+  for (const f of [...seen, ...fs.readdirSync(`${__dirname}/lang`).map((x) => "lang/" + x)]) assert.doesNotThrow(() => new vm.Script(read(f), { filename: f }), f);
+});
