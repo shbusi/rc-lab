@@ -13,6 +13,7 @@
 - `records.html` 기여 기록 확인 화면(메뉴에는 없고 배터리 화면에서 들어간다). `records-page.js` 영수증 검사와 목록, `fits.js` 서버와 주고받기, `ots.js` OpenTimestamps 증명 읽기와 쓰기(서버와 브라우저가 함께 쓴다)
 - `tools/bob/` 게임 부품(`parts.py`), 부품 그림(`cards.py`), 제품 그림(`product.py`)을 만드는 도구. Bob 2.0을 인터넷 없이 돌린다. 쓰는 법과 규칙은 `CLAUDE.md`.
 - `tools/blender/` 화면 없는 리눅스에서 Blender를 돌리는 도구. Bob으로 안 되는 일에만 쓴다.
+- `factory.html` 가상 공장 게임(메뉴에는 없고 `build.html`에서 들어간다). `factory.js` 규칙(작업 시간, 실수, 가격, 날마다 목표. 모두 게임용으로 정한 값이다), `factory-page.js` 화면, `factory-scene.js` 3D 공장. 가상 라인의 예측과 실제 근무 결과를 비교하고, 잰 시간을 예측에 되돌려 준다. 난이도를 바꾸면 `SHOW=1 node --test factory.test.js`로 열흘을 며칠 만에 끝내는지 본다
 - `site.css` 모든 화면이 함께 쓰는 색, 글꼴, 메뉴, 버튼. 화면별 `<style>`에는 그 화면만의 모양을 둔다. 메뉴를 바꾸면 일곱 화면을 같이 고친다(`site.test.js`가 검사한다).
 - `img/*.webp` 화면에 쓰는 그림(`-720`은 휴대폰용). 같은 이름의 `.jpg`는 원본이자 공유 미리보기용이다.
 - `count.js` 방문과 클릭 세기 (모든 화면 공용)

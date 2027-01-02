@@ -5,8 +5,8 @@ import B from "./rules.js"; // build.js, wrapped by deploy.sh
 import R from "./packs.js"; // batteries.js, wrapped by deploy.sh
 import { makeBoard } from "./board.js";
 import { makeRecords } from "./records.js";
-const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records"], STYLES = ["speed", "stencil", "burst"];
-const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"] };
+const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records", "factory"], STYLES = ["speed", "stencil", "burst"];
+const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"], shift: ["factory"] };
 // One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {
   constructor(ctx, env) {

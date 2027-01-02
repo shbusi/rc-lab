@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Run an RC truck factory</title>
+<meta name="claude:search" content="Factory simulation game about line balancing and digital twins. Place workers on five stations that build RC trucks, choose how carefully each one works, test the plan on a virtual line, run the real shift in 3D, then compare. Opens on a U-shaped 3D production line.">
+<meta name="description" content="Plan five workstations, run the shift and find the bottleneck. A small digital twin of a factory that builds RC trucks.">
+<link rel="canonical" href="https://rc.trovanc.com/factory.html">
+<meta property="og:title" content="Can you find the bottleneck?">
+<meta property="og:description" content="Plan five workstations, run the shift and find the bottleneck. A small digital twin of a factory that builds RC trucks.">
+<meta property="og:url" content="https://rc.trovanc.com/factory.html">
+<meta property="og:image" content="https://rc.trovanc.com/img/factory.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#06206f">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="models/truck-parts.glb?v=8" as="fetch" crossorigin>
+<link rel="stylesheet" href="site.css">
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);background:#2a4df3;color:#fff;--ring:var(--hot)}
+.view{position:sticky;top:0;height:min(100svh,760px);overflow:clip}#line{display:block;width:100%;height:100%}
+.view h1{position:absolute;inset:20px auto auto var(--edge);font-size:clamp(24px,3vw,40px);pointer-events:none}#mute{position:absolute;top:16px;right:16px}#flat{position:absolute;inset:45% 16px auto;text-align:center;margin:auto}
+#tags button{position:absolute;transform:translate(-50%,-100%);min-height:0;padding:4px 9px 6px;text-align:center;font-size:15px;line-height:1.2;background:var(--deep);white-space:nowrap}#tags button:nth-child(n+4){transform:translate(-50%,0)}#tags b,#tags span{display:block}#tags span{font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
+#tags button>i{display:none;height:4px;margin-top:3px;border-radius:2px;background:#ffffff40;overflow:clip}[data-step=run] #tags button>i{display:block}#tags i i{display:block;height:100%;background:var(--hot)}
+body:not([data-step=run]) #tags button{pointer-events:none}#tags .slow,#tags .here{background:var(--hot);color:var(--ink)}#tags .here i i{background:var(--blue)}#tags .stuck:not(.here){background:#a31500}#tags .idle:not(.here){opacity:.72}
+.side{background:var(--deep);padding:20px clamp(16px,2.4vw,36px) 28px}.side h2{font-size:clamp(22px,2vw,28px);margin:0 0 4px}.side h2:focus{outline:0}.side h3{margin:20px 0 4px}.side p{margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}.side button:not(.go){background:var(--blue)}.small{font-size:15px}
+.jobs li{padding:12px 0;border-top:1px solid #3c55ab}.jobs .slow{box-shadow:-8px 0 var(--deep),-12px 0 var(--hot)}.head{display:flex;justify-content:space-between;gap:12px;align-items:center;line-height:1.3}.head span span,.shop span span{display:block;font-size:15px}
+.step{display:flex;align-items:center;flex:none}.step b{width:36px;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}.step button{width:44px;padding:0;font-size:22px}
+.time{position:relative;height:26px;margin:8px 0;background:#0a2a8c;border-radius:var(--r);overflow:clip}.time>i{position:absolute;inset:0 auto 0 0;background:#3f66f0}.time.over>i:first-child{background:#a31500}.time>.need{width:3px;background:var(--hot)}.time span{position:absolute;left:8px;line-height:26px;font-size:14px;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seg button{padding:0 4px;font-size:15px}.side .seg [aria-pressed=true],.side .sends [aria-pressed=true]{background:var(--hot);color:var(--ink)}
+.shop li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #3c55ab;line-height:1.3}.shop button{flex:none;min-width:88px}
+.track{position:relative;height:16px;background:#0a2a8c;border-radius:var(--r);margin:4px 0 14px;overflow:clip}.track i{position:absolute;inset:0 auto 0 0}#done{background:var(--hot)}#past{width:3px;background:#fff}
+.sends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}.sends button{height:auto;min-height:56px;padding:6px 4px;line-height:1.25}.sends b,.sends span{display:block}.sends span{font-size:14px;font-weight:500}
+.twin{background:#0a2a8c;border-radius:var(--r);padding:14px 16px 6px;margin:12px 0}.twin h3{margin:0 0 4px}
+.shares li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;padding:4px 0}.shares div{display:flex;height:26px;background:#0a2a8c;border-radius:var(--r);overflow:clip}.shares i{font:600 14px/26px Saira,system-ui,sans-serif;background:var(--hot);color:var(--ink);padding-left:0;text-align:center}.shares i+i{background:#e0523d}
+.key{font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px}.key span{white-space:nowrap}.key i{display:inline-block;margin-right:6px;vertical-align:-2px;width:14px;height:14px;border-radius:3px;background:var(--hot)}.key span:nth-child(2) i{background:#e0523d}.key span:nth-child(3) i{background:#0a2a8c;outline:1px solid #6f82c4}
+@media(max-width:800px){.lab{grid-template-columns:minmax(0,1fr)}.view{height:44svh;min-height:300px;z-index:1}.view h1{inset:10px 16px auto;font-size:20px}#mute{top:6px;right:8px}.side{padding-top:14px}#tags button{font-size:14px;padding:3px 6px 5px}#tags span{font-size:13px}}
+</style></head><body>
+<a class="skip" href="#tool">Skip to the tool</a>
+<header class="bar"><div class="in"><a class="home" href="index.html"><img src="img/icon-180.png" width="32" height="32" alt="">RC Lab</a>
+<nav aria-label="Tools"><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a><a href="build.html">Build</a><a href="fuels.html">Fuels</a></nav></div></header>
+<main id="tool" tabindex="-1">
+<div class="lab"><div class="view"><canvas id="line" aria-label="3D production line in a U shape. Every station also has a button beside it."></canvas><h1>Run the truck factory</h1><div id="tags"></div><button type="button" id="mute">Mute</button><p id="flat" hidden>The 3D view didn't load. The game still works.</p></div>
+<section class="side" id="panel" aria-label="Plan and run the shift"></section></div>
+<section class="band"><div class="in two">
+<div><h2>What a bottleneck is</h2><p>A line is only as fast as its slowest job. Adding people anywhere else makes more trucks wait, not more trucks.</p><p>Watch the racks. Trucks pile up in front of the slowest station, and the stations after it run dry.</p><p>Rushing has a price. A loose nut is quick to miss and slow to fix, and repairs can become the bottleneck themselves.</p></div>
+<div><h2>What a digital twin is</h2><p>A virtual copy of something real that keeps learning from it. Here, the virtual line tries your plan before the shift. The real line then runs a little differently, because real work always does.</p><p>We measure the difference and give it back to the virtual line, so its next guess is better. Real factories do this with sensors.</p><p>Like the truck? <a href="build.html">Build one yourself</a>, screw by screw.</p></div></div>
+<div class="in"><p style="margin-top:20px">This is a game. The times, slips and prices are our own guesses, not figures from a real factory. Your progress is saved in this browser. We count visits and finished shifts, with no personal details.</p></div></section>
+</main>
+<script src="count.js" data-page="factory"></script><script src="build.js"></script><script src="factory.js"></script>
+<script type="module" src="factory-page.js"></script></body></html>
