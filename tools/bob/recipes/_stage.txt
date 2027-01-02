@@ -1,0 +1,6 @@
+light("area", at=(-3.5, -4, 5), look=(0, 0, 0), size=1.6, power=300, color=(1, 1, 1))
+light("area", at=(4.5, -2.5, 1.5), look=(0, 0, 0), size=2, power=110, color=(1, 0.95, 0.88))
+light("area", at=(1, 4, 3), look=(0, 0, 0), size=3, power=200, color=(0.88, 0.93, 1))
+world(color=(0.6, 0.64, 0.72), strength=0.35)
+camera((0, -7, 2.4), (0, 0, 0), fov=19)
+render(size=(600, 366), spp=48)

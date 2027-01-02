@@ -9,7 +9,7 @@ const SPOT = {
 };
 const LIFT = { battery: 9, h2tanks: 9, h2cell: 13, ntank: 9, gtank: 9, nfilter: 15, gfilter: 15, clutch: 6, servo: 4, esc: 8, radio: 8, h2pack: 9 }, lift = (id) => V(0, LIFT[id] ?? 11, ["npipe", "gpipe", "esc", "radio", "h2pack"].includes(id) ? -5 : id === "clutch" ? 7 : 0);
 export async function open(canvas, tap) {
-  await loadKit("models/fuel-parts.glb?v=1");
+  await loadKit("models/fuel-parts.glb?v=2");
   const gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping; studio(gl);
   const world = new T.Scene(); world.background = new T.Color(0x0b3bd9); const cam = new T.PerspectiveCamera(30, 1, 1, 1000), sun = new T.DirectionalLight(0xffffff, 2.6); sun.position.set(-30, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, far: 220 }); sun.shadow.bias = -0.0006;
   const floor = new T.Mesh(new T.PlaneGeometry(600, 600), M(0x0b3bd9, 1)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; world.add(new T.HemisphereLight(0xffffff, 0x8fa4ea, 1.9), sun, floor);

@@ -5,11 +5,12 @@ The parts for fuels.html go to fuel-parts.glb beside it, with the few truck part
 Usage: tools/bob/parts.py <folder from setup.sh> <out.glb>     (needs numpy)
 Axes and sizes are the game's own: centimetres, y up, z along the axles.
 Material names say who colors them in the game: G the grade, A its accent, S plain steel, D dark, C copper,
-P the paint the player picks, W window, H headlight, T tail light, and #rrggbb a fixed color.
+P the paint the player picks, R and B rubber, W window, H headlight, T tail light, and #rrggbb a fixed color.
 Titanium also carries the color of heated metal, painted on its points.
 """
 import sys
 from kit import *
+from tire import tire
 
 circle = lambda r, n=24, x=0, y=0, a=0: [(x + r * math.cos(a + i * TAU / n), y + r * math.sin(a + i * TAU / n)) for i in range(n)]
 polar = lambda r, a: (r * math.cos(a), r * math.sin(a))
@@ -225,6 +226,8 @@ for g in range(4):
             loft([[(-8.4, -1, s_ * 10.3), (-8.4, 1.4, s_ * 10.3), (-8.4, 0.2, s_ * 12.6)], [(8.4, -1, s_ * 10.3), (8.4, 1.4, s_ * 10.3), (8.4, 0.2, s_ * 12.6)]], "G"); box(-8, 8, 0, 0.4, s_ * 12.5 - 0.25, s_ * 12.5 + 0.25, "A", 0.05)
             loft([[(-14, 10.2, s_ * (9.7 + d)), (-23.4, 10.2, s_ * (9.7 + d)), (-25, 13.9, s_ * (9.5 + d)), (-22, 13.9, s_ * (9.5 + d))] for d in (0, 0.45)], "P") # tail fins
     done(f"body{g}", burn=(lambda p: abs(((p.x + 46) / 8.5) % 2 - 1)) if g == 3 else None)
+
+tire()
 
 # Bumpers, front and rear in one, measured from the middle of the truck at ground level
 def bar(pts, h, d, mat): # a bumper bar across the truck; pts: (x, y, z) from side to side
@@ -497,4 +500,4 @@ for s_ in (-1, 1): box(-5.2, 0.6, 0, 1.0, s_ * 4 - 2.3, s_ * 4 + 2.3, "D", 0.3);
 ring(1.3, 0.22, 0, "D", turn=Matrix.Translation((3.6, 2.4, -4)) @ Matrix.Rotation(math.pi / 2 - 0.4, "Y")); cage([(5.6, 1.2, -4), (3.6, 2.4, -4)], 0.25, "S", 2); box(5.2, 6.8, 0, 1.9, -8.4, 8.4, "D", 0.3); done("b_seats")
 
 out = Path(sys.argv[2]); names = [p[0] for p in parts]
-build(sys.argv[1], Path(sys.argv[1]) / "work", {out: [n for n in names if n[:2] not in ("x_", "b_")], out.with_name("fuel-parts.glb"): ["wheel1", "arm1", "shock1", "body1", "bumper1", "motor1", "power0"] + [n for n in names if n[:2] == "x_"], out.with_name("body-parts.glb"): [n for n in names if n[:2] == "b_"]})
+build(sys.argv[1], Path(sys.argv[1]) / "work", {out: [n for n in names if n[:2] not in ("x_", "b_")], out.with_name("fuel-parts.glb"): ["tire", "wheel1", "arm1", "shock1", "body1", "bumper1", "motor1", "power0"] + [n for n in names if n[:2] == "x_"], out.with_name("body-parts.glb"): [n for n in names if n[:2] == "b_"]})

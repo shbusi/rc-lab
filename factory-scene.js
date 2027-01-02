@@ -10,6 +10,8 @@ function bake(group) {
   group.traverse((o) => { if (!o.isMesh || o.material.transparent || !o.visible) return; const c = o.material.color; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); add(o.geometry, m.premultiply(o.matrixWorld), c); } else add(o.geometry, o.matrixWorld, c); });
   const g = new T.BufferGeometry(); for (const [k, l] of [["position", pos], ["normal", nor], ["color", col]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(l), 3)); return g;
 }
+// Trucks are tiny here, and there are many: a plain tire will do.
+const tire = () => { const m = new T.Mesh(new T.LatheGeometry([[3, -2.7], [4.6, -2.9], [5.5, -2.2], [5.7, 0], [5.5, 2.2], [4.6, 2.9], [3, 2.7]].map(([r, y]) => new T.Vector2(r, y)), 24), M(0x1a1d26, 0.95)); m.rotation.x = Math.PI / 2; return m; };
 const put = (...l) => { const g = new T.Group(); for (const [o, at, turn] of l) { o.position.copy(HOME[at]); if (turn) o.rotation.y = Math.PI; g.add(o); } return g; };
 
 export async function open(canvas, { color = 0, tap, moved }) {
@@ -22,7 +24,7 @@ export async function open(canvas, { color = 0, tap, moved }) {
   for (const [x, z, w, d] of [[-34, -44, 10, 12], [34, -44, 10, 12], [68, 0, 12, 48], [34, 44, 10, 12], [-34, 44, 10, 12]]) slab(w, 1, d, rack, x, 0.5, z);
   // Six layers: the bare chassis, then what each station adds.
   const shell = body(0); shell.userData.dress(color, ""); shell.userData.extras(0); shell.userData.topper(0); const base = chassis();
-  const layers = [base, put([axle(false, 0), "rear"], [axle(true, 0), "front"]), put([shocks(0), "rshock"], [shocks(0), "fshock"]), put([motor(0), "motor"], [part("power0", 0), "battery"]), put(...["fl", "fr", "rl", "rr"].map((k) => [wheel(0), k, k === "fl" || k === "rl"])), put([shell, "body"])];
+  const layers = [base, put([axle(false, 0), "rear"], [axle(true, 0), "front"]), put([shocks(0), "rshock"], [shocks(0), "fshock"]), put([motor(0), "motor"], [part("power0", 0), "battery"]), put(...["fl", "fr", "rl", "rr"].map((k) => [wheel(0, tire()), k, k === "fl" || k === "rl"])), put([shell, "body"])];
   for (const l of layers) l.traverse((o) => o.userData.gold?.(false)); const geos = layers.map(bake);
   const robot = bake(part("top9", 3)), boss = bake(part("top10", 3)), figure = (geo, size) => { const m = new T.Mesh(geo, flat); m.scale.setScalar(size); m.castShadow = true; m.visible = false; world.add(m); return m; };
   const men = AT.map(() => Array.from({ length: 11 }, () => figure(robot, 1.9))), chief = figure(boss, 2.6);

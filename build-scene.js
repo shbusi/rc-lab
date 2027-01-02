@@ -7,7 +7,7 @@ const INK = 0x141b38, STEEL = 0xaab3c5, DARK = 0x11151f, GROUND = 0x262b38, CLAY
 const V = (x, y, z) => new T.Vector3(x, y, z), ease = (t) => 1 - (1 - t) ** 3;
 
 const M = (color, rough = 0.6, metal = 0) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-const black = M(INK, 0.7), steel = M(STEEL, 0.35, 0.6), pale = M(0xdfe5f5, 0.5), orange = M(0xff6a13, 0.5), red = M(0xe0182d, 0.5), rubber = M(0x1a1d26, 0.95), rim = M(0xf4f6fc, 0.45), brass = M(0xd9a93a, 0.35, 0.6), lamp = new T.MeshBasicMaterial({ color: 0xfff6c8 }), glass = M(0x10172f, 0.15, 0.2);
+const black = M(INK, 0.7), steel = M(STEEL, 0.35, 0.6), pale = M(0xdfe5f5, 0.5), orange = M(0xff6a13, 0.5), red = M(0xe0182d, 0.5), rim = M(0xf4f6fc, 0.45), brass = M(0xd9a93a, 0.35, 0.6), lamp = new T.MeshBasicMaterial({ color: 0xfff6c8 }), glass = M(0x10172f, 0.15, 0.2);
 const mesh = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; return m; };
 const box = (w, h, d, mat, ...at) => mesh(new T.BoxGeometry(w, h, d), mat, ...at);
 const rod = (r, l, mat, ...at) => mesh(new T.CylinderGeometry(r, r, l, 20), mat, ...at); // along y
@@ -27,7 +27,7 @@ function gear(teeth, width, mat, hole = 0.35) {
 
 // Graded parts and trail pieces, modelled with Bob by tools/bob/parts.py. A GLB is a short JSON list followed by raw numbers.
 const kit = {};
-export async function loadKit(file = "models/truck-parts.glb?v=8") {
+export async function loadKit(file = "models/truck-parts.glb?v=9") {
   const res = await fetch(file); if (!res.ok) throw new Error("parts: " + res.status);
   const buf = await res.arrayBuffer(), size = new DataView(buf).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, size)));
   const read = (i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type]; return new { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType](buf, 28 + size + (v.byteOffset || 0) + (a.byteOffset || 0), n); };
@@ -64,12 +64,26 @@ function shocks(up) {
 }
 const motor = (up) => group(part("motor" + up, up), between(V(0.8, 0.6, -3), V(3.2, 1.6, -3.4), 0.25, red), between(V(-0.8, 0.6, -3), V(3.2, 2.2, -3.2), 0.25, black));
 const pinion = (t) => group(gear(t, 1.3, brass, 0.28), mesh(new T.CylinderGeometry(0.72, 0.72, 0.9, 20), brass, 0, 0, 1, PI / 2));
-function wheel(up) {
-  const tyre = mesh(new T.LatheGeometry([[3, -2.7], [4.6, -2.9], [5.25, -2.2], [5.3, 0], [5.25, 2.2], [4.6, 2.9], [3, 2.7]].map(([r, y]) => new T.Vector2(r, y)), 40), rubber, 0, 0, 0, PI / 2);
-  const lugs = new T.InstancedMesh(new T.BoxGeometry(0.75, 0.6, 1.7), rubber, 60), d = new T.Object3D();
-  for (let i = 0; i < 60; i++) { const row = (i % 3) - 1, a = ((i + row * 0.5) * 2 * PI) / 60; d.position.set(5.45 * Math.cos(a), 5.45 * Math.sin(a), row * 1.75); d.rotation.set(0, 0, a + PI / 2); d.updateMatrix(); lugs.setMatrixAt(i, d.matrix); }
-  lugs.castShadow = true;
-  const face = part("wheel" + up, up), plain = face.children.map((m) => m.material), g = group(tyre, lugs, face);
+// Rubber. Its grain is a bump map, its gloss is uneven, and dust lies in the grooves and in patches on the sidewall. Both pictures are drawn here, so there is nothing more to load.
+let worn = null;
+function rubbers() {
+  if (worn) return worn;
+  const cloud = (n, seed, low, parts, fine) => { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d"), d = x.createImageData(n, n), e = (t) => t * t * (3 - 2 * t);
+    const layers = parts.map(([q, k]) => [q, k, Array.from({ length: q * q }, r)]);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let v = low + fine * r(); for (const [q, k, a] of layers) { const u = (i * q) / n, w = (j * q) / n, i0 = Math.floor(u), j0 = Math.floor(w), p = e(u - i0), o = e(w - j0), at = (g, h) => a[(h % q) * q + (g % q)]; v += k * ((at(i0, j0) * (1 - p) + at(i0 + 1, j0) * p) * (1 - o) + (at(i0, j0 + 1) * (1 - p) + at(i0 + 1, j0 + 1) * p) * o); } const m = (j * n + i) * 4; d.data[m] = d.data[m + 1] = d.data[m + 2] = v; d.data[m + 3] = 255; }
+    x.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
+  const grain = cloud(256, 7, 60, [[64, 35], [128, 70]], 60), gloss = cloud(128, 11, 100, [[8, 75], [16, 50], [64, 25]], 0);
+  const make = (color, roughness) => { const m = M(color, roughness); Object.assign(m, { bumpMap: grain, bumpScale: 1.1, roughnessMap: gloss });
+    m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = position;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;").replace("#include <color_fragment>", `#include <color_fragment>
+        float far = length(vAt.xy) + 0.022 * vAt.z * vAt.z, side = smoothstep(2.45, 2.8, abs(vAt.z)), patchy = texture2D(roughnessMap, vAt.xy * 0.09 + vAt.z * 0.05).g;
+        float dust = (1.0 - side) * (1.0 - smoothstep(5.3, 5.7, far)) * 0.75 + side * smoothstep(0.62, 0.78, patchy) * smoothstep(3.4, 5.0, far) * 0.3; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.14, 0.1), dust);`); };
+    return m; };
+  for (const [g] of kit.tire) { const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const k = Math.abs(n.getZ(i)) > 0.7 ? 0 : 1; uv[2 * i] = p.getX(i) * 0.28 + k * p.getZ(i) * 0.11; uv[2 * i + 1] = p.getY(i) * 0.28 + k * p.getZ(i) * 0.28; } g.setAttribute("uv", new T.BufferAttribute(uv, 2)); } // where the grain goes
+  return (worn = { R: make(0x1b1d22, 1.3), B: make(0x24262c, 1.1) });
+}
+function wheel(up, tire = part("tire", rubbers())) {
+  const face = part("wheel" + up, up), plain = face.children.map((m) => m.material), g = group(tire, face);
   g.userData.gold = (on) => face.children.forEach((m, i) => { if (kit["wheel" + up][i][1] === "G") m.material = on ? GOLD : plain[i]; });
   return g;
 }
@@ -119,17 +133,17 @@ function truck(b) { const t = new T.Group(), at = {}; t.add(chassis()); for (con
 const OWN = { body: 4, bumper: 5, rear: 0, front: 0, rshock: 1, fshock: 1, motor: 2, fl: 3, fr: 3, rl: 3, rr: 3 }; // which grade a part follows
 function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? part("power" + (b.cell || 0), 3) : id === "body" ? body(up, b === mine ? suit : null) : id === "bumper" ? part("bumper" + up, up) : WHEELS.includes(id) ? wheel(up) : shocks(up); }
 
-// A small studio for the metals to reflect: bright panels in a deep blue room.
+// A small studio for the metals to reflect: bright panels in a gray room.
 export function studio(gl) {
   const room = new T.Scene(), glow = (c, k) => { const m = new T.MeshBasicMaterial({ color: c }); m.color.multiplyScalar(k); m.side = T.DoubleSide; return m; }, wall = (w, h, c, k, ...at) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), glow(c, k)); m.position.set(...at); m.lookAt(0, 0, 0); room.add(m); };
-  room.background = new T.Color(0x2a3f8f); wall(14, 8, 0xffffff, 5, 0, 12, 4); wall(5, 12, 0xffffff, 3.2, -12, 3, 6); wall(4, 12, 0xffe2b0, 2.6, 12, 4, 5); wall(10, 4, 0xffffff, 2, 0, 3, -13); wall(30, 30, 0x0a1230, 1, 0, -9, 0);
+  room.background = new T.Color(0x3b4252); wall(14, 8, 0xffffff, 5, 0, 12, 4); wall(5, 12, 0xffffff, 3.2, -12, 3, 6); wall(4, 12, 0xffe2b0, 2.6, 12, 4, 5); wall(10, 4, 0xffffff, 2, 0, 3, -13); wall(30, 30, 0x12151c, 1, 0, -9, 0);
   const pm = new T.PMREMGenerator(gl), env = pm.fromScene(room, 0.03).texture; for (const m of metals) m.envMap = env; sky = env; pm.dispose();
 }
 export { chassis, axle, shocks, motor, part, wheel, body, HOME, M, V }; // for fuel-scene.js
 export function scene(canvas, on, table = 72) { // table: how wide the round table is, from its middle to its edge
   const gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping;
   const world = new T.Scene(); world.background = new T.Color(DARK); const haze = new T.Fog(DARK, 260, 900); // out on the track the ground fades into the dark
-  const cam = new T.PerspectiveCamera(32, 1, 1, 2000), sun = new T.DirectionalLight(0xfff3e0, 3), edge = new T.DirectionalLight(0xbfd0ff, 1.5); sun.position.set(-30, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 }); sun.shadow.bias = -0.0006;
+  const cam = new T.PerspectiveCamera(32, 1, 1, 2000), sun = new T.DirectionalLight(0xfff3e0, 3), edge = new T.DirectionalLight(0xbfd0ff, 1.5); sun.position.set(-30, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.1;
   edge.position.set(40, 40, -80); world.add(new T.HemisphereLight(0xffffff, 0x3a4052, 1.15), edge, sun, sun.target);
   studio(gl);
   const bench = new T.Group(), strip = new T.Group(); strip.visible = false; world.add(bench, strip);

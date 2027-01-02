@@ -1,0 +1,4 @@
+# 모서리 | 왼쪽부터 날 선 모서리, 좁게 깎기(bevel), 둥글리기(fillet)입니다. 모서리 빛이 고급스러움을 좌우합니다.
+a = box(0.72, 0.72, 0.72) | rot(0, 0, 32) | move(-1, 0, 0) | mat("a", color=(0.55, 0.6, 0.68), roughness=0.4, round=0)
+b = box(0.72, 0.72, 0.72) | bevel(all, 0.05) | rot(0, 0, 32) | mat("b", color=(0.55, 0.6, 0.68), roughness=0.4, round=0)
+c = box(0.72, 0.72, 0.72) | fillet(all, 0.12, segs=8) | rot(0, 0, 32) | move(1, 0, 0) | smooth(34) | mat("c", color=(0.55, 0.6, 0.68), roughness=0.4, round=0)

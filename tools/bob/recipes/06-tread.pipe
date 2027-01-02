@@ -1,0 +1,6 @@
+# 트레드: 모양으로 만들기 | 깊은 홈은 질감이 아니라 진짜 모양이어야 옆에서 봐도 튀어나옵니다.
+_ring = revolve([(0.55, -0.3), (0.86, -0.34), (0.93, -0.2), (0.93, 0.2), (0.86, 0.34), (0.55, 0.3), (0.55, -0.3)], segs=96)
+_block = box(0.16, 0.13, 0.2) | bevel(all, 0.02)
+_mid = [_block | rot(0, 0, 14) | move(0.95, 0, 0) | rot(0, 0, 18 * i) for i in range(20)]
+_edge = [_block | move(0.93, 0, 0.23 * s) | rot(0, 0, 18 * i + 9) for i in range(20) for s in [-1, 1]]
+tire = join([_ring] + _mid + _edge) | rot(72, 0, 28) | smooth(34) | mat("plain", color=(0.3, 0.31, 0.33), roughness=0.85)

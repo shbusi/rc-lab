@@ -1,0 +1,4 @@
+# 거칠기 세 단계 | roughness 숫자 하나로 유광 0.1, 반광 0.4, 무광 0.85가 됩니다.
+a = sphere(0.42, segs=64, at=(-0.95, 0, 0)) | smooth() | mat("a", color=(0.9, 0.12, 0.18), roughness=0.1)
+b = sphere(0.42, segs=64) | smooth() | mat("b", color=(0.9, 0.12, 0.18), roughness=0.4)
+c = sphere(0.42, segs=64, at=(0.95, 0, 0)) | smooth() | mat("c", color=(0.9, 0.12, 0.18), roughness=0.85)
