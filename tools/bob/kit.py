@@ -100,8 +100,8 @@ def read(file):
         x = np.frombuffer(raw, kind, a["count"] * w, 28 + size + v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, w); return x / np.iinfo(x.dtype).max if a.get("normalized") else x
     return {n["name"]: [(j["materials"][p["material"]].get("name"), {k: get(i) for k, i in p["attributes"].items()}, get(p["indices"]).reshape(-1, 3)) for p in j["meshes"][n["mesh"]]["primitives"]] for n in j["nodes"] if "mesh" in n}
 
-def build(home, work, out):
-    """Lets Bob make every part, and packs them into one GLB with the numbers rounded a little, so the file packs small."""
+def build(home, work, outs):
+    """Lets Bob make every part, and packs them into GLB files, outs = {file: names or None for all}, with the numbers rounded a little, so the file packs small."""
     home, work = Path(home).resolve(), Path(work).resolve(); work.mkdir(parents=True, exist_ok=True)
     for name, text, *_ in parts: (work / f"{name}.pipe").write_text(text)
     if bent:
@@ -115,11 +115,14 @@ def build(home, work, out):
         made = json.loads(line)
         for k, v in made["parts"].items():
             if not v["watertight"] or v["volume"] <= 0: sys.exit(f'{made["script"]}: {k} has a gap or is inside out')
+    for out, only in outs.items(): pack(work, out, only)
+
+def pack(work, out, only): # only: the parts that go into this file, or None for all
     blob, views, acc, meshes, names, note = bytearray(), [], [], [], [], []
     def put(a, kind, target, **more):
         a = np.ascontiguousarray(a); blob.extend(b"\0" * (-len(blob) % 4)); views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": a.nbytes, "target": target}); blob.extend(a.tobytes())
         acc.append({"bufferView": len(views) - 1, "componentType": {"f": 5126, "B": 5121, "H": 5123, "I": 5125}[a.dtype.char], "count": len(a) if a.ndim > 1 else a.size, "type": kind, **more}); return len(acc) - 1
-    for name, _, upright, burn in parts:
+    for name, _, upright, burn in [p for p in parts if only is None or p[0] in only]:
         prims, count = [], 0
         for node, ((_, at, tri),) in read(work / f"{name}.glb").items():
             mat = "#" + node[4:] if node.startswith("hex_") else node[:-1]

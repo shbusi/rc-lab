@@ -3,7 +3,7 @@ import { DurableObject } from "cloudflare:workers";
 import F from "./files.js"; // path -> [contents, type], written by deploy.sh
 import B from "./rules.js"; // build.js, wrapped by deploy.sh
 import { makeBoard } from "./board.js";
-const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build"], STYLES = ["speed", "stencil", "burst"];
+const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels"], STYLES = ["speed", "stencil", "burst"];
 const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"] };
 // One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {

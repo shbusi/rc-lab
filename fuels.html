@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battery, nitro, gas or hydrogen RC truck</title>
+<meta name="claude:search" content="Compare RC trucks by fuel: battery, nitro, gasoline and hydrogen. Fit each truck's own parts on a 3D chassis, from glow engine, clutch and tuned pipe to fuel cell and hydrogen cartridges, then compare price, weight, run time and upkeep with sources. Opens on a 3D truck with its body off.">
+<meta name="description" content="Fit the parts of a battery, nitro, gasoline and hydrogen RC truck in 3D, then compare price, run time and upkeep.">
+<link rel="canonical" href="https://rc.trovanc.com/fuels.html">
+<meta property="og:title" content="Battery, nitro, gas or hydrogen?">
+<meta property="og:description" content="Fit the parts of a battery, nitro, gasoline and hydrogen RC truck in 3D, then compare price, run time and upkeep.">
+<meta property="og:url" content="https://rc.trovanc.com/fuels.html">
+<meta property="og:image" content="https://rc.trovanc.com/img/fuels.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#06206f">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="models/fuel-parts.glb?v=1" as="fetch" crossorigin>
+<link rel="stylesheet" href="site.css">
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);background:#2a4df3;color:#fff;--ring:var(--hot)}
+.view{position:sticky;top:0;height:min(100svh,760px)}#truck{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.view h1{position:absolute;inset:20px auto auto var(--edge);font-size:clamp(24px,3vw,40px);max-width:13ch;pointer-events:none}
+.side{background:var(--deep);padding:20px clamp(16px,2.4vw,36px) 28px}.side h2{font-size:clamp(22px,2vw,28px);margin:0 0 4px}.side h3{margin:8px 0 4px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:18px}.tabs button{padding:0 4px;background:var(--blue)}.tabs [aria-pressed=true]{background:var(--hot);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row button:not(.go){background:var(--blue)}#said{min-height:3.1em}.start{margin:0 0 14px;padding-left:22px}
+.parts{display:grid;gap:8px}.parts button{display:flex;align-items:center;gap:14px;width:100%;height:auto;padding:6px 12px;text-align:left;background:#0a2a8c;line-height:1.35}.parts img{width:56px;height:56px;flex:none}.parts b,.parts span span{display:block}.parts span span{font-weight:500;font-size:15px}.parts [aria-pressed=true]{box-shadow:inset 6px 0 var(--hot)}
+#jobs section{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid var(--line);align-items:center}#jobs ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}#jobs li{display:flex;flex-direction:column;align-items:flex-start;gap:4px;line-height:1.3}.pics{display:flex;background:var(--deep);border-radius:var(--r);padding:6px;max-width:100%}.pics img{flex:0 1 96px;width:96px;min-width:0;height:auto;aspect-ratio:1}
+table{border-collapse:collapse;width:100%;table-layout:fixed;line-height:1.4}th,td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--line);font-weight:400}th{font-weight:800}thead th{font-size:20px}td a{color:var(--blue)}thead td,tbody th{width:16%}
+.bars{list-style:none;padding:0;margin:16px 0;max-width:620px;display:grid;gap:12px}.bars li{display:grid;grid-template-columns:1fr auto;gap:2px 12px}.bars>li>i{grid-column:1/-1;position:relative;height:18px;background:#ffffff26;border-radius:var(--r);overflow:hidden}.bars i i{position:absolute;inset:0 auto 0 0;background:#ffd40080}.bars i i+i{background:var(--hot)}
+@media(max-width:800px){.lab{grid-template-columns:minmax(0,1fr)}.view{height:42svh;min-height:270px;z-index:1}.view h1{inset:10px 16px auto;max-width:none;font-size:20px}.side{padding-top:12px}.tabs{margin-bottom:12px}.tabs button{font-size:15px;padding:0 2px}
+#jobs section{grid-template-columns:minmax(0,1fr);gap:10px}#jobs ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:14px 0;border-bottom:1px solid var(--line)}tbody th{grid-column:1/-1;width:auto;font-size:20px}tbody th,tbody td{border:0;padding:0}td[data-fuel]::before{content:attr(data-fuel);display:block;font-weight:800;font-size:14px;color:var(--muted)}}
+</style></head><body>
+<a class="skip" href="#tool">Skip to the tool</a>
+<header class="bar"><div class="in"><a class="home" href="index.html"><img src="img/icon-180.png" width="32" height="32" alt="">RC Lab</a>
+<nav aria-label="Tools"><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a><a href="build.html">Build</a><a href="fuels.html" aria-current="page">Fuels</a></nav></div></header>
+<main id="tool" tabindex="-1">
+<div class="lab"><div class="view"><canvas id="truck" aria-label="3D truck with its body off. Every part also has a button beside it."></canvas><h1>Battery, nitro, gas or hydrogen?</h1></div>
+<section class="side" aria-label="Fit the parts"><div class="tabs" id="tabs" role="group" aria-label="Fuel"></div><div id="step"></div></section></div>
+<section class="band"><div class="in"><h2>Same jobs, different parts</h2><p>Every truck has to do the same five things. This is who does them.</p><div id="jobs"></div></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>Side by side</h2><p>One real example of each. They differ in size and price, so read this as a feel for each kind, not a race. Linked figures go to their source.</p><table id="table"></table></div></section>
+<section class="band deep"><div class="in two">
+<div><h2>And full-size cars?</h2><p>This is how much of the energy reaches the wheels, by the US government's count. An engine loses most of it as heat.</p><ul class="bars" id="bars"></ul><p>Figures from fueleconomy.gov for <a href="https://www.fueleconomy.gov/feg/atv-ev.shtml" target="_blank" rel="noopener">electric</a> and <a href="https://www.fueleconomy.gov/feg/atv.shtml" target="_blank" rel="noopener">gasoline</a> cars.</p><p>Hydrogen cars fill up in about 5 minutes, go more than 300 miles, and give off only water vapor and warm air, says the <a href="https://afdc.energy.gov/vehicles/fuel-cell" target="_blank" rel="noopener">US Department of Energy</a>. It gives no matching percentage, so there's no bar for them.</p></div>
+<div><h2>Stay safe</h2><p>Run nitro and gasoline trucks outdoors only. Their exhaust is poisonous in a closed room.</p><p>Hydrogen has no smell and lights very easily. Use ready-made cartridges and the maker's charger, in the open air. Never make or bottle your own.</p><p>Charge LiPo packs with a LiPo charger, and don't leave them alone while they charge.</p>
+<h2 style="margin-top:28px">New to this?</h2><p>Start with a battery truck. It costs the least here, and there's no engine to tune. You can <a href="build.html">build one in our game</a> first, and try it on hydrogen too. Then <a href="battery-finder.html">find a battery that fits</a>.</p></div></div></section>
+<section class="band"><div class="in"><h2>Where the numbers come from</h2><p>We checked prices and specs on January 2, 2027. Run times come from hobby guides and depend on how you drive. The fuel cell's run time is its maker's claim, and we haven't tested it.</p><p>The 3D truck and its parts are our own simplified design, not a real kit. Some real trucks place or start things differently.</p><p>Not affiliated with Traxxas, Losi, Horizon Hobby, Horizon Fuel Cell or any other brand named here, and these aren't affiliate links. We count visits and clicks to shops, with no personal details.</p></div></section>
+</main>
+<script src="count.js" data-page="fuels"></script><script src="build.js"></script><script src="fuels.js"></script>
+<script type="module" src="fuels-page.js"></script></body></html>

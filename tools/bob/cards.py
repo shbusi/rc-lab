@@ -27,14 +27,14 @@ LIGHTS = "".join(f'light("area", at={at}, look=(0, 0, 0), size={size}, power={po
     ((-14, -16, 22), 12, 5200, (1, 1, 1)), ((20, -10, 6), 7, 2400, (1, 0.95, 0.88)), ((4, 18, 12), 10, 4200, (0.88, 0.93, 1)), ((-18, -6, -4), 8, 900, (1, 1, 1))))
 
 def card(name):
-    kind = name.rstrip("0123456789"); g = TRAIL.get(name) or (3 if kind in ("top", "crate", "champ") else int(name[-1])); groups = []
+    kind = name.rstrip("0123456789"); g = TRAIL.get(name) or (2 if kind == "x_nengine" else 1 if kind[:2] == "x_" else 3 if kind in ("top", "crate", "champ") else int(name[-1])); groups = []
     turn = np.eye(4)
-    for axis, a in zip("XYZ", POSE[kind]): turn = Matrix.Rotation(math.radians(a), axis) @ turn
+    for axis, a in zip("XYZ", POSE.get(kind, (0, 0, -40))): turn = Matrix.Rotation(math.radians(a), axis) @ turn
     for mat, at, tri in parts[name]:
         p = np.array(at["POSITION"], float); p = np.c_[p[:, 0], -p[:, 2], p[:, 1]] # z up, as Bob has it
         if kind == "bumper": tri = tri[(p[tri][:, :, 0] > 0).all(1)] # the front one is enough
         groups.append((mat, p, tri, at.get("COLOR_0")))
-    used = np.concatenate([p[np.unique(t)] for _, p, t, _ in groups]); size = 0.2 if kind in ("body", "bumper") else 1; mid = used.mean(0) if kind in ("body", "bumper", "top", "crate", "champ", "power") else 0
+    used = np.concatenate([p[np.unique(t)] for _, p, t, _ in groups]); size = 0.2 if kind in ("body", "bumper") else 1; mid = used.mean(0) if kind[:2] == "x_" or kind in ("body", "bumper", "top", "crate", "champ", "power") else 0
     place = lambda p: (p - mid) * size @ turn[:3, :3].T
     text = ""
     for i, (mat, p, tri, hot) in enumerate(groups):

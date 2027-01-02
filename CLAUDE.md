@@ -14,6 +14,7 @@ tools/bob/product.py <that folder> <tray.stl> <stand.stl> <out.png>   # the name
 ```
 
 - Run `cards.py` whenever the parts change, and raise the `?v=` after `truck-parts.glb` in `build.html` and `build-scene.js`, because browsers keep the old file for a day.
+- `parts.py` also writes `models/fuel-parts.glb`, for `fuels.html`. Its own parts start with `x_`. Make their pictures with `cards.py` and that file, naming the `x_` parts, and raise the `?v=` after `fuel-parts.glb` in `fuels.html` and `fuel-scene.js`.
 - `tools/bob/kit.py` writes the scripts for Bob and packs its answers into one GLB. It stops if a part has a gap or is inside out.
 - Bob is a new program from an outside author. `kit.py` runs it without a network and lets it write only to its work folder: keep that. `setup.sh` pins one version and its checksum. Do not use Bob's own installer, and do not update on a schedule: try a new version, compare the pictures, then change both lines.
 - A render is not a photo. Say so wherever one is shown to buyers.

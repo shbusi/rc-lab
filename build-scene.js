@@ -26,8 +26,8 @@ function gear(teeth, width, mat, hole = 0.35) {
 
 // Graded parts and trail pieces, modelled with Bob by tools/bob/parts.py. A GLB is a short JSON list followed by raw numbers.
 const kit = {};
-export async function loadKit() {
-  const res = await fetch("models/truck-parts.glb?v=7"); if (!res.ok) throw new Error("parts: " + res.status);
+export async function loadKit(file = "models/truck-parts.glb?v=7") {
+  const res = await fetch(file); if (!res.ok) throw new Error("parts: " + res.status);
   const buf = await res.arrayBuffer(), size = new DataView(buf).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, size)));
   const read = (i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type]; return new { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType](buf, 28 + size + (v.byteOffset || 0) + (a.byteOffset || 0), n); };
   for (const n of j.nodes) kit[n.name] = j.meshes[n.mesh].primitives.map((p) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(read(p.attributes.POSITION), 3)); g.setAttribute("normal", new T.BufferAttribute(read(p.attributes.NORMAL), 3)); if ("COLOR_0" in p.attributes) g.setAttribute("color", new T.BufferAttribute(read(p.attributes.COLOR_0), 4, j.accessors[p.attributes.COLOR_0].normalized)); g.setIndex(new T.BufferAttribute(read(p.indices), 1)); return [g, j.materials[p.material].name]; });
@@ -116,15 +116,19 @@ function truck(b) { const t = new T.Group(), at = {}; t.add(chassis()); for (con
 const OWN = { body: 4, bumper: 5, rear: 0, front: 0, rshock: 1, fshock: 1, motor: 2, fl: 3, fr: 3, rl: 3, rr: 3 }; // which grade a part follows
 function make(id, b) { const up = b.up[OWN[id]]; return id === "rear" || id === "front" ? axle(id === "front", up) : id === "motor" ? motor(up) : id === "pinion" ? pinion(b.pinion) : id === "battery" ? part("power" + (b.cell || 0), 3) : id === "body" ? body(up) : id === "bumper" ? part("bumper" + up, up) : WHEELS.includes(id) ? wheel(up) : shocks(up); }
 
+// A small studio for the metals to reflect: bright panels in a deep blue room.
+export function studio(gl) {
+  const room = new T.Scene(), glow = (c, k) => { const m = new T.MeshBasicMaterial({ color: c }); m.color.multiplyScalar(k); m.side = T.DoubleSide; return m; }, wall = (w, h, c, k, ...at) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), glow(c, k)); m.position.set(...at); m.lookAt(0, 0, 0); room.add(m); };
+  room.background = new T.Color(0x2a3f8f); wall(14, 8, 0xffffff, 5, 0, 12, 4); wall(5, 12, 0xffffff, 3.2, -12, 3, 6); wall(4, 12, 0xffe2b0, 2.6, 12, 4, 5); wall(10, 4, 0xffffff, 2, 0, 3, -13); wall(30, 30, 0x0a1230, 1, 0, -9, 0);
+  const pm = new T.PMREMGenerator(gl), env = pm.fromScene(room, 0.03).texture; for (const m of metals) m.envMap = env; pm.dispose();
+}
+export { chassis, axle, shocks, motor, part, wheel, body, HOME, M, V }; // for fuel-scene.js
 export function scene(canvas, on) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping;
   const world = new T.Scene(); world.background = new T.Color(BLUE);
   const cam = new T.PerspectiveCamera(32, 1, 1, 2000), sun = new T.DirectionalLight(0xffffff, 2.6); sun.position.set(-30, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 }); sun.shadow.bias = -0.0006;
   world.add(new T.HemisphereLight(0xffffff, 0x8fa4ea, 1.9), sun, sun.target);
-  { // a small studio for the metals to reflect: bright panels in a deep blue room
-    const room = new T.Scene(), glow = (c, k) => { const m = new T.MeshBasicMaterial({ color: c }); m.color.multiplyScalar(k); m.side = T.DoubleSide; return m; }, wall = (w, h, c, k, ...at) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), glow(c, k)); m.position.set(...at); m.lookAt(0, 0, 0); room.add(m); };
-    room.background = new T.Color(0x2a3f8f); wall(14, 8, 0xffffff, 5, 0, 12, 4); wall(5, 12, 0xffffff, 3.2, -12, 3, 6); wall(4, 12, 0xffe2b0, 2.6, 12, 4, 5); wall(10, 4, 0xffffff, 2, 0, 3, -13); wall(30, 30, 0x0a1230, 1, 0, -9, 0);
-    const pm = new T.PMREMGenerator(gl), env = pm.fromScene(room, 0.03).texture; for (const m of metals) m.envMap = env; pm.dispose(); }
+  studio(gl);
   const bench = new T.Group(), strip = new T.Group(); strip.visible = false; world.add(bench, strip);
   // The bench: a mat with a printed grid
   const matTex = document.createElement("canvas"); matTex.width = matTex.height = 128; { const x = matTex.getContext("2d"); x.fillStyle = "#0933bf"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#1c4ae0"; x.lineWidth = 3; x.strokeRect(0, 0, 128, 128); }

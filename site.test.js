@@ -1,6 +1,6 @@
 // Checks what every page shares: links, files, ids, picture sizes and text contrast.
 const test = require("node:test"), assert = require("node:assert"), fs = require("node:fs");
-const PAGES = ["index", "battery-finder", "repair-costs", "decals", "prints", "build"].map((p) => p + ".html");
+const PAGES = ["index", "battery-finder", "repair-costs", "decals", "prints", "build", "fuels"].map((p) => p + ".html");
 const read = (f) => fs.readFileSync(`${__dirname}/${f}`, "utf8"), css = read("site.css");
 const all = (s, re) => [...s.matchAll(re)].map((m) => m[1]);
 const nav = (s) => s.match(/<nav[\s\S]*?<\/nav>/)[0];
@@ -45,4 +45,11 @@ test("the model file holds every part the game asks for, with its numbers in pla
   for (const n of ["bolt", "spring", "gear", "crate", "champ", "power0", "power1", ...Array.from({ length: 12 }, (_, i) => `top${i + 1}`), ...["arm", "shock", "motor", "wheel", "body", "bumper"].flatMap((k) => [0, 1, 2, 3].map((g) => k + g))]) assert.ok(names.includes(n), n);
   for (const v of j.bufferViews) assert.ok(v.byteOffset % 4 === 0 && 28 + size + v.byteOffset + v.byteLength <= f.length);
   for (const m of j.meshes) for (const p of m.primitives) assert.equal("COLOR_0" in p.attributes, /^(arm|shock|motor|wheel|body|bumper)3$/.test(m.name), m.name); // only titanium is colored by heat
+});
+test("the fuels page has a model, a picture and a place for every part, and one cell per fuel", () => {
+  const F = require("./fuels.js"), f = fs.readFileSync(`${__dirname}/models/fuel-parts.glb`), names = JSON.parse(f.subarray(20, 20 + f.readUInt32LE(12))).nodes.map((n) => n.name), scene = read("fuel-scene.js");
+  for (const [id, p] of Object.entries(F.PARTS)) { assert.ok(names.includes(p.shot), p.shot); assert.ok(fs.existsSync(`${__dirname}/img/parts/${p.shot}.webp`), p.shot); assert.match(scene, new RegExp(`\\b${id}: \\[`)); assert.ok(F.FUELS.some((x) => x.parts.includes(id)), id); }
+  for (const r of F.ROWS) assert.equal(r.cells.length, F.FUELS.length, r.name);
+  for (const j of F.JOBS) j.by.forEach((ids, i) => ids.forEach((id) => assert.ok(F.FUELS[i].parts.includes(id), j.name + id)));
+  F.FUELS.forEach((x, i) => x.parts.forEach((id) => assert.ok(F.JOBS.some((j) => j.by[i].includes(id)), `${x.id}: ${id} has no job`)));
 });

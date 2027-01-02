@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Models the graded truck parts, the pieces on the trail and the roof toppers for build.html, and writes them to one GLB.
+The parts for fuels.html go to fuel-parts.glb beside it, with the few truck parts that page needs.
 
 Usage: tools/bob/parts.py <folder from setup.sh> <out.glb>     (needs numpy)
 Axes and sizes are the game's own: centimetres, y up, z along the axles.
@@ -351,19 +352,74 @@ box(-6.2, 6.2, -2.35, 2.35, -1.7, 1.7, "#ff6a13", 0.25); box(-6.26, 6.26, -2.41,
 for x in (-3.5, 3.5): box(x - 0.45, x + 0.45, -2.48, 2.48, -1.7, 1.85, "D", 0.1); box(x - 0.6, x + 0.6, 0.6, 1.5, 1.8, 2.0, "S", 0.06)
 for y, c in ((-0.9, "T"), (0.5, "D")): cage([(-6, y, 0.9), (-7, y, 1.5), (-8, y * 1.3, 2.0)], 0.3, c, 2)
 done("power0", upright=True)
-for y in (-1.2, 1.2):
-    o = lathe([(0.001, -2.6), (0.5, -2.55), (0.95, -2.2), (1.12, -1.7), (1.12, 4.6), (0.95, 5.1), (0.5, 5.45), (0.001, 5.5)], "#f4f6fc", 28); o.transform(Matrix.Translation((0.6, y, -0.5)) @ side)
-    o = rod(1.16, 0.6, 2.2, "#00a3b0", 28); o.transform(Matrix.Translation((0.6, y, -0.5)) @ side)
-    o = rod(0.34, -3.3, -2.5, "S", 12); o.transform(Matrix.Translation((0.6, y, -0.5)) @ side)
-    for x in (-0.6, 4.6): ring(1.15, 0.12, 0, "D", turn=Matrix.Translation((x, y, -0.5)) @ side)
-box(-1.2, 5.4, -0.35, 0.35, -1.7, -1.1, "D", 0.08)
-cage([(-2.6, -1.2, -0.5), (-2.6, -1.2, 1.1), (-3.4, -0.5, 1.5)], 0.2, "S", 2); cage([(-2.6, 1.2, -0.5), (-2.6, 1.2, 1.1), (-3.4, 0.5, 1.5)], 0.2, "S", 2)
-box(-6.3, -5.9, -2.35, 2.35, -1.7, 2.3, "S", 0.1); box(-3.7, -3.3, -2.35, 2.35, -1.7, 2.3, "S", 0.1) # the cell: thin plates between two ends
-for i in range(7): box(-5.85 + i * 0.3, -5.67 + i * 0.3, -2.15, 2.15, -1.55, 2.1, "D" if i % 2 else "#ffc53a", 0.04)
-for y in (-1.9, 1.9):
-    for z in (-1.3, 1.9): o = rod(0.16, -6.45, -3.15, "S", 8); o.transform(Matrix.Translation((0, y, z)) @ side)
-ring(1.35, 0.2, 2.35, "D", -4.8, 0, 28, 8); rod(0.42, 2.1, 2.55, "D", 16, -4.8)
-for i in range(6): o = box(0.3, 1.25, -0.28, 0.28, 2.25, 2.4, "#00a3b0", 0.04); o.transform(Matrix.Translation((-4.8, 0, 0)) @ Matrix.Rotation(i * TAU / 6, "Z"))
-done("power1", upright=True)
+def tanks():
+    for y in (-1.2, 1.2):
+        o = lathe([(0.001, -2.6), (0.5, -2.55), (0.95, -2.2), (1.12, -1.7), (1.12, 4.6), (0.95, 5.1), (0.5, 5.45), (0.001, 5.5)], "#f4f6fc", 28); o.transform(Matrix.Translation((0.6, y, -0.5)) @ side)
+        o = rod(1.16, 0.6, 2.2, "#00a3b0", 28); o.transform(Matrix.Translation((0.6, y, -0.5)) @ side)
+        o = rod(0.34, -3.3, -2.5, "S", 12); o.transform(Matrix.Translation((0.6, y, -0.5)) @ side)
+        for x in (-0.6, 4.6): ring(1.15, 0.12, 0, "D", turn=Matrix.Translation((x, y, -0.5)) @ side)
+    box(-1.2, 5.4, -0.35, 0.35, -1.7, -1.1, "D", 0.08)
+    cage([(-2.6, -1.2, -0.5), (-2.6, -1.2, 1.1), (-3.4, -0.5, 1.5)], 0.2, "S", 2); cage([(-2.6, 1.2, -0.5), (-2.6, 1.2, 1.1), (-3.4, 0.5, 1.5)], 0.2, "S", 2)
+def cell():
+    box(-6.3, -5.9, -2.35, 2.35, -1.7, 2.3, "S", 0.1); box(-3.7, -3.3, -2.35, 2.35, -1.7, 2.3, "S", 0.1) # the cell: thin plates between two ends
+    for i in range(7): box(-5.85 + i * 0.3, -5.67 + i * 0.3, -2.15, 2.15, -1.55, 2.1, "D" if i % 2 else "#ffc53a", 0.04)
+    for y in (-1.9, 1.9):
+        for z in (-1.3, 1.9): o = rod(0.16, -6.45, -3.15, "S", 8); o.transform(Matrix.Translation((0, y, z)) @ side)
+    ring(1.35, 0.2, 2.35, "D", -4.8, 0, 28, 8); rod(0.42, 2.1, 2.55, "D", 16, -4.8)
+    for i in range(6): o = box(0.3, 1.25, -0.28, 0.28, 2.25, 2.4, "#00a3b0", 0.04); o.transform(Matrix.Translation((-4.8, 0, 0)) @ Matrix.Rotation(i * TAU / 6, "Z"))
+tanks(); cell(); done("power1", upright=True)
 
-build(sys.argv[1], Path(sys.argv[1]) / "work", sys.argv[2])
+# What the other kinds of truck carry, for fuels.html. Each is drawn around the place it sits; lay points a shape at the spur gear.
+lay = Matrix.Rotation(math.pi / 2, "X")
+across_y = lambda r, z0, z1, mat, seg=20, x=0, z=0, c=0.06: rod(r, z0, z1, mat, seg, c=c).transform(Matrix.Translation((x, 0, z)) @ lay)
+along_x = lambda r, x0, x1, mat, seg=20, y=0, z=0, c=0.06: rod(r, x0, x1, mat, seg, c=c).transform(Matrix.Translation((0, y, z)) @ side)
+tanks(); done("x_h2tanks", upright=True)
+cell(); done("x_h2cell", upright=True)
+box(-3, 3, -1.1, 1.1, -1.1, 1.1, "#0b3bd9", 0.2); box(-3.05, 3.05, -1.15, 1.15, -0.3, 0.4, "#ffffff", 0.06)
+for x in (-1.8, 1.8): box(x - 0.3, x + 0.3, -1.2, 1.2, -1.1, 1.2, "D", 0.08)
+done("x_h2pack", upright=True)
+box(-2.5, 2.5, -2, 2, -1.4, 0.5, "D", 0.15) # speed control: heat sink and fan
+for i in range(8): box(-2.2 + i * 0.6, -1.95 + i * 0.6, -1.8, 1.8, 0.45, 1.15, "S", 0.04)
+ring(1.25, 0.18, 1.3, "D", 0, 0, 26, 8); rod(0.4, 1.0, 1.45, "D", 16)
+for i in range(5): box(0.3, 1.15, -0.25, 0.25, 1.22, 1.36, "#0b3bd9", 0.04).transform(Matrix.Rotation(i * TAU / 5, "Z"))
+for i, m in enumerate(("#0b3bd9", "#f4f6fc", "#ff6a13")): cage([(-2.4, -1 + i * 0.9, -0.3), (-3.4, -1.2 + i * 0.9, 0), (-4.2, -1.9 + i * 0.7, 0.9)], 0.24, m, 2)
+done("x_esc", upright=True)
+box(-2.6, 2.6, -2, 2, -1.4, 0.7, "D", 0.15); box(-2.7, 2.7, -2.1, 2.1, 0.7, 1.15, "#ff6a13", 0.12); box(-1.6, 1.6, -1.2, 1.2, 1.1, 1.3, "#ffffff", 0.05) # receiver and its own small battery
+for x in (-2.2, 2.2):
+    for y in (-1.6, 1.6): rod(0.18, 1.1, 1.28, "S", 6, x, y)
+tube((2.2, 1.7, 1.1), (2.2, 1.7, 3.0), 0.1, "D", 8, 1); done("x_radio", upright=True)
+box(-1.1, 1.1, -1.9, 1.9, -1.1, 0.8, "D", 0.12); box(-1.15, 1.15, -2.5, 2.5, 0.1, 0.35, "D", 0.05); rod(0.5, 0.8, 1.05, "S", 14, 0, -0.8) # servo with its arm and two links
+box(-0.3, 0.3, -2.1, 1.1, 1.05, 1.25, "#ffffff", 0.06); cage([(0, -1.9, 1.35), (-1.2, -1.2, 2.2), (-1.9, -0.6, 2.5)], 0.11, "S", 2); cage([(0, 0.9, 1.35), (-2.4, 1.3, 1.1), (-4.4, 1.5, 0.8)], 0.11, "S", 2)
+done("x_servo", upright=True)
+across_y(1.75, -2.0, -1.55, "S", 36); flat([teeth(40, 1.78, 0.06)], -1.95, -1.6, "S", 0.03).transform(lay) # flywheel, clutch bell and its small gear
+shell([(1.0, -1.35), (1.3, -1.35), (1.4, -1.2), (1.4, -0.62), (0.4, -0.62), (0.4, -0.75), (1.0, -0.8)], "D", 30).transform(lay)
+flat([teeth(18, 1.35, 0.11), circle(0.35, 16)], -0.5, 0.5, "S", 0.04).transform(lay); across_y(0.33, -2.2, 0.85, "S", 14); across_y(0.5, 0.5, 0.75, "S", 6); done("x_clutch", upright=True)
+def crank(mat): # what both engines share: a case, and a shaft toward the clutch
+    box(-1.5, 1.5, -1.5, 1.6, -1.6, 1.3, mat, 0.3); across_y(0.95, 1.4, 3.0, mat, 24); across_y(0.3, 2.9, 4.4, "S", 12)
+    for x in (-1.7, 1.7): box(x - 0.5, x + 0.5, -1.3, 1.3, -1.9, -1.5, mat, 0.08)
+crank("S") # glow engine: red cooling head with the glow plug on top, electric starter behind
+rod(1.25, 1.2, 2.1, "S", 28); rod(1.3, 2.0, 4.5, "G", 28); [rod(1.95, 2.05 + i * 0.44, 2.3 + i * 0.44, "G", 36, c=0.05) for i in range(6)]; rod(1.2, 4.4, 4.7, "G", 24)
+rod(0.34, 4.65, 4.95, "S", 6); rod(0.18, 4.9, 5.25, "C", 10)
+for i in range(4): rod(0.15, 4.45, 4.6, "S", 6, *polar(1.55, TAU * (i + 0.5) / 4))
+along_x(0.62, 1.4, 2.6, "S", 20, 0, 0.3); along_x(0.75, 2.2, 2.5, "D", 20, 0, 0.3); cage([(1.9, 0.5, 0.3), (1.9, 1.3, 0.3)], 0.25, "D", 1)
+across_y(1.05, -3.3, -1.5, "D", 26); across_y(1.1, -2.1, -1.8, "#e0182d", 26); done("x_nengine", upright=True)
+rod(1.3, -1.0, 1.1, "#e0182d", 26, c=0.3); rod(1.05, 1.0, 1.35, "D", 22); rod(0.8, -1.5, -0.9, "D", 18); cage([(0, 0, -1.4), (0, 0, -2.5), (-0.5, 0, -2.5)], 0.5, "D", 2); done("x_nfilter", upright=True)
+box(-3.5, 3.5, -2.3, 2.3, -1.7, 1.8, "#f4f6fc", 0.45); box(-3.42, 3.42, -2.36, 2.36, -1.45, 0.3, "#ff5fa2", 0.3) # the fuel shows through
+rod(1.15, 1.7, 2.2, "D", 24, 1.2); rod(1.25, 2.2, 2.5, "#e0182d", 24, 1.2); box(-0.6, 0.3, -0.3, 0.3, 2.3, 2.5, "D", 0.05); cage([(-3.3, 0.9, -1.0), (-4.6, 0.9, -1.0), (-6.2, 0.6, 0.6), (-7.6, 0.2, 1.4)], 0.17, "#0bb3d9", 2); done("x_ntank", upright=True)
+cage([(-7.1, -4.7, 0.3), (-7.1, -1.7, 0.3), (-6.4, -0.4, 0.1), (-5.2, 0, 0)], 0.42, "S", 3) # tuned pipe: widens, then narrows
+lathe([(0.001, -5.3), (0.42, -5.3), (0.55, -3.6), (1.25, -0.8), (1.25, 2.4), (0.45, 4.8), (0.001, 4.8)], "S", 30).transform(side); [ring(1.2, 0.09, 0, "S", turn=Matrix.Translation((x, 0, 0)) @ side, seg=30) for x in (-0.8, 2.4)]
+cage([(4.7, 0, 0), (5.8, 0.3, -0.1), (6.3, 2.0, -0.3)], 0.26, "S", 2); ring(0.62, 0.13, 0, "#ff6a13", turn=Matrix.Translation((-5.0, 0, 0)) @ side); done("x_npipe", upright=True)
+crank("D") # gasoline engine: square fins, spark plug with its lead, pull cord behind
+box(-1.3, 1.3, -1.3, 1.3, 1.2, 4.4, "S", 0.15); [box(-1.9, 1.9, -1.8, 1.8, 1.7 + i * 0.46, 1.93 + i * 0.46, "S", 0.05) for i in range(6)]; box(-2.05, 2.05, 0.9, 2.05, 1.0, 4.5, "#ff6a13", 0.25)
+rod(0.28, 4.3, 4.7, "#ffffff", 12); rod(0.42, 4.6, 5.3, "D", 14, c=0.12); cage([(0, 0, 5.0), (0.9, 0.6, 5.0), (2.3, 1.2, 4.0), (2.4, 1.4, 1.5)], 0.17, "D", 2)
+along_x(0.75, 1.4, 2.6, "S", 20, 0, 0.3); across_y(1.85, -2.7, -1.5, "D", 32, c=0.2); across_y(1.3, -2.85, -2.6, "#ff6a13", 28); cage([(1.3, 2.3, 1.0), (1.9, 2.3, 1.9)], 0.12, "#ffffff", 1); box(1.3, 2.7, 2.1, 2.5, 1.9, 2.3, "D", 0.1); done("x_gengine", upright=True)
+rod(1.75, -0.6, 1.1, "#e0182d", 30, c=0.2); rod(1.85, 1.0, 1.5, "D", 30, c=0.12); rod(1.85, -0.95, -0.55, "D", 30); cage([(0, 0, -0.8), (0, 0, -2.5), (-0.5, 0, -2.5)], 0.58, "D", 2); done("x_gfilter", upright=True)
+box(-4.4, 5.4, -2.35, 2.35, -1.7, 2.9, "#f4f6fc", 0.55); box(-4.32, 5.32, -2.41, 2.41, -1.4, 1.3, "#ffb52e", 0.4); rod(1.35, 2.8, 3.4, "D", 24, 2.4); flat([teeth(16, 1.4, 0.07)], 3.0, 3.5, "D", 0.05).transform(Matrix.Translation((2.4, 0, 0)))
+for y in (0.3, 1.0): cage([(-4.2, y, -1.0), (-5.3, y, -0.8), (-6.4, y * 0.8, 0.6), (-7.6, y * 0.5, 1.4)], 0.17, "D", 2)
+done("x_gtank", upright=True)
+cage([(-7.1, -4.7, 0.3), (-7.1, -1.9, 0.3), (-6.3, -0.5, 0.1), (-4.6, 0, 0)], 0.52, "S", 3); along_x(1.45, -4.7, 4.3, "S", 32, c=0.3) # a muffler can
+for x in (-4.1, 3.7): ring(1.45, 0.1, 0, "D", turn=Matrix.Translation((x, 0, 0)) @ side, seg=32)
+cage([(4.1, 0, -0.3), (5.2, 0.3, -0.4), (5.7, 1.9, -0.6)], 0.4, "D", 2); done("x_gpipe", upright=True)
+
+out = Path(sys.argv[2]); names = [p[0] for p in parts]
+build(sys.argv[1], Path(sys.argv[1]) / "work", {out: [n for n in names if n[:2] != "x_"], out.with_name("fuel-parts.glb"): ["wheel1", "arm1", "shock1", "body1", "bumper1", "motor1", "power0"] + [n for n in names if n[:2] == "x_"]})
