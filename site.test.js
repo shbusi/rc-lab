@@ -1,6 +1,7 @@
 // Checks what every page shares: links, files, ids, picture sizes and text contrast.
 const test = require("node:test"), assert = require("node:assert"), fs = require("node:fs");
 const PAGES = ["index", "battery-finder", "repair-costs", "decals", "prints", "build", "fuels"].map((p) => p + ".html");
+const EXTRA = [...PAGES, "records.html"]; // reached from the battery page, not from the menu
 const read = (f) => fs.readFileSync(`${__dirname}/${f}`, "utf8"), css = read("site.css");
 const all = (s, re) => [...s.matchAll(re)].map((m) => m[1]);
 const nav = (s) => s.match(/<nav[\s\S]*?<\/nav>/)[0];
@@ -12,20 +13,21 @@ test("the menu is the same on every page, and marks the page you are on", () => 
     assert.deepEqual(all(nav(read(p)), /href="([^"]+)" aria-current="page"/g), [p]);
   }
 });
+test("the records page has the same menu", () => assert.equal(nav(read("records.html")), nav(read("battery-finder.html")).replace(' aria-current="page"', "")));
 test("every local file a page uses exists", () => {
-  for (const p of [...PAGES, "site.css"]) {
+  for (const p of [...EXTRA, "site.css"]) {
     const s = read(p), refs = [...all(s, /(?:src|href)="([^"#$]+)"/g), ...all(s, /url\(([^)]+)\)/g), ...all(s, /srcset="([^"]+)"/g).flatMap((x) => x.split(",").map((y) => y.trim().split(" ")[0]))];
     for (const r of refs) if (!/^https?:/.test(r)) assert.ok(fs.existsSync(`${__dirname}/${r.split("?")[0]}`), `${p}: ${r}`);
   }
 });
 test("no id is used twice, and the skip link has a target", () => {
-  for (const p of PAGES) {
+  for (const p of EXTRA) {
     const ids = all(read(p).split("<script>")[0], /\sid="([^"]+)"/g);
     assert.equal(new Set(ids).size, ids.length, p); assert.ok(ids.includes("tool"), p);
   }
 });
 test("pictures reserve their space and have alt text", () => {
-  for (const p of PAGES) for (const t of read(p).match(/<img[^>]*>/g)) assert.match(t, /width="\d+" height="\d+".*alt="|alt="[^"]*".*width="\d+" height="\d+"/, p + t);
+  for (const p of EXTRA) for (const t of read(p).match(/<img[^>]*>/g)) assert.match(t, /width="\d+" height="\d+".*alt="|alt="[^"]*".*width="\d+" height="\d+"/, p + t);
 });
 test("colors readers depend on have enough contrast", () => {
   const v = Object.fromEntries([...css.matchAll(/--(\w+):(#\w{6})/g)].map((m) => [m[1], m[2]])); v.white = "#ffffff";

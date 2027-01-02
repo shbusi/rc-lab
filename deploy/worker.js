@@ -1,16 +1,19 @@
-// Serves the site from files bundled into the Worker (see deploy.sh), counts visits and clicks, and keeps the weekly board of the build game.
+// Serves the site from files bundled into the Worker (see deploy.sh), counts visits and clicks, and keeps the weekly board of the build game and the owners' answers with their timestamps.
 import { DurableObject } from "cloudflare:workers";
 import F from "./files.js"; // path -> [contents, type], written by deploy.sh
 import B from "./rules.js"; // build.js, wrapped by deploy.sh
+import R from "./packs.js"; // batteries.js, wrapped by deploy.sh
 import { makeBoard } from "./board.js";
-const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels"], STYLES = ["speed", "stencil", "burst"];
+import { makeRecords } from "./records.js";
+const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records"], STYLES = ["speed", "stencil", "burst"];
 const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"] };
 // One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS tally (day TEXT, step TEXT, style TEXT, n INTEGER, PRIMARY KEY (day, step, style))");
-    this.board = makeBoard((q, ...a) => ctx.storage.sql.exec(q, ...a).toArray(), B); this.busy = new Map();
+    const sql = (q, ...a) => ctx.storage.sql.exec(q, ...a).toArray();
+    this.board = makeBoard(sql, B); this.records = makeRecords(sql, R); this.busy = new Map();
   }
   add(day, step, style) {
     this.ctx.storage.sql.exec("INSERT INTO tally VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1", day, step, style);
@@ -19,15 +22,29 @@ export class Tally extends DurableObject {
   view(who, owner) { return this.board.view(who, Date.now(), owner); }
   leave(who) { this.board.leave(who); }
   hide(who) { this.board.hide(who); }
-  enter(who, build, run, from) {
+  flood(from) {
     const now = Date.now(); for (const [k, v] of this.busy) if (now - v.t > 6e5) this.busy.delete(k);
-    const v = this.busy.get(from) || { t: now, n: 0 }; this.busy.set(from, v); if (++v.n > 60) return { error: "slow" };
-    return this.board.add(who, build, run, now);
+    const v = this.busy.get(from) || { t: now, n: 0 }; this.busy.set(from, v); return ++v.n > 60;
   }
+  enter(who, build, run, from) { return this.flood(from) ? { error: "slow" } : this.board.add(who, build, run, Date.now()); }
+  // Owners' answers live in their own copy too. Its alarm files each day after midnight UTC and follows the timestamp into Bitcoin.
+  fits(who) { return this.records.view(who); }
+  async answer(who, truck, pack, fits, from) {
+    if (this.flood(from)) return { error: "slow" };
+    const out = await this.records.add(who, truck, pack, fits, Date.now()); await this.wake(); return out;
+  }
+  takeBack(who, truck, pack) { return this.records.drop(who, truck, pack); }
+  answers() { return this.records.all(); }
+  block(who) { this.records.block(who); }
+  days() { return this.records.days(); }
+  file(day) { return this.records.file(day); }
+  async wake() { const next = this.records.next(Date.now()); if (next && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(next); }
+  async alarm() { try { await this.records.work(Date.now()); } finally { await this.wake(); } }
   all() { return this.ctx.storage.sql.exec("SELECT day, step, style AS what, n FROM tally ORDER BY day DESC, step, style").toArray(); }
 }
 const tally = (env) => env.TALLY.get(env.TALLY.idFromName("decals"));
 const week = (env) => env.TALLY.get(env.TALLY.idFromName("board"));
+const book = (env) => env.TALLY.get(env.TALLY.idFromName("records"));
 const plain = (text, status) => new Response(text, { status, headers: { "cache-control": "no-store" } });
 
 async function count(req, env, url) {
@@ -37,14 +54,20 @@ async function count(req, env, url) {
   await tally(env).add(new Date().toISOString().slice(0, 10), b.step, b.what);
   return new Response(null, { status: 204 });
 }
-// GET reads the board, POST adds a drive, DELETE takes a player off. The player's key stays in their browser: only a hash of it is kept.
+const answer = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+const isOwner = (env, url) => !!env.STATS_KEY && url.searchParams.get("key") === env.STATS_KEY, HEX = /^[0-9a-f]{32}$/;
+const foreign = (req, url) => req.headers.get("origin") !== url.origin || +(req.headers.get("content-length") || 0) > 600;
+// A visitor's key stays in their browser: only this hash of it is kept.
+async function visitor(req) {
+  const id = req.headers.get("x-player") || "";
+  return /^[0-9a-f-]{36}$/.test(id) ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)))].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join("") : null;
+}
+// GET reads the board, POST adds a drive, DELETE takes a player off.
 async function board(req, env, url) {
-  const answer = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" } });
-  const owner = !!env.STATS_KEY && url.searchParams.get("key") === env.STATS_KEY, hex = /^[0-9a-f]{32}$/;
-  if (owner && req.method === "DELETE" && hex.test(url.searchParams.get("who"))) { await week(env).hide(url.searchParams.get("who")); return answer({ hidden: true }); }
-  if (req.method !== "GET" && (req.headers.get("origin") !== url.origin || +(req.headers.get("content-length") || 0) > 600)) return answer({ error: "bad" }, 400);
-  const id = req.headers.get("x-player") || "", known = /^[0-9a-f-]{36}$/.test(id);
-  const who = known ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)))].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join("") : null;
+  const owner = isOwner(env, url);
+  if (owner && req.method === "DELETE" && HEX.test(url.searchParams.get("who"))) { await week(env).hide(url.searchParams.get("who")); return answer({ hidden: true }); }
+  if (req.method !== "GET" && foreign(req, url)) return answer({ error: "bad" }, 400);
+  const who = await visitor(req);
   if (req.method === "GET") return answer(await week(env).view(who, owner));
   if (!who) return answer({ error: "bad" }, 400);
   if (req.method === "DELETE") { await week(env).leave(who); return answer({ left: true }); }
@@ -52,13 +75,31 @@ async function board(req, env, url) {
   const out = await week(env).enter(who, b.build, b.run || [b.got], req.headers.get("cf-connecting-ip") || "");
   return answer(out, out.error ? { name: 422, slow: 429, full: 503 }[out.error] || 400 : 200);
 }
+// Owners' answers: GET reads the counts and your own, POST adds one, DELETE takes one back.
+async function fits(req, env, url) {
+  if (isOwner(env, url)) { const who = url.searchParams.get("who"); if (req.method === "GET") return answer(await book(env).answers()); if (req.method === "DELETE" && HEX.test(who)) { await book(env).block(who); return answer({ blocked: true }); } }
+  const who = await visitor(req); if (req.method === "GET") return answer(await book(env).fits(who));
+  const b = who && !foreign(req, url) ? await req.json().catch(() => null) : null;
+  if (!b || typeof b.truck !== "string" || typeof b.pack !== "string") return answer({ error: "bad" }, 400);
+  if (req.method === "DELETE") return answer(await book(env).takeBack(who, b.truck, b.pack));
+  const out = await book(env).answer(who, b.truck, b.pack, b.fits, req.headers.get("cf-connecting-ip") || "");
+  return answer(out, out.error ? { slow: 429, full: 503, blocked: 403 }[out.error] || 400 : 200);
+}
+// The daily files: /proofs lists them, /proofs/2027-01-02.txt is one, and .txt.ots is its OpenTimestamps proof.
+async function proofs(env, path) {
+  if (path === "/proofs") return answer(await book(env).days());
+  const [, day, ots] = path.match(/^\/proofs\/(\d{4}-\d\d-\d\d)\.txt(\.ots)?$/) || [], f = day && (await book(env).file(day)); if (!f || (ots && !f.proof)) return plain("Not found", 404);
+  return new Response(ots ? f.proof : f.body, { headers: { "cache-control": "no-store", "x-content-type-options": "nosniff", "content-type": ots ? "application/vnd.opentimestamps.ots" : "text/plain; charset=utf-8", "content-disposition": `${ots ? "attachment" : "inline"}; filename="rc-lab-${day}.txt${ots || ""}"` } });
+}
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), p = u.pathname;
     if (u.hostname.endsWith(".workers.dev")) return Response.redirect("https://rc.trovanc.com" + p + u.search, 301);
     if (p === "/count" && req.method === "POST") return count(req, env, u);
     if (p === "/board" && ["GET", "POST", "DELETE"].includes(req.method)) return board(req, env, u);
+    if (p === "/fits" && ["GET", "POST", "DELETE"].includes(req.method)) return fits(req, env, u);
     if (req.method !== "GET" && req.method !== "HEAD") return plain("Method not allowed", 405);
+    if (p === "/proofs" || p.startsWith("/proofs/")) return proofs(env, p);
     // Owner only: /stats?key=STATS_KEY
     if (p === "/stats" && env.STATS_KEY && u.searchParams.get("key") === env.STATS_KEY)
       return Response.json(await tally(env).all(), { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer", "x-robots-tag": "noindex" } });

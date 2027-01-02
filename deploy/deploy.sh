@@ -39,12 +39,17 @@ for i, f in enumerate((tmp / "list").read_text().split()):
 PY
 )
 { echo "const module = { exports: {} };"; cat build.js; echo "export default module.exports;"; } > "$tmp/rules.js" # the game's rules, for the weekly board
+{ echo "const module = { exports: {} };"; cat batteries.js; echo "export default module.exports;"; } > "$tmp/packs.js" # trucks and packs, for owners' answers
+sed 's#"\.\./ots\.js"#"./ots.js"#' deploy/records.js > "$tmp/records.js" # every module sits in one folder there
 echo "$(wc -l < "$tmp/list") files"; [ -z "${DRY_RUN:-}" ] || { cat "$tmp/files.js"; exit 0; }
 curl -sS --fail-with-body "${auth[@]}" -X PUT "$api" \
   --form-string "metadata=$meta" \
   -F "worker.js=@deploy/worker.js;filename=worker.js;type=application/javascript+module" \
   -F "board.js=@deploy/board.js;filename=board.js;type=application/javascript+module" \
   -F "rules.js=@$tmp/rules.js;filename=rules.js;type=application/javascript+module" \
+  -F "packs.js=@$tmp/packs.js;filename=packs.js;type=application/javascript+module" \
+  -F "records.js=@$tmp/records.js;filename=records.js;type=application/javascript+module" \
+  -F "ots.js=@ots.js;filename=ots.js;type=application/javascript+module" \
   -F "files.js=@$tmp/files.js;filename=files.js;type=application/javascript+module" \
   "${form[@]}" | grep -o '"success": *[a-z]*'
 curl -sS --fail-with-body "${auth[@]}" -X POST "$api/subdomain" -H 'content-type: application/json' -d '{"enabled":true,"previews_enabled":false}' | grep -o '"success": *[a-z]*'

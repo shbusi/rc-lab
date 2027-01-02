@@ -10,6 +10,7 @@
 - `prints.html` 3D 프린트 화면, `prints/pinion-tray.stl` 무료 파일(`tools/pinion_tray.py`로 생성). 유료 예정 파일은 저장소가 공개라서 올리지 않는다. 프린터 가격은 2027-01-01에 각 제조사 미국 상점에서 확인했다.
 - `build.html` 온라인 조립 게임(지붕 장식 수집, 칭호, 자랑 카드 포함. 규칙은 `build.js`의 `TOPPERS`, `RANKS`). `build.js` 조립 순서·고장·기록 규칙, `build-page.js` 단계별 화면, `build-scene.js` 3D 작업대와 경주, `models/truck-parts.glb` 등급별 부품 모양(`tools/bob/parts.py`로 생성), `img/parts` 그 부품 그림(`tools/bob/cards.py`로 생성), `lib/three.js` 줄인 three.js(`build-scene.js`에서 새 three.js 기능을 쓰면 `tools/three.sh`로 다시 만든다). 친구 대결은 링크의 `#r=` 뒤에 차 설정을 담아 보내며 서버에 저장하지 않는다.
 - `fuels.html` 연료별(배터리, 나이트로, 휘발유, 수소) 비교 화면. `fuels.js` 부품, 시동 순서, 비교 수치와 출처, `fuels-page.js` 화면, `fuel-scene.js` 차체를 벗긴 3D 트럭(`build-scene.js`의 부품을 함께 쓴다), `models/fuel-parts.glb` 그 부품 모양. 가격과 제원은 2027-01-02에 확인했다. 고치면 `fuels.js`와 `fuels.html`의 날짜도 함께 고친다.
+- `records.html` 기여 기록 확인 화면(메뉴에는 없고 배터리 화면에서 들어간다). `records-page.js` 영수증 검사와 목록, `fits.js` 서버와 주고받기, `ots.js` OpenTimestamps 증명 읽기와 쓰기(서버와 브라우저가 함께 쓴다)
 - `tools/bob/` 게임 부품(`parts.py`), 부품 그림(`cards.py`), 제품 그림(`product.py`)을 만드는 도구. Bob 2.0을 인터넷 없이 돌린다. 쓰는 법과 규칙은 `CLAUDE.md`.
 - `tools/blender/` 화면 없는 리눅스에서 Blender를 돌리는 도구. Bob으로 안 되는 일에만 쓴다.
 - `site.css` 모든 화면이 함께 쓰는 색, 글꼴, 메뉴, 버튼. 화면별 `<style>`에는 그 화면만의 모양을 둔다. 메뉴를 바꾸면 일곱 화면을 같이 고친다(`site.test.js`가 검사한다).
@@ -42,6 +43,10 @@
 저장소가 공개라서 완성 영상과 음악 원본(`video/audio/music.mp3`)은 올리지 않는다. 음악은 ElevenLabs의 "RC pinion picker - site and YouTube" 플로우에서 다시 받을 수 있다. `img/`의 그림과 내레이션, `sounds/`의 게임 소리도 ElevenLabs로 만들었다("RC Lab build game - sounds" 플로우).
 
 ## 주간 순위표
+
+배터리 화면의 "맞았다 / 안 맞았다" 답변은 `/fits`가 맡는다(`deploy/records.js`, 검사는 `records.test.js`). 답변마다 영수증을 만들고 그 SHA-256 지문을 남긴다. 자정(UTC)이 지나면 그날 지문을 `/proofs/<날짜>.txt` 한 파일로 묶고, 그 파일의 지문을 OpenTimestamps 캘린더 4곳에 보낸다. 한 시간마다 확인해 비트코인 블록에 실제로 들어간 것을 확인한 뒤에만 완료로 표시한다. 답변이 없는 날은 아무 일도 하지 않는다. 증명 파일은 `/proofs/<날짜>.txt.ots`이고 `ots info`나 opentimestamps.org로도 열린다. 이미 나간 영수증과 파일의 형식은 바꾸지 않는다. 바꾸면 예전 지문과 맞지 않는다.
+
+3명 이상, 그리고 4분의 3 이상이 같은 답을 하면 확인된 것으로 표시한다. 한 브라우저가 한 표라서 작정하고 속이는 사람은 막지 못한다. `https://rc.trovanc.com/fits?key=<STATS_KEY>`에서 답변을 보고, `curl -X DELETE "https://rc.trovanc.com/fits?key=<STATS_KEY>&who=<who>"`로 그 사람의 답변을 모두 뺄 수 있다.
 
 `build.html`의 주간 순위표는 `/board`가 맡는다(`deploy/board.js`, 검사는 `board.test.js`). 월요일 00:00 UTC부터 한 주 동안 가장 좋은 주행 한 번의 점수를 겨룬다. 1등의 차는 본인 화면에서 왕관(`champ`)을 쓰고, 밀려나면 벗는다. 기본 주행 점수에, 챙기기에 성공한 추가 구간 점수(2배, 3배, …)를 더한다. 참가한 사람의 차 이름, 색, 장식, 칭호, 점수와 무작위 열쇠의 해시만 저장하고 5주쯤 지나면 지운다. 점수는 서버가 다시 계산하고, 그 차로 낼 수 없는 점수는 거절한다. 그 한도 안에서 지어낸 점수까지는 막지 못하므로 상품을 걸지 않는다.
 

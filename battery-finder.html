@@ -25,6 +25,7 @@ label{margin-bottom:6px}
 .big{font-size:clamp(28px,4vw,44px);font-weight:800;line-height:1.1;margin:0 0 8px}
 #list li{display:grid;grid-template-columns:130px minmax(0,1fr) 80px 96px;gap:4px 20px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
 small{display:block;font-size:14px;color:var(--muted)}li a{color:var(--blue);font-weight:600;display:inline-block;padding:6px 0}li b{font-variant-numeric:tabular-nums}
+#vote{border-top:1px solid #fff6;padding-top:14px;margin-top:16px}#vote .row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}#vote p{margin-bottom:8px}#vote a{color:#fff}#vote:empty{display:none}.owners{color:var(--ink);font-weight:600}
 #about a{color:var(--blue)}
 .tag{font-weight:800;padding:4px 10px;border-radius:var(--r);justify-self:start;background:var(--tint)}.tag.fits{background:var(--blue);color:#fff}.tag.tight,.tag.strap{background:var(--hot)}
 #list li.sel{box-shadow:inset 6px 0 var(--hot);padding-left:16px}
@@ -44,7 +45,7 @@ form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:
 <section class="band top"><div class="in">
 <div class="pick"><div><label for="truck">Your truck</label><select id="truck"></select></div>
 <div role="group" aria-labelledby="volt"><label id="volt">Voltage</label><div class="seg"><button type="button" id="v0">Any</button><button type="button" id="v2">2S</button><button type="button" id="v3">3S</button></div></div></div>
-<div class="draw"><div id="art"></div><div role="status" id="verdict"></div></div></div></section>
+<div class="draw"><div id="art"></div><div><div role="status" id="verdict"></div><div id="vote"></div></div></div></div></section>
 <section class="band"><div class="in"><h2 id="count"></h2><p id="about"></p><ul class="list" id="list"></ul></div></section>
 <section class="band own"><div class="in"><h2>Check a pack you have in mind</h2>
 <p>Enter the size from the store page. The drawing above and the answer here both use the truck you picked.</p>
@@ -64,13 +65,14 @@ form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:
 <div><h2>Where the numbers come from</h2>
 <p>Truck and pack details were checked on January 1, 2027 at traxxas.com and horizonhobby.com. The one exception is the Granite V3 tray, which comes from a store listing.</p>
 <p>The list covers Traxxas and Spektrum packs that plug into one of these two brands. It isn't every pack on sale. For any other, use the size check above.</p>
+<p>Owners add their own answers with the buttons under the drawing. Once 3 owners agree, we mark the pack as confirmed. Each answer gets a <a href="records.html">Bitcoin timestamp</a>.</p>
 <p>We left out the Arrma Senton, because its product page gives no tray size.</p>
-<p>Not affiliated with Traxxas, Arrma, Spektrum or Horizon Hobby, and these aren't affiliate links. The picture is an AI-generated illustration. We count visits and clicks to shops, with no personal details.</p></div></div></section>
+<p>Not affiliated with Traxxas, Arrma, Spektrum or Horizon Hobby, and these aren't affiliate links. The picture is an AI-generated illustration. We count visits and clicks to shops, with no personal details. An owner's answer is saved with a random code from your browser, not your name.</p></div></div></section>
 </main>
-<script src="count.js" data-page="batteries"></script><script src="batteries.js"></script>
+<script src="count.js" data-page="batteries"></script><script src="batteries.js"></script><script src="fits.js"></script>
 <script>{
 const $=i=>document.getElementById(i),KEY='rc-battery',{TRUCKS,check,find}=Batteries,n=x=>+x.toFixed(1);
-let S={truck:TRUCKS[0].id,cells:0},sel=null;
+let S={truck:TRUCKS[0].id,cells:0},sel=null,F={counts:{},mine:[]},ready=false;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&TRUCKS.some(t=>t.id===o.truck))S.truck=o.truck;if(o&&[0,2,3].includes(o.cells))S.cells=o.cells}catch{}
 $('truck').innerHTML=TRUCKS.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
 const T=()=>TRUCKS.find(t=>t.id===S.truck);
@@ -86,18 +88,27 @@ function art(t,p,r){
  return `<b>From above</b>${box(W,t.l,t.w,p.l,p.w,0)}<b>From the side</b>${box(hh,t.l,H,p.l,p.h,1)}<p>Dashed line: tray, ${t.l} × ${t.w} × ${H} mm${r.state==='strap'?' with the 5827X':''}. Solid: pack, ${n(p.l)} × ${n(p.w)} × ${n(p.h)} mm.</p>`}
 function show(p,name){const t=T(),r=check(t,p);$('art').innerHTML=art(t,p,r);
  const v=$('verdict');v.innerHTML='<p class="big"></p><h3></h3><p></p>';v.children[0].textContent=LABEL[r.state];v.children[1].textContent=name;v.children[2].textContent=say(r,p,t);return r}
+const owners=p=>Fits.say(F.counts[S.truck]?.[p.sku]);
+function vote(said){ // answers from people who own this truck and this pack
+ const p=sel,m=F.mine.find(x=>x.truck===S.truck&&x.pack===p.sku),v=$('vote'),had=v.contains(document.activeElement);if(!ready){v.innerHTML='';return}
+ v.innerHTML=`<h3>${m?`You said it ${m.fits?'fit':"didn't fit"}`:'Tried this pack in this truck?'}</h3><div class="row">${m?'<button type="button" id="save">Save receipt</button><button type="button" id="back">Take it back</button>':`<button type="button" id="yes">It fit</button><button type="button" id="no">It didn't fit</button>`}</div><p role="status" id="heard"></p><p>${m?'Its fingerprint goes to Bitcoin after midnight UTC. Your receipt proves the date.':'No name needed. Your answer gets a Bitcoin timestamp.'} <a href="records.html">How it works</a></p>`;
+ $('heard').textContent=said||owners(p);
+ const act=(method,body,after)=>async()=>{const t=S.truck;v.querySelectorAll('button').forEach(b=>b.disabled=true);try{F=await Fits.ask(method,{truck:t,pack:p.sku,...body});if(sel===p&&S.truck===t){list();vote(after);v.querySelector('button').focus({preventScroll:true})}}catch(e){if(sel===p&&S.truck===t)vote(/^[A-Z]/.test(e.message)&&e.name==='Error'?e.message:"That didn't save. Check your connection and try again.")}};
+ if(m){$('save').onclick=()=>Fits.receipt(m);$('back').onclick=act('DELETE',{},'Taken back.')}else{$('yes').onclick=act('POST',{fits:true},'Thanks. Your answer is in.');$('no').onclick=act('POST',{fits:false},'Thanks. Your answer is in.')}}
+const list=()=>{for(const r of find(T(),S.cells)){const o=$('own-'+r.pack.sku);if(o)o.textContent=owners(r.pack)}};
+Fits.ask().then(o=>{F=o;ready=true;list();vote()},()=>{});
 function draw(){
  const t=T(),rows=find(t,S.cells),ok=rows.filter(r=>r.state!=='no');
  $('truck').value=S.truck;for(const c of[0,2,3])$('v'+c).setAttribute('aria-pressed',S.cells===c);
  if(!rows.some(r=>r.pack===sel))sel=rows[0].pack;
  $('count').textContent=ok.length?`${ok.length} of ${rows.length} packs can go in this truck`:'None of these packs suit this truck';
  $('about').innerHTML=`The tray is ${t.l} × ${t.w} × ${t.h} mm, and the truck takes up to ${t.cells}S with a ${t.plug} plug (<a href="${t.url}" target="_blank" rel="noopener">source</a>). ${t.note||''}`;
- $('list').innerHTML=rows.map(r=>{const p=r.pack;return`<li class="${r.state}${p===sel?' sel':''}"><span class="tag ${r.state}">${LABEL[r.state]}</span><div class="who"><a href="${p.url}" target="_blank" rel="noopener">${p.name}</a><small>${p.sku}, ${p.l} × ${p.w} × ${p.h} mm${p.stock?', '+p.stock:''}</small><small>${say(r,p,t)}</small></div><b>$${p.price.toFixed(2)}</b><button type="button" id="see-${p.sku}" aria-pressed="${p===sel}" aria-label="See fit: ${p.name}">See fit</button></li>`}).join('');
+ $('list').innerHTML=rows.map(r=>{const p=r.pack;return`<li class="${r.state}${p===sel?' sel':''}"><span class="tag ${r.state}">${LABEL[r.state]}</span><div class="who"><a href="${p.url}" target="_blank" rel="noopener">${p.name}</a><small>${p.sku}, ${p.l} × ${p.w} × ${p.h} mm${p.stock?', '+p.stock:''}</small><small>${say(r,p,t)}</small><small class="owners" id="own-${p.sku}"></small></div><b>$${p.price.toFixed(2)}</b><button type="button" id="see-${p.sku}" aria-pressed="${p===sel}" aria-label="See fit: ${p.name}">See fit</button></li>`}).join('');
  for(const r of rows)$('see-'+r.pack.sku).onclick=()=>{sel=r.pack;draw();$('art').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('see-'+r.pack.sku).focus({preventScroll:true})};
- show(sel,sel.name);$('own-out').textContent='';
+ show(sel,sel.name);list();vote();$('own-out').textContent='';
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
 $('truck').onchange=e=>{S.truck=e.target.value;sel=null;draw()};
 for(const c of[0,2,3])$('v'+c).onclick=()=>{S.cells=c;draw()};
-$('own').onsubmit=e=>{e.preventDefault();const p={l:+$('o-l').value,w:+$('o-w').value,h:+$('o-h').value,cells:+$('o-c').value,plug:$('o-p').value},r=show(p,'Your pack');$('own-out').textContent=LABEL[r.state]+'. '+say(r,p,T())};
+$('own').onsubmit=e=>{e.preventDefault();const p={l:+$('o-l').value,w:+$('o-w').value,h:+$('o-h').value,cells:+$('o-c').value,plug:$('o-p').value},r=show(p,'Your pack');$('vote').innerHTML='';$('own-out').textContent=LABEL[r.state]+'. '+say(r,p,T())};
 draw();
 }</script></body></html>
