@@ -1,0 +1,7 @@
+[
+ ["const paint = M(COLORS[0], 0.35)", "const paint = Object.assign(new T.MeshPhysicalMaterial({ color: COLORS[0], roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, envMap: sky }), { envMapIntensity: 0.55 })"],
+ ["H: rim,", "H: rim, L: lit,"],
+ ["const fixed = {}", "const lit = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3d6, emissiveIntensity: 1.5, roughness: 0.4 }), fixed = {}"],
+ ["glass = M(0x10172f, 0.15, 0.2)", "glass = new T.MeshPhysicalMaterial({ color: 0x0b0f18, roughness: 0.08, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02 })"],
+ ["for (const m of metals) m.envMap = env;", "for (const m of [...metals, glass]) m.envMap = env; red.roughness = 0.25;"]
+]
