@@ -8,7 +8,7 @@ import S from "./shapes.js"; // bodies.js, wrapped by deploy.sh
 import { makeRecords } from "./records.js";
 import { makeDesigns } from "./designs.js";
 const PAGES = ["gearing", "batteries", "repairs", "decals", "prints", "build", "fuels", "records", "factory", "bodies"], STYLES = ["speed", "stencil", "burst"];
-const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"], shift: ["factory"], publish: ["bodies"], wear: ["bodies"] };
+const STEPS = { visit: PAGES, shop: PAGES, design: STYLES, buy: STYLES, free: ["prints"], files: ["prints"], shipped: ["prints"], built: ["build"], race: ["build"], link: ["build"], drive: ["build"], made: ["build"], found: ["build"], card: ["build"], join: ["build"], shift: ["factory"], publish: ["bodies"], vote: ["bodies"], wear: ["bodies"] };
 // One row per day, step and page or lettering style. Nothing about the visitor is stored.
 export class Tally extends DurableObject {
   constructor(ctx, env) {
@@ -36,7 +36,12 @@ export class Tally extends DurableObject {
     const out = await this.records.add(who, truck, pack, fits, Date.now()); await this.wake(); return out;
   }
   // Body designs share that copy, its daily files and its alarm.
-  bodies(who, ask, owner) { return this.designs.view(who, ask, owner); }
+  async bodies(who, ask, owner) { await this.designs.settle(Date.now()); return this.designs.view(who, ask, owner); }
+  async vote(who, hash, from) {
+    if (this.flood(from)) return { error: "slow" };
+    await this.designs.settle(Date.now()); const out = await this.designs.vote(who, hash, from, Date.now()); await this.wake(); return out;
+  }
+  unvote(who, hash) { return this.designs.unvote(who, hash, Date.now()); }
   async publish(who, design, from) {
     if (this.flood(from)) return { error: "slow" };
     const out = await this.designs.add(who, design, Date.now()); await this.wake(); return out;
@@ -49,8 +54,11 @@ export class Tally extends DurableObject {
   block(who) { this.records.block(who); }
   days() { return this.records.days(); }
   file(day) { return this.records.file(day); }
-  async wake() { const next = this.records.next(Date.now()); if (next && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(next); }
-  async alarm() { try { await this.records.work(Date.now()); } finally { await this.wake(); } }
+  async wake() { // the alarm moves forward when something is due sooner, such as a day to file before the week is counted
+    const due = [this.records.next(Date.now()), this.designs.next(Date.now())].filter(Boolean); if (!due.length) return;
+    const next = Math.min(...due), set = await this.ctx.storage.getAlarm(); if (set === null || set > next) await this.ctx.storage.setAlarm(next);
+  }
+  async alarm() { try { await this.designs.settle(Date.now()); await this.records.work(Date.now()); } finally { await this.wake(); } }
   all() { return this.ctx.storage.sql.exec("SELECT day, step, style AS what, n FROM tally ORDER BY day DESC, step, style").toArray(); }
 }
 const tally = (env) => env.TALLY.get(env.TALLY.idFromName("decals"));
@@ -99,15 +107,21 @@ async function fits(req, env, url) {
   const out = await book(env).answer(who, b.truck, b.pack, b.fits, req.headers.get("cf-connecting-ip") || "");
   return answer(out, out.error ? { slow: 429, full: 503, blocked: 403, many: 422 }[out.error] || 400 : 200);
 }
-// Body designs: GET lists them (?mine=1, ?before=id, ?hash=), POST publishes one, DELETE takes one back.
+// Body designs: GET lists them (?mine=1, ?top=1, ?before=id, ?hash=, ?week=), POST publishes one, DELETE takes one back.
 async function designs(req, env, url) {
   const q = url.searchParams, owner = isOwner(env, url), hash = q.get("hash") || "";
   if (owner && req.method === "DELETE" && /^[0-9a-f]{64}$/.test(hash)) { await book(env).hideBody(hash); return answer({ hidden: true }); }
-  const who = await visitor(req); if (req.method === "GET") return answer(await book(env).bodies(who, { before: +q.get("before") || 0, mine: q.get("mine") === "1", hash }, owner));
+  const who = await visitor(req); if (req.method === "GET") return answer(await book(env).bodies(who, { before: +q.get("before") || 0, mine: q.get("mine") === "1", top: q.get("top") === "1", hash, week: /^\d{4}-\d\d-\d\d$/.test(q.get("week")) ? q.get("week") : "" }, owner));
   const b = who && !foreign(req, url) ? await req.json().catch(() => null) : null; if (!b) return answer({ error: "bad" }, 400);
   if (req.method === "DELETE") return answer(await book(env).unpublish(who, String(b.hash)));
   const out = await book(env).publish(who, { code: b.code, name: b.name, by: b.by, base: b.base }, req.headers.get("cf-connecting-ip") || "");
   return answer(out, out.error ? { slow: 429, full: 503, blocked: 403, many: 422, name: 422, close: 409, same: 409, base: 409 }[out.error] || 400 : 200);
+}
+// Body of the week: POST gives a design one of your votes, DELETE takes it back.
+async function votes(req, env, url) {
+  const who = await visitor(req), b = who && !foreign(req, url) ? await req.json().catch(() => null) : null; if (!b) return answer({ error: "bad" }, 400);
+  if (req.method === "DELETE") return answer(await book(env).unvote(who, String(b.hash)));
+  const out = await book(env).vote(who, String(b.hash), req.headers.get("cf-connecting-ip") || ""); return answer(out, out.error ? { slow: 429, blocked: 403, gone: 404, bad: 400 }[out.error] || 409 : 200);
 }
 // The daily files: /proofs lists them, /proofs/2027-01-02.txt is one, and .txt.ots is its OpenTimestamps proof.
 async function proofs(env, path) {
@@ -123,6 +137,7 @@ export default {
     if (p === "/board" && ["GET", "POST", "DELETE"].includes(req.method)) return board(req, env, u);
     if (p === "/fits" && ["GET", "POST", "DELETE"].includes(req.method)) return fits(req, env, u);
     if (p === "/designs" && ["GET", "POST", "DELETE"].includes(req.method)) return designs(req, env, u);
+    if (p === "/votes" && ["POST", "DELETE"].includes(req.method)) return votes(req, env, u);
     if (req.method !== "GET" && req.method !== "HEAD") return plain("Method not allowed", 405);
     if (p === "/proofs" || p.startsWith("/proofs/")) return proofs(env, p);
     // Owner only: /stats?key=STATS_KEY

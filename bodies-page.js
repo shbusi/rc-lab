@@ -1,7 +1,7 @@
 // The body designer: choose a shape, details and paint, publish the design with a Bitcoin timestamp, and browse what others made.
 import * as T from "./lib/three.js";
 import { loadKit, studio, chassis, axle, shocks, motor, part, wheel, body, HOME, M } from "./build-scene.js";
-const { COLORS, GROUPS, FIELDS, STARTERS, NAME, BY, MOST, encode, decode, tidy, random, clean } = Bodies;
+const { COLORS, GROUPS, FIELDS, STARTERS, NAME, BY, MOST, VOTES, WIN, encode, decode, tidy, random, clean } = Bodies;
 const $ = (i) => document.getElementById(i), KEY = "rc-design", el = (tag, text, more) => Object.assign(document.createElement(tag), { textContent: text }, more), many = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 let d = decode(STARTERS[0].code), base = { id: STARTERS[0].id, name: STARTERS[0].id, by: "RC Lab" }, wear = false, by = "", tab = 0, past = [];
 try { const o = JSON.parse(localStorage.getItem(KEY)), x = decode(o?.code); if (x) { d = x; base = o.base && typeof o.base.id === "string" ? o.base : null; wear = !!o.wear; by = clean(o.by || "", BY); } } catch {}
@@ -68,9 +68,9 @@ $("wear").onclick = () => { wear = !wear; save(); code(); if (wear) { count("wea
 $("link").onclick = async () => { const url = `${location.origin}${location.pathname}#${encode(d)}`; try { await navigator.clipboard.writeText(url); say("Link copied. It opens this design."); } catch { say(url); } };
 
 // Publishing and the list
-async function ask(method = "GET", q = "", b) {
-  const k = b ? Fits.own() : Fits.key(), r = await fetch("/designs" + q, { method, headers: { ...(k && { "x-player": k }), ...(b && { "content-type": "application/json" }) }, ...(b && { body: JSON.stringify(b) }) }), o = await r.json();
-  if (!r.ok) throw Object.assign(Error({ name: "Pick another name. Use letters and numbers, without rude words or phone numbers.", close: `That's too close to ${o.to?.name} by ${o.to?.by}. Change at least three things besides the number.`, same: `You've already published this look as ${o.to?.name}.`, base: "The design you started from was taken back. Press Publish again to go on without it.", many: `You've reached ${MOST} designs. Take one back to add another.`, slow: "That's a lot at once. Try again in ten minutes.", blocked: "Designs from this browser aren't accepted.", full: "The list is full for now. Try again tomorrow." }[o.error] || "That didn't save. Try again."), { why: o.error }); return o;
+async function ask(method = "GET", q = "", b, path = "/designs") {
+  const k = b ? Fits.own() : Fits.key(), r = await fetch(path + q, { method, headers: { ...(k && { "x-player": k }), ...(b && { "content-type": "application/json" }) }, ...(b && { body: JSON.stringify(b) }) }), o = await r.json();
+  if (!r.ok) throw Object.assign(Error({ name: "Pick another name. Use letters and numbers, without rude words or phone numbers.", close: `That's too close to ${o.to?.name} by ${o.to?.by}. Change at least three things besides the number.`, same: `You've already published this look as ${o.to?.name}.`, base: "The design you started from was taken back. Press Publish again to go on without it.", many: `You've reached ${MOST} designs. Take one back to add another.`, slow: "That's a lot at once. Try again in ten minutes.", blocked: "Designs from this browser aren't accepted.", full: "The list is full for now. Try again tomorrow.", spent: `You've used all ${VOTES} votes this week. Take one back to vote for this.`, net: "Your network already gave this design two votes this week.", own: "You can't vote for your own design.", won: "This one has already won a week.", gone: "This design was taken back." }[o.error] || "That didn't save. Try again."), { why: o.error }); return o;
 }
 function publish(box) {
   const f = el("form", ""), name = el("input", "", { id: "name", maxLength: NAME, autocomplete: "off", spellcheck: false, required: true }), who = el("input", "", { id: "by", maxLength: BY, autocomplete: "off", spellcheck: false, required: true, value: by }), out = el("p", "", { className: "said" }), go = el("button", "Publish and stamp", { className: "go" }); out.setAttribute("role", "status");
@@ -86,26 +86,42 @@ function publish(box) {
   };
   box.replaceChildren(f); code();
 }
+// Body of the week
+let left = VOTES; const week = (w) => `the week of ${new Date(w + "T00:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}`, tally = (n) => `${many(n, "vote")} this week`;
+const votesLeft = () => ($("left").textContent = left ? `You have ${left} of ${VOTES} votes left this week.` : "You've used all your votes this week. You can still move them.");
+function voting(m) { // the button and the count under a design
+  const s = el("span", "", { className: "tally" }), b = el("button", "", { type: "button", className: "vote" }), note = el("span", "", { className: "note" }); note.setAttribute("role", "status");
+  const draw = () => { s.textContent = m.won ? "" : tally(m.votes); b.textContent = m.voted ? "Voted" : "Vote"; b.setAttribute("aria-pressed", m.voted); b.setAttribute("aria-label", `${m.voted ? "Take back your vote for" : "Vote for"} ${m.name}`); }; draw();
+  b.onclick = async () => { b.disabled = true; note.textContent = ""; try { const o = await ask(m.voted ? "DELETE" : "POST", "", { hash: m.hash }, "/votes"); m.voted = !m.voted; m.votes = o.votes; left = o.left; if (m.voted) count("vote", "bodies"); votesLeft(); draw(); } catch (x) { note.textContent = x.message; } b.disabled = false; b.focus({ preventScroll: true }); };
+  return { s, b: m.mine || m.won ? null : b, note };
+}
+function winners({ ends, left: l, won }) {
+  left = l; votesLeft(); $("ends").textContent = `Voting ends ${new Date(ends).toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit" })}, your time.`;
+  const [last, ...past] = won; $("winner").hidden = !last; $("nowinner").hidden = !!last;
+  if (last) { const d = last.design; $("winner").replaceChildren(...(d ? [card(d, last)] : [el("li", `The winner of ${week(last.week)} was taken back by its designer.`)])); }
+  $("past").replaceChildren(...past.map((p) => { const li = el("li", ""); li.append(el("b", p.design ? p.design.name : "Taken back"), ` ${p.design ? `by ${p.design.by}, ` : ""}${week(p.week)}, ${many(p.votes, "vote")}`); if (p.design) { const a = el("a", "Open it", { href: "#" + p.design.code }); a.setAttribute("aria-label", `Open ${p.design.name}`); li.append(" ", a); } return li; })); $("pastbox").hidden = !past.length;
+}
 const receipt = (m) => Fits.receipt({ pack: m.name.toLowerCase().replace(/ /g, "-"), at: m.at, text: m.text });
 const start = (c, b) => { change(decode(c)); base = b; save(); tab = 0; panel(); say(`You're remixing ${b.name}. Change at least three things to publish it.`); $("tool").scrollIntoView({ behavior: still ? "auto" : "smooth" }); };
-function card(m) {
+function card(m, win) {
   const li = el("li", ""), t = el("div", "", { className: "what" }), r = el("div", "", { className: "row" });
-  t.append(el("b", m.name), el("span", `by ${m.by}${m.base ? `, remix of ${m.base.name ? `${m.base.name} by ${m.base.by}` : "a design since taken back"}` : ""}`));
+  if (win) t.append(el("span", `Winner of ${week(win.week)}, with ${many(win.votes, "vote")}`, { className: "crown" })); t.append(el("b", m.name), el("span", `by ${m.by}${m.base ? `, remix of ${m.base.name ? `${m.base.name} by ${m.base.by}` : "a design since taken back"}` : ""}`));
   if (m.hash) t.append(el("span", `${m.block ? `In Bitcoin block ${m.block.toLocaleString("en-US")}` : "Waiting for Bitcoin"}${m.remixes ? `. ${m.remixes === 1 ? "1 remix" : m.remixes + " remixes"}` : ""}`));
+  const v = m.hash && !win ? voting(m) : null; if (v) { if (m.won) t.append(el("span", `Body of the week, ${week(m.won)}`, { className: "crown" })); else t.append(v.s); if (v.b) r.append(v.b); }
   r.append(el("button", "Remix", { type: "button", onclick: () => start(m.code, { id: m.hash || m.name, name: m.name, by: m.by }) })); r.lastChild.setAttribute("aria-label", `Remix ${m.name}`);
-  if (m.hash) { const a = el("a", "Check record", { href: `records.html?design=${m.hash}` }); a.setAttribute("aria-label", `Check the record of ${m.name}`); r.append(a); }
-  if (m.mine) r.append(el("button", "Receipt", { type: "button", onclick: () => receipt(m) }), el("button", "Take back", { type: "button", onclick: async (e) => { const b = e.target; if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Really take it back?"; return; } b.disabled = true; try { await ask("DELETE", "", { hash: m.hash }); load(true); } catch { b.disabled = false; b.textContent = "Try again"; } } }));
-  li.append(picture(m.code, m.name), t, r); return li;
+  if (m.hash) { const a = el("a", "Check record", { href: win ? `records.html?week=${win.week}` : `records.html?design=${m.hash}` }); a.setAttribute("aria-label", win ? `Check the record of the vote for ${m.name}` : `Check the record of ${m.name}`); r.append(a); }
+  if (m.mine && !win) r.append(el("button", "Receipt", { type: "button", onclick: () => receipt(m) }), el("button", "Take back", { type: "button", onclick: async (e) => { const b = e.target; if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Really take it back?"; return; } b.disabled = true; try { await ask("DELETE", "", { hash: m.hash }); load(true); } catch { b.disabled = false; b.textContent = "Try again"; } } }));
+  li.append(picture(m.code, m.name), t, r); if (v) li.append(v.note); return li;
 }
-let mine = false, next = 0;
+let mode = "all", next = 0;
 async function load(fresh) {
   if (fresh) next = 0; $("more").hidden = true;
   try {
-    const o = await ask("GET", `?${mine ? "mine=1&" : ""}before=${next}`); if (fresh) $("list").replaceChildren(); $("list").append(...o.list.map(card)); next = o.list.at(-1)?.id || 0; $("more").hidden = !o.more;
-    $("count").textContent = o.of ? `${many(o.of, "design")}${mine ? " by you" : ""}, newest first.` : mine ? "Nothing published from this browser yet." : "Nobody has published one yet. Yours could be the first.";
-  } catch { $("count").textContent = "The list didn't load. Reload the page to try again."; }
+    const o = await ask("GET", `?${{ own: "mine=1&", top: "top=1&", all: "" }[mode]}before=${next}`); if (o.vote && fresh) winners(o.vote); if (fresh) $("list").replaceChildren(); $("list").append(...o.list.map((m) => card(m))); next = o.list.at(-1)?.id || 0; $("more").hidden = !o.more;
+    $("count").textContent = mode === "top" ? (o.of ? "Most votes first. A tie goes to whoever got there first." : "No votes yet this week. Yours could be the first.") : o.of ? `${many(o.of, "design")}${mode === "own" ? " by you" : ""}, newest first.` : mode === "own" ? "Nothing published from this browser yet." : "Nobody has published one yet. Yours could be the first.";
+  } catch (e) { console.error(e); $("count").textContent = "The list didn't load. Reload the page to try again."; }
 }
-for (const [id, v] of [["all", false], ["own", true]]) $(id).onclick = () => { mine = v; $("all").setAttribute("aria-pressed", !v); $("own").setAttribute("aria-pressed", v); load(true); };
+for (const id of ["all", "top", "own"]) $(id).onclick = () => { mode = id; for (const k of ["all", "top", "own"]) $(k).setAttribute("aria-pressed", k === id); load(true); };
 $("more").onclick = () => load(); $("starters").replaceChildren(...STARTERS.map((s) => card({ name: s.id, by: "RC Lab", code: s.code })));
 addEventListener("hashchange", () => { const x = decode(location.hash.slice(1)); if (x) { base = null; change(x); panel(); } });
 panel(); load(true); stand().catch((e) => { console.error(e); $("flat").hidden = false; });

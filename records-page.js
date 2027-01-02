@@ -29,9 +29,9 @@ async function check(text) {
 $("check").onsubmit = (e) => { e.preventDefault(); check($("text").value); };
 $("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 5000) { $("out").hidden = false; $("steps").replaceChildren(); $("result").textContent = "This isn't an RC Lab receipt"; return; } $("text").value = await f.text(); check($("text").value); };
 
-// A link from bodies.html brings a published design's receipt.
-const design = new URLSearchParams(location.search).get("design");
-if (/^[0-9a-f]{64}$/.test(design || "")) get(`/designs?hash=${design}`).then((r) => r.json()).then(({ list: [m] }) => { if (m) { $("text").value = m.text; check(m.text); } else { $("out").hidden = false; $("result").textContent = "This design was taken back"; } }, () => {});
+// A link from bodies.html brings the receipt of a published design, or of a week's vote.
+const q = new URLSearchParams(location.search), design = q.get("design"), week = q.get("week"), one = /^[0-9a-f]{64}$/.test(design || "") ? `hash=${design}` : /^\d{4}-\d\d-\d\d$/.test(week || "") ? `week=${week}` : "";
+if (one) get(`/designs?${one}`).then((r) => r.json()).then(({ list: [m] }) => { if (m) { $("text").value = m.text; check(m.text); } else { $("out").hidden = false; $("result").textContent = "This design was taken back"; } }, () => {});
 
 const name = (list, k, v) => list.find((x) => x[k] === v)?.name || v;
 const STATE = { counts: "Confirmed. It counts toward your grade.", late: "Confirmed, but 5 owners said so before you.", other: "Most owners say the opposite.", waiting: "Waiting for more owners." };

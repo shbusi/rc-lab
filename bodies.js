@@ -23,7 +23,7 @@
       { id: "finish", name: "Finish", of: ["Gloss", "Matte", "Metallic", "Pearl"] },
       { id: "glass", name: "Windows", of: ["Dark", "Blue", "Amber", "Mirror"] }] },
   ];
-  const FIELDS = GROUPS.flatMap((g) => g.fields), SAME = 3, MOST = 30; // choices a design must differ by from other people's, and designs a person can publish
+  const FIELDS = GROUPS.flatMap((g) => g.fields), SAME = 3, MOST = 30, VOTES = 3, WIN = 3; // choices a design must differ by from other people's, designs a person can publish, votes a person has each week, and votes a winner needs
   const tidy = (d) => (d.pattern ? d : { ...d, c2: d.c1, size: 0 }); // a solid color has no second color and no size
   const encode = (d) => { d = tidy(d); return ["B1", ...GROUPS.map((g) => g.fields.map((f) => d[f.id].toString(36)).join("")), String(d.number).padStart(2, "0")].join("-"); };
   // Gives the design, or null when any part of the code is out of range or not written the one right way.
@@ -47,6 +47,6 @@
     { id: "CHECKMATE", code: make({ type: 2, nose: 1, hood: 1, roof: 0, rake: 2, flare: 2, tail: 2, face: 3, top: 1, c1: 4, c2: 6, c3: 1, pattern: 6, size: 1, number: 3 }) },
     { id: "GLACIER", code: make({ type: 1, nose: 1, hood: 2, roof: 1, rake: 1, flare: 2, face: 2, rack: 2, c1: 4, c2: 3, c3: 7, pattern: 7, size: 2, finish: 3, glass: 1 }) },
   ];
-  const api = { COLORS, GROUPS, FIELDS, SAME, MOST, NAME, BY, STARTERS, encode, decode, look, apart, random, clean, tidy };
+  const api = { COLORS, GROUPS, FIELDS, SAME, MOST, VOTES, WIN, NAME, BY, STARTERS, encode, decode, look, apart, random, clean, tidy };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Bodies = api;
 })(typeof window !== "undefined" ? window : globalThis);

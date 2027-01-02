@@ -43,6 +43,34 @@ test("the list comes in pages, and a person has a limit", async () => {
   while (n < S.MOST) { last = await des.add("a", { code: S.encode(S.random(seed)), name: "D" + n, by: "A" }, NOW + n); if (last.added) n++; }
   assert.equal((await des.add("a", { code: A, name: "MORE", by: "A" }, NOW)).error, "many"); const one = des.view(null), two = des.view(null, { before: one.list.at(-1).id }); assert.deepEqual([one.list.length, one.more, two.list.length, two.more, one.of], [24, true, 6, false, 30]); assert.equal(one.list[0].name, "D29"); assert.equal(des.view("b", { mine: true }).of, 0);
 });
+// Three designs by a, b and c, in the week of 2027-01-04. NOW is its Wednesday.
+const NEXT = Date.parse("2027-01-11T00:05:00Z"), ip = (n) => "10.0.0." + n;
+async function trio() {
+  const x = await start(), put = async (w, c) => (await x.des.add(w, { code: c, name: "BODY " + w, by: w }, NOW)).added.hash; return { ...x, h: [await put("a", A), await put("b", B), await put("c", code({ type: 1, nose: 1, c1: 9, c2: 6, face: 3, tail: 2 }))] };
+}
+test("everyone has three votes a week, none for their own design, and can take one back", async () => {
+  const { des, rec, h } = await trio(), go = (w, i, n = 1) => des.vote(w, h[i], ip(n), NOW); assert.equal((await go("a", 0)).error, "own"); assert.deepEqual(await go("a", 1), { votes: 1, left: 2 }); assert.deepEqual(await go("a", 1), { votes: 1, left: 2 }, "twice counts once");
+  const { added: d } = await des.add("d", { code: code({ type: 3, nose: 2, hood: 2, c1: 0, c2: 7, tail: 1 }), name: "FOUR", by: "D" }, NOW), { added: e } = await des.add("d", { code: code({ type: 2, nose: 1, hood: 0, c1: 3, c2: 9, tail: 2 }), name: "FIVE", by: "D" }, NOW);
+  await go("a", 2); assert.equal((await des.vote("a", d.hash, ip(1), NOW)).left, 0); assert.equal((await des.vote("a", e.hash, ip(1), NOW)).error, "spent"); assert.equal(des.unvote("a", h[2], NOW).left, 1); assert.equal((await des.vote("a", e.hash, ip(1), NOW)).left, 0);
+  const v = des.view("a", {}, false, NOW); assert.deepEqual([v.vote.left, v.vote.ends, v.list.find((x) => x.hash === h[1]).voted], [0, Date.parse("2027-01-11T00:00:00Z"), true]); assert.equal(des.view(null, {}, false, NOW).vote.left, 3);
+  assert.equal((await des.vote("x", "0".repeat(64), ip(1), NOW)).error, "gone"); assert.equal((await des.vote("x", "zz", ip(1), NOW)).error, "bad"); rec.block("z"); assert.equal((await go("z", 0)).error, "blocked");
+});
+test("one network can give a design two votes at most, and its address is never stored", async () => {
+  const { des, db, h } = await trio(); for (const w of ["p", "q"]) assert.ok((await des.vote(w, h[0], "2001:db8:1:2:aaaa::" + w.charCodeAt(0), NOW)).votes); assert.equal((await des.vote("r", h[0], "2001:db8:1:2:ffff::9", NOW)).error, "net"); assert.ok((await des.vote("r", h[0], "2001:db8:1:3::9", NOW)).votes);
+  assert.ok(!JSON.stringify(db.prepare("SELECT * FROM votes").all()).includes("2001"));
+});
+test("the week's winner needs three votes, is filed as a record, and can't win again", async () => {
+  const { des, rec, db, h, O } = await trio(); for (const [i, w] of ["p", "q", "r"].entries()) { await des.vote(w, h[1], ip(i), NOW + i); await des.vote(w, h[0], ip(i), NOW + 10 + i); } await des.vote("s", h[2], ip(4), NOW);
+  assert.deepEqual(des.view(null, { top: true }, false, NOW).list.map((x) => x.hash), [h[1], h[0], h[2]], "a tie goes to whoever got there first"); assert.equal(des.next(NOW), NEXT);
+  await des.settle(NOW); assert.equal(des.view(null, {}, false, NOW).vote.won.length, 0); await Promise.all([des.settle(NEXT), des.settle(NEXT)]);
+  const v = des.view(null, {}, false, NEXT), [w] = v.vote.won; assert.deepEqual([v.vote.won.length, w.week, w.votes, w.design.name, w.design.won], [1, "2027-01-04", 3, "BODY B", "2027-01-04"]); assert.ok(v.list.every((x) => x.votes === 0));
+  const { text } = des.view(null, { week: "2027-01-04" }).list[0]; assert.match(text, /^RC Lab record\nBody of the week: week of 2027-01-04\nDesign: BODY B by B, B1-/); await rec.work(NEXT + DAY); assert.ok(rec.file("2027-01-11").body.split("\n").includes(O.hex(await O.sha256(text)))); assert.equal(rec.days().days.find((d) => d.day === "2027-01-11").n, 1, "counted once");
+  for (const t of ["votes", "salts"]) assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0); assert.equal(des.next(NEXT), null); assert.equal((await des.vote("p", h[1], ip(1), NEXT)).error, "won");
+  des.drop("b", h[1]); assert.equal(des.view(null, {}, false, NEXT).vote.won[0].design, null); assert.deepEqual(des.view(null, { week: "2027-01-04" }).list, []); assert.ok(!JSON.stringify(db.prepare("SELECT * FROM winners").all()).includes("BODY B"));
+});
+test("a week without a clear favorite has no winner, and blocked or taken back ones don't count", async () => {
+  const { des, rec, h } = await trio(); for (const [i, w] of ["p", "q", "r"].entries()) { await des.vote(w, h[0], ip(i), NOW); await des.vote(w, h[1], ip(i), NOW); } rec.block("r"); des.drop("b", h[1]); await des.settle(NEXT); const v = des.view(null, {}, false, NEXT); assert.equal(v.vote.won.length, 0); assert.equal(des.next(NEXT), null);
+});
 test("the model file holds every piece a design can use", () => {
   const f = fs.readFileSync(`${__dirname}/models/body-parts.glb`), names = JSON.parse(f.subarray(20, 20 + f.readUInt32LE(12))).nodes.map((n) => n.name);
   for (const [id, k, less] of [["flare", "flare", 1], ["top", "hood", 1], ["rack", "roof", 1], ["tail", "tail", 1], ["face", "face", 0]]) S.FIELDS.find((x) => x.id === id).of.slice(less).forEach((_, i) => assert.ok(names.includes(`b_${k}${i}`), k + i)); for (const n of ["b_rear", "b_bed", "b_cage", "b_seats"]) assert.ok(names.includes(n));
