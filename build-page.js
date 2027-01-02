@@ -246,7 +246,7 @@ async function showOff(then) {
   if (!built()) { show("card", `<h2>Finish your truck first</h2><p>Fit all ${PARTS.length} parts, and you can make a picture of it.</p><div class="row"><button type="button" class="go" id="bench2">Build it</button><button type="button" id="back">Back</button></div>`); $("bench2").onclick = () => home(); $("back").onclick = then; return; }
   show("card", "<h2>Taking the picture</h2>", true); bench.home(); bench.lift(false); await new Promise((f) => setTimeout(f, 500)); if (step !== "card") return;
   const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d"), font = (w, s) => (x.font = `${w} ${s}px Saira,sans-serif`);
-  x.drawImage(bench.photo(1080, 900), 0, 0); x.fillStyle = "#06206f"; x.fillRect(0, 900, 1080, 450);
+  x.drawImage(bench.photo(1080, 900), 0, 0); x.fillStyle = "#181d2a"; x.fillRect(0, 900, 1080, 450);
   x.fillStyle = "#fff"; x.textBaseline = "alphabetic"; font(800, 120); x.fillText(called(b, "MY TRUCK"), 64, 1030); font(800, 60); x.fillStyle = "#ffd400"; x.fillText(RANKS[b.rank].name, 64, 1112);
   if (b.rank) star(x, 1016 - (b.rank - 1) * 36 - 30, 1090, 30, b.rank);
   x.fillStyle = "#fff"; font(600, 40); x.fillText(`${howMany()} of ${TOPPERS.length} toppers${best ? `, best run ${sec(best)}` : ""}`, 64, 1184); font(600, 36); x.fillText("Build yours at rc.trovanc.com/build.html", 64, 1286);

@@ -3,7 +3,7 @@ import * as T from "./lib/three.js";
 import { shell } from "./body-scene.js";
 const { TRAIL, PARTS, WHEELS, DRIVE, missing, perks, swerve } = Build;
 export const COLORS = ["#ffd400", "#e0182d", "#ff6a13", "#00a3b0", "#f4f6fc", "#6b3fd4"];
-const INK = 0x141b38, STEEL = 0xaab3c5, BLUE = 0x0b3bd9, PI = Math.PI;
+const INK = 0x141b38, STEEL = 0xaab3c5, DARK = 0x11151f, GROUND = 0x262b38, CLAY = 0x86695a, RUT = 0x725849, PI = Math.PI;
 const V = (x, y, z) => new T.Vector3(x, y, z), ease = (t) => 1 - (1 - t) ** 3;
 
 const M = (color, rough = 0.6, metal = 0) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
@@ -126,18 +126,18 @@ export function studio(gl) {
   const pm = new T.PMREMGenerator(gl), env = pm.fromScene(room, 0.03).texture; for (const m of metals) m.envMap = env; sky = env; pm.dispose();
 }
 export { chassis, axle, shocks, motor, part, wheel, body, HOME, M, V }; // for fuel-scene.js
-export function scene(canvas, on) {
+export function scene(canvas, on, table = 72) { // table: how wide the round table is, from its middle to its edge
   const gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping;
-  const world = new T.Scene(); world.background = new T.Color(BLUE);
-  const cam = new T.PerspectiveCamera(32, 1, 1, 2000), sun = new T.DirectionalLight(0xffffff, 2.6); sun.position.set(-30, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 }); sun.shadow.bias = -0.0006;
-  const fill = new T.HemisphereLight(0xffffff, 0x8fa4ea, 1.9); world.add(fill, sun, sun.target);
+  const world = new T.Scene(); world.background = new T.Color(DARK); const haze = new T.Fog(DARK, 260, 900); // out on the track the ground fades into the dark
+  const cam = new T.PerspectiveCamera(32, 1, 1, 2000), sun = new T.DirectionalLight(0xfff3e0, 3), edge = new T.DirectionalLight(0xbfd0ff, 1.5); sun.position.set(-30, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 }); sun.shadow.bias = -0.0006;
+  edge.position.set(40, 40, -80); world.add(new T.HemisphereLight(0xffffff, 0x3a4052, 1.15), edge, sun, sun.target);
   studio(gl);
   const bench = new T.Group(), strip = new T.Group(); strip.visible = false; world.add(bench, strip);
-  // The bench: a mat with a printed grid
-  const matTex = document.createElement("canvas"); matTex.width = matTex.height = 128; { const x = matTex.getContext("2d"); x.fillStyle = "#0933bf"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#1c4ae0"; x.lineWidth = 3; x.strokeRect(0, 0, 128, 128); }
-  const mt = new T.CanvasTexture(matTex); mt.wrapS = mt.wrapT = T.RepeatWrapping; mt.repeat.set(60, 60); mt.colorSpace = T.SRGBColorSpace; mt.anisotropy = 8;
-  const floor = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshStandardMaterial({ map: mt, roughness: 0.9 })); floor.rotation.x = -PI / 2; floor.receiveShadow = true; bench.add(floor);
-  const stand = box(18, 2.6, 7, M(0x06206f), 0, 1.3, 0); bench.add(stand);
+  // A dark, quiet room with a pool of light on a round table, so the truck has the color to itself.
+  const pool = document.createElement("canvas"); pool.width = pool.height = 512; { const x = pool.getContext("2d"), g = x.createRadialGradient(256, 256, 20, 256, 256, 256); for (const [k, a] of [[0, 1], [0.25, 0.82], [0.5, 0.4], [0.75, 0.1], [1, 0]]) g.addColorStop(k, `rgba(104,112,132,${a})`); x.fillStyle = g; x.fillRect(0, 0, 512, 512); }
+  const pt = new T.CanvasTexture(pool); pt.colorSpace = T.SRGBColorSpace;
+  const floor = new T.Mesh(new T.PlaneGeometry(table * 8.6, table * 8.6), new T.MeshStandardMaterial({ map: pt, transparent: true, roughness: 1 })); floor.rotation.x = -PI / 2; floor.position.y = -0.95; floor.receiveShadow = true;
+  bench.add(floor, mesh(new T.CylinderGeometry(table, table + 0.6, 0.9, 96), M(0x414a5e, 0.7, 0.1), 0, -0.45, 0), mesh(new T.CylinderGeometry(table + 0.25, table + 0.25, 0.18, 96), M(0xb9bfcc, 0.35, 0.5), 0, -0.18, 0), box(18, 2.6, 7, M(0x1b1f2b, 0.6), 0, 1.3, 0));
   const base = chassis(); bench.add(base);
   let parts = {}, build = Build.fresh(), tall = false, busy = false, dirty = true, hold = null, anim = [], loop = null, ghosts = new T.Group(), still = matchMedia("(prefers-reduced-motion:reduce)").matches, lifted = false, tidy = null;
   bench.add(ghosts);
@@ -209,19 +209,19 @@ export function scene(canvas, on) {
 
   // The strip: 132 ft is drawn shorter than life, or the finish would be out of sight.
   const LONG = 900, cars = [];
-  { const clay = new T.Mesh(new T.PlaneGeometry(LONG + 1600, 130), M(0xb9744a, 1)); clay.rotation.x = -PI / 2; clay.position.set(LONG / 2, 0, 0); clay.receiveShadow = true; const grass = new T.Mesh(new T.PlaneGeometry(4000, 3000), M(BLUE, 1)); grass.rotation.x = -PI / 2; grass.position.set(LONG / 2, -0.3, 0); strip.add(grass, clay);
+  { const clay = new T.Mesh(new T.PlaneGeometry(LONG + 1600, 130), M(CLAY, 1)); clay.rotation.x = -PI / 2; clay.position.set(LONG / 2, 0, 0); clay.receiveShadow = true; const grass = new T.Mesh(new T.PlaneGeometry(4000, 3000), M(GROUND, 1)); grass.rotation.x = -PI / 2; grass.position.set(LONG / 2, -0.3, 0); strip.add(grass, clay);
     const dash = new T.InstancedMesh(new T.BoxGeometry(14, 0.2, 1.6), M(0xf4f6fc), 64), post = new T.InstancedMesh(new T.ConeGeometry(3.4, 10, 18), M(0xffd400), 96), d = new T.Object3D(); post.castShadow = true;
     for (let i = 0; i < 64; i++) { d.position.set(-300 + i * 26, 0.05, 0); d.updateMatrix(); dash.setMatrixAt(i, d.matrix); }
     for (let i = 0; i < 96; i++) { d.position.set(-300 + Math.floor(i / 2) * 36, 5, i % 2 ? 60 : -60); d.updateMatrix(); post.setMatrixAt(i, d.matrix); } strip.add(dash, post);
     const line = (x, n) => { const g = new T.Group(); for (let i = 0; i < 26; i++) for (let j = 0; j < 2; j++) g.add(box(4.6, 0.25, 5, (i + j) % 2 ? rim : black, x + j * 4.6, 0.1, -62.5 + i * 5)); strip.add(g); if (n) for (const z of [-66, 66]) strip.add(rod(1.6, 70, rim, x, 35, z)); if (n) { const c = document.createElement("canvas"); c.width = 1024; c.height = 128; const q = c.getContext("2d"); q.fillStyle = "#ffd400"; q.fillRect(0, 0, 1024, 128); q.fillStyle = "#0a1230"; q.font = "800 92px Saira,sans-serif"; q.textAlign = "center"; q.fillText("FINISH", 512, 98); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const b = new T.Mesh(new T.PlaneGeometry(134, 17), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide })); b.position.set(x, 64, 0); b.rotation.y = -PI / 2; strip.add(b); } };
     line(28, false); line(LONG, true);
-    strip.add(mesh(new T.CylinderGeometry(60, 60, 128, 40, 1, false), M(0xa8663f, 1), LONG * 0.55, -55.5, 0, PI / 2)); }
+    strip.add(mesh(new T.CylinderGeometry(60, 60, 128, 40, 1, false), M(RUT, 1), LONG * 0.55, -55.5, 0, PI / 2)); }
   const jump = (x) => { const c = LONG * 0.55, a = (x - c) / 22; return Math.abs(a) < 1 ? (1 - a * a) * 4.4 : x > c && x < c + 110 ? Math.sin(((x - c - 22) / 88) * PI) * 15 * (x > c + 22 ? 1 : 0) : 0; };
   const puff = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: 0xd8dcea, transparent: true, opacity: 0.55, depthWrite: false }), 40); puff.frustumCulled = false; strip.add(puff);
 
   function raceOn(list, tick, done) { // list: [{build, result}], the player first
     for (const c of cars.splice(0)) strip.remove(c.g);
-    bench.visible = trail.visible = false; strip.visible = true; busy = true; world.background.set(0x06206f);
+    bench.visible = trail.visible = false; strip.visible = true; busy = true; world.fog = haze;
     list.forEach(({ build: b, result: r }, i) => { const g = truck(b); trim(g.userData.at, b); g.position.z = list.length > 1 ? (i ? -27 : 27) : 0; strip.add(g); const sag = {}; for (const f of r.faults) sag[f.part] = f; cars.push({ g, b, r, sag, at: g.userData.at, off: null, end: r.stop === null ? LONG : LONG * r.stop }); });
     const SLOW = 1.5, last = Math.max(...cars.map((c) => c.r.time)) * SLOW * 1000, puffs = [], d = new T.Object3D(); let t0 = null, prev = 0;
     const reach = (c, s) => { const k = s / c.r.time; return LONG * (k < 1 ? 0.35 * k + 0.65 * k * k : 1 + (k - 1) * 1.65); };
@@ -249,10 +249,10 @@ export function scene(canvas, on) {
   }
   // The trail: the truck drives itself, `steer` gives where it should be from -1 (left) to 1 (right).
   const trail = new T.Group(); trail.visible = false; world.add(trail);
-  { const end = TRAIL + 1500, flat = (w, d, mat, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -PI / 2; m.position.set(end / 2 - 500, y, 0); m.receiveShadow = true; trail.add(m); }; flat(end + 2000, 3000, M(BLUE, 1), -0.3); flat(end, 2 * DRIVE.half + 28, M(0xb9744a, 1), 0);
-    const n = Math.floor(end / 60), post = new T.InstancedMesh(new T.ConeGeometry(3, 9, 14), M(0xffd400), 2 * n), rut = new T.InstancedMesh(new T.BoxGeometry(26, 0.15, 1.2), M(0xa8663f, 1), 2 * n), d = new T.Object3D(); post.frustumCulled = rut.frustumCulled = false;
+  { const end = TRAIL + 1500, flat = (w, d, mat, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -PI / 2; m.position.set(end / 2 - 500, y, 0); m.receiveShadow = true; trail.add(m); }; flat(end + 2000, 3000, M(GROUND, 1), -0.3); flat(end, 2 * DRIVE.half + 28, M(CLAY, 1), 0);
+    const n = Math.floor(end / 60), post = new T.InstancedMesh(new T.ConeGeometry(3, 9, 14), M(0xffd400), 2 * n), rut = new T.InstancedMesh(new T.BoxGeometry(26, 0.15, 1.2), M(RUT, 1), 2 * n), d = new T.Object3D(); post.frustumCulled = rut.frustumCulled = false;
     for (let i = 0; i < 2 * n; i++) { d.position.set(Math.floor(i / 2) * 60 - 400, 4.5, (i % 2 ? 1 : -1) * (DRIVE.half + 15)); d.updateMatrix(); post.setMatrixAt(i, d.matrix); d.position.set(Math.floor(i / 2) * 60 - 380 + (i % 2) * 30, 0.05, (i % 2 ? 1 : -1) * 12); d.updateMatrix(); rut.setMatrixAt(i, d.matrix); } trail.add(post, rut); }
-  const stone = new T.MeshStandardMaterial({ color: 0x59617a, roughness: 1, flatShading: true }), load = new T.Group(); trail.add(load);
+  const stone = new T.MeshStandardMaterial({ color: 0xa3abba, roughness: 1, flatShading: true }), load = new T.Group(); trail.add(load);
   const ITEM = {
     bolt: () => { const g = part("bolt", 1); g.scale.setScalar(1.05); return g; },
     spring: () => part("spring", 2),
@@ -266,7 +266,7 @@ export function scene(canvas, on) {
   let sharp = true; const ease01 = (k) => k * k * (3 - 2 * k);
   function drive(b, result, items, steer, tick, done) {
     for (const o of [...load.children]) load.remove(o);
-    bench.visible = strip.visible = false; trail.visible = true; busy = true; world.background.set(0x06206f);
+    bench.visible = strip.visible = false; trail.visible = true; busy = true; world.fog = haze;
     const g = truck(b), at = g.userData.at; trim(at, b); load.add(g); out = () => trim(at, b); for (const id of ["motor", "pinion", "battery", "rshock", "fshock"]) at[id].visible = false; // the body hides these
     g.traverse((m) => { if (metals.includes(m.material)) m.castShadow = false; }); // tires and body make the shadow
     const can = perks(b.up, b.cell), put = (a) => a.map((i) => { const o = ITEM[i.kind](); o.position.set(i.x, 0, i.z); load.add(o); return { ...i, o }; }); let list = put(items), got = [], goal = Infinity, quick = 1, crash = false, prev = null, time = 0, x = 0, z = 0, vz = 0, pace = 0, look = 0, smash = can.smash, beat = 0, beats = 0, slow = 0, hop = 0, off = null, v = null, ended = 0;
@@ -295,7 +295,7 @@ export function scene(canvas, on) {
     };
     anim.push(step);
   }
-  function home() { strip.visible = trail.visible = false; bench.visible = true; if (!sharp) { sharp = true; gl.setPixelRatio(Math.min(2, devicePixelRatio)); } world.background.set(BLUE); sun.position.set(-30, 90, 50); sun.target.position.set(0, 0, 0); dirty = true; }
+  function home() { world.fog = null; strip.visible = trail.visible = false; bench.visible = true; if (!sharp) { sharp = true; gl.setPixelRatio(Math.min(2, devicePixelRatio)); } sun.position.set(-30, 90, 50); sun.target.position.set(0, 0, 0); dirty = true; }
 
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const was = tall; tall = w / h < 1.15; if (sharp) gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = tall ? 36 : 32; cam.updateProjectionMatrix(); if (was !== tall) { for (const p of PARTS) if (!build.on.includes(p.id)) lay(p.id); } on.sized(); dirty = true; };
   function frame(now) {
@@ -308,11 +308,6 @@ export function scene(canvas, on) {
   const api = {
     load(b) { mine = build = b; lifted = false; driver.visible = false; setPinion(); for (const id in OWN) remake(id); remake("battery"); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
     tidy(shown) { tidy = shown; dirty = true; }, // for swipe.html: shows only the parts that `shown(id)` allows
-    showroom() { // for swipe.html: a dark, quiet room with a pool of light on a turntable, so the truck has the color to itself
-      const c = document.createElement("canvas"), DARK = "#11151f"; c.width = c.height = 512; const x = c.getContext("2d"), g = x.createRadialGradient(256, 256, 20, 256, 256, 256); for (const [k, a] of [[0, 1], [0.25, 0.82], [0.5, 0.4], [0.75, 0.1], [1, 0]]) g.addColorStop(k, `rgba(104,112,132,${a})`); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
-      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; floor.material = new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 1 }); floor.scale.setScalar(0.48); world.background.set(DARK);
-      const table = mesh(new T.CylinderGeometry(33, 33.6, 0.9, 96), M(0x2b3040, 0.55, 0.3), 0, 0.45, 0), edge = mesh(new T.CylinderGeometry(33.25, 33.25, 0.18, 96), M(0xb9bfcc, 0.35, 0.5), 0, 0.72, 0); bench.add(table, edge); stand.material = M(0x1b1f2b, 0.6);
-      fill.intensity = 1.15; fill.groundColor.set(0x3a4052); sun.color.set(0xfff3e0); sun.intensity = 3; const rim = new T.DirectionalLight(0xbfd0ff, 1.5); rim.position.set(40, 40, -80); world.add(rim); dirty = true; },
     dress() { trim(parts, build); dirty = true; },
     suit(design) { suit = design; remake("body"); if (build.on.includes("body") && !lifted) seat("body"); api.dress(); }, // your own design, or null for the standard body
     power() { remake("battery"); if (build.on.includes("battery")) seat("battery"); dirty = true; },
