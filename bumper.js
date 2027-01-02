@@ -46,19 +46,19 @@ const Bumper = (() => {
       posts: [-d.A / 2, d.A / 2].map((cx) => ({ x: cx, z: d.h / 2, d: post, from: -d.t, to: -d.t - d.C })), dimple: d.D ? { y: -d.t - d.D, d: 1.2, deep: 0.8 } : null,
       holes: d.k & 1 ? [-1, 1].map((s) => ({ x: (s * (x + r)) / 2, z: (d.u / 2 + d.h) / 2, d: 3 })) : [], slot: d.k & 2 ? { w: slot, h: 3, z: d.h / 2 } : null };
   }
-  // stop: can't be made. warn: worth a look. `know` holds the confirmed sizes E, F and G, if there are any.
+  // Each message is a sentence with {0} and its value, so the page can translate it. stop: can't be made. warn: worth a look. `know` holds the confirmed sizes E, F and G, if there are any.
   function check(d, know = {}) {
     const s = solid(d), stop = [], warn = [], end = d.w / 2 - s.flat;
-    if (end < 4) stop.push(`Make it at least ${Math.ceil(2 * s.flat + 8)} mm wide, so there is material outside the posts.`);
-    if (d.B - d.p > d.h - 2) stop.push("The posts are thicker than the bumper is high. Make it higher.");
-    if (d.h - d.u < 5) stop.push("The ends are less than 5 mm high. Raise them less, or make the bumper higher.");
-    if (d.D && d.D >= d.C) stop.push("The lock screw would miss the post. Check sizes C and D.");
-    if (d.k & 1 && (end < 8 || d.h - d.u / 2 < 7)) stop.push("There is no room for tow hook holes. Make the ends longer or higher.");
-    if (d.k & 2 && s.slot.w < 6) stop.push("There is no room for a winch slot between the posts.");
-    if (d.t < 3) warn.push("Under 3 mm thick, a bumper this size snaps easily.");
-    if (d.B - d.p < 3) warn.push("Posts under 3 mm often snap at the root.");
-    if (know.F != null && d.e > know.F) warn.push(`The ends reach ${one(d.e - know.F)} mm past the grille line. Check the body clears.`);
-    if (know.E != null && know.G != null && (d.w - know.E) / 2 > know.G) warn.push("The ends may touch the tires at full steering.");
+    if (end < 4) stop.push(["Make it at least {0} mm wide, so there is material outside the posts.", Math.ceil(2 * s.flat + 8)]);
+    if (d.B - d.p > d.h - 2) stop.push(["The posts are thicker than the bumper is high. Make it higher."]);
+    if (d.h - d.u < 5) stop.push(["The ends are less than 5 mm high. Raise them less, or make the bumper higher."]);
+    if (d.D && d.D >= d.C) stop.push(["The lock screw would miss the post. Check sizes C and D."]);
+    if (d.k & 1 && (end < 8 || d.h - d.u / 2 < 7)) stop.push(["There is no room for tow hook holes. Make the ends longer or higher."]);
+    if (d.k & 2 && s.slot.w < 6) stop.push(["There is no room for a winch slot between the posts."]);
+    if (d.t < 3) warn.push(["Under 3 mm thick, a bumper this size snaps easily."]);
+    if (d.B - d.p < 3) warn.push(["Posts under 3 mm often snap at the root."]);
+    if (know.F != null && d.e > know.F) warn.push(["The ends reach {0} mm past the grille line. Check the body clears.", one(d.e - know.F)]);
+    if (know.E != null && know.G != null && (d.w - know.E) / 2 > know.G) warn.push(["The ends may touch the tires at full steering."]);
     return { stop, warn };
   }
   // A version is checked once 3 people other than its designer say it fits, and they are three out of four. "Fits" means the posts went in, the tires clear, and it hasn't cracked.

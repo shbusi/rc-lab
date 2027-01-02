@@ -14,8 +14,20 @@
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="alternate" hreflang="en" href="https://rc.trovanc.com/drawing.html">
+<link rel="alternate" hreflang="es" href="https://rc.trovanc.com/drawing.html?lang=es">
+<link rel="alternate" hreflang="pt" href="https://rc.trovanc.com/drawing.html?lang=pt">
+<link rel="alternate" hreflang="fr" href="https://rc.trovanc.com/drawing.html?lang=fr">
+<link rel="alternate" hreflang="de" href="https://rc.trovanc.com/drawing.html?lang=de">
+<link rel="alternate" hreflang="ko" href="https://rc.trovanc.com/drawing.html?lang=ko">
+<link rel="alternate" hreflang="ja" href="https://rc.trovanc.com/drawing.html?lang=ja">
+<link rel="alternate" hreflang="zh-Hans" href="https://rc.trovanc.com/drawing.html?lang=zh">
+<link rel="alternate" hreflang="x-default" href="https://rc.trovanc.com/drawing.html">
 <link rel="stylesheet" href="site.css">
+<script src="lang.js" data-words="drawing"></script>
 <style>
+.wait main{visibility:hidden}:lang(ko) main{word-break:keep-all;overflow-wrap:anywhere}h2,#tabs button,.side label{hyphens:auto;overflow-wrap:anywhere}.pick{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 14px}.pick select{width:auto;margin:0;min-height:44px}
+#solid{flex:1;min-height:0;width:100%;height:0;margin-top:10px;touch-action:none;cursor:grab}#solid:active{cursor:grabbing}#solid[hidden],#ways[hidden]{display:none}#ways{display:flex;gap:6px;margin-top:8px}#ways button{background:var(--deep);min-height:44px}#ways [aria-pressed=true]{background:var(--hot);color:var(--ink)}
 .lab{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);background:var(--blue);color:#fff;--ring:var(--hot)}
 .view{position:sticky;top:0;align-self:start;height:min(100svh,780px);padding:22px clamp(16px,3vw,48px);display:flex;flex-direction:column;background:linear-gradient(#ffffff14 1px,#0000 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff14 1px,#0000 1px) 0 0/24px 24px}
 .view h1{font-size:clamp(24px,3vw,40px)}.view svg{flex:1;min-height:0;margin-top:10px}.view svg text{font-family:Saira,system-ui,sans-serif;font-weight:600;fill:#fff}#note{margin:8px 0 0;font-weight:600}
@@ -28,22 +40,22 @@ input,select{display:block;font:600 18px/1.2 Saira,system-ui,sans-serif;min-heig
 #versions svg{background:var(--blue);border-radius:var(--r)}#versions svg text{font-family:Saira,system-ui,sans-serif;font-weight:600;fill:#fff}#versions li{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:center}#versions .tests{margin:8px 0 0;padding:0;list-style:none}#versions .tests li{display:block;border:0;padding:2px 0}
 @media(max-width:800px){.lab{grid-template-columns:minmax(0,1fr)}.view{height:46svh;min-height:300px;z-index:1;padding:10px 16px;background-color:var(--blue)}.view h1{font-size:20px}#note{font-size:14px;line-height:1.35}#versions li{grid-template-columns:minmax(0,1fr);gap:10px}}
 </style></head><body>
-<a class="skip" href="#tool">Skip to the tool</a>
+<a class="skip" data-t href="#tool">Skip to the tool</a>
 <header class="bar"><div class="in"><a class="home" href="index.html"><img src="img/icon-180.png" width="32" height="32" alt="">RC Lab</a>
 <nav aria-label="Tools"><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a><a href="build.html">Build</a><a href="fuels.html">Fuels</a></nav></div></header>
 <main id="tool" tabindex="-1">
-<div class="lab"><div class="view"><h1>A bumper drawn by its owners</h1><svg id="pic" role="img" aria-label="Drawing of the bumper"></svg><p id="note"></p></div>
-<section class="side" aria-label="Your part"><div id="tabs" role="group" aria-label="Steps"></div><div id="panel"></div><p class="say" id="say" role="status"></p><button type="button" id="receipt" hidden style="margin-top:12px">Save your receipt</button></section></div>
-<section class="band"><div class="in"><h2>Versions</h2><p id="none">No versions yet. The first one can be drawn once sizes A, B and C are confirmed.</p><ul class="list rows" id="versions"></ul></div></section>
-<section class="band" style="padding-top:0"><div class="in"><h2>Who did what</h2><p id="people">Loading the list.</p><ul class="list rows" id="log"></ul></div></section>
+<div class="lab"><div class="view"><h1 data-t>A bumper drawn by its owners</h1><svg id="pic" role="img" aria-label="Drawing of the bumper" data-l></svg><canvas id="solid" tabindex="0" role="img" aria-label="The bumper in 3D. Use the arrow keys to turn it." data-l hidden></canvas><div id="ways" role="group" aria-label="Ways to see it" data-l hidden><button type="button" data-way="solid" data-t>3D</button><button type="button" data-way="flat" data-t>Drawing</button></div><p id="note"></p></div>
+<section class="side" aria-label="Your part" data-l><label for="lang" class="pick"><span data-t>Language</span><select id="lang"></select></label><div id="tabs" role="group" aria-label="Steps" data-l></div><div id="panel"></div><p class="say" id="say" role="status"></p><button type="button" id="receipt" hidden style="margin-top:12px" data-t>Save your receipt</button></section></div>
+<section class="band"><div class="in"><h2 data-t>Versions</h2><p id="none"></p><ul class="list rows" id="versions"></ul></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2 data-t>Who did what</h2><p id="people"></p><ul class="list rows" id="log"></ul></div></section>
 <section class="band deep"><div class="in two">
-<div><h2>How a number gets confirmed</h2><p>Three owners have to get the same size, and they must be two out of three of everyone who measured it. We use the middle one of theirs, not an average, so one wrong number can't pull it.</p><p>You don't see other people's numbers until you've sent yours. That keeps everyone honest.</p>
-<h2 style="margin-top:28px">How a version gets checked</h2><p>Three people other than its designer have to print it and report that the posts went in, the tires clear and nothing cracked. If tests fail, draw the next version from it.</p>
-<h2 style="margin-top:28px">Which truck</h2><p>The Axial SCX24 Jeep Gladiator, AXI00005, with its stock front bumper and crossbar. In Axial's manual, two round posts on the back of the bumper slide into rings on the crossbar. Other SCX24 models may differ, so please don't measure those here.</p><p>This is our own drawing of a new bumper. It isn't made or approved by Axial or Jeep.</p></div>
-<div><h2>What Bitcoin proves</h2><p>That this measurement, drawing or test existed before the block was made, and that nobody has changed it since. It doesn't prove that a number is right. Only other people's measurements and tests can show that.</p><p>There's no coin, no wallet, no fee and no payment. <a href="records.html">See how it works, or check a record</a>.</p>
-<h2 style="margin-top:28px">What we keep</h2><p>Your nickname, what you sent and its receipt are public until you take it back. Then we delete them, and the fingerprint stays. A random key in this browser shows which ones are yours, so save your receipts. Until you send something, nothing leaves your browser.</p><p>One person with several browsers could pretend to be three owners. We hide what looks like that, but treat a confirmed size as good evidence, not a guarantee.</p>
-<h2 style="margin-top:28px">Use it freely</h2><p>By sending a measurement, drawing or test, you let anyone use, change and sell parts made from it, as long as they name this page. That's <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Send only your own work.</p>
-<h2 style="margin-top:28px">Other fields</h2><p><a href="sims.html">Simulate strength, heat, flow and more</a>, then check the prediction at home.</p></div></div></section>
+<div><h2 data-t>How a number gets confirmed</h2><p data-t>Three owners have to get the same size, and they must be two out of three of everyone who measured it. We use the middle one of theirs, not an average, so one wrong number can't pull it.</p><p data-t>You don't see other people's numbers until you've sent yours. That keeps everyone honest.</p>
+<h2 style="margin-top:28px" data-t>How a version gets checked</h2><p data-t>Three people other than its designer have to print it and report that the posts went in, the tires clear and nothing cracked. If tests fail, draw the next version from it.</p>
+<h2 style="margin-top:28px" data-t>Which truck</h2><p data-t>The Axial SCX24 Jeep Gladiator, AXI00005, with its stock front bumper and crossbar. In Axial's manual, two round posts on the back of the bumper slide into rings on the crossbar. Other SCX24 models may differ, so please don't measure those here.</p><p data-t>This is our own drawing of a new bumper. It isn't made or approved by Axial or Jeep.</p></div>
+<div><h2 data-t>What Bitcoin proves</h2><p data-t>That this measurement, drawing or test existed before the block was made, and that nobody has changed it since. It doesn't prove that a number is right. Only other people's measurements and tests can show that.</p><p data-t>There's no coin, no wallet, no fee and no payment. <a href="records.html">See how it works, or check a record</a>.</p>
+<h2 style="margin-top:28px" data-t>What we keep</h2><p data-t>Your nickname, what you sent and its receipt are public until you take it back. Then we delete them, and the fingerprint stays. A random key in this browser shows which ones are yours, so save your receipts. Until you send something, nothing leaves your browser.</p><p data-t>One person with several browsers could pretend to be three owners. We hide what looks like that, but treat a confirmed size as good evidence, not a guarantee.</p>
+<h2 style="margin-top:28px" data-t>Use it freely</h2><p data-t>By sending a measurement, drawing or test, you let anyone use, change and sell parts made from it, as long as they name this page. That's <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Send only your own work.</p>
+<h2 style="margin-top:28px" data-t>Other fields</h2><p data-t><a href="sims.html">Simulate strength, heat, flow and more</a>, then check the prediction at home.</p></div></div></section>
 </main>
 <script src="count.js" data-page="drawing"></script><script src="fits.js"></script><script src="share.js"></script><script src="bumper.js"></script>
 <script src="drawing-page.js"></script></body></html>
