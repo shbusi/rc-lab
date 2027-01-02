@@ -14,12 +14,13 @@ pile, parts, bent = [], [], []
 n_ = lambda v: f"{v:.5f}".rstrip("0").rstrip(".") if abs(v) > 5e-6 else "0"
 pts = lambda ps: "[" + ", ".join("(" + ", ".join(n_(c) for c in p) + ")" for p in ps) + "]"
 
-def bob(home, work, *args):
-    """Runs Bob in `work`, with no network and every other folder read-only."""
+def boxed(work, program, *args):
+    """Runs a program in `work`, with no network and every other folder read-only."""
     box = 'mount --bind "$1" "$1" && mount -o remount,bind,ro / && cd "$1" && shift && exec env -i HOME=/nowhere PATH=/usr/bin:/bin setpriv --no-new-privs "$@"'
-    r = subprocess.run(["unshare", "-r", "-n", "-m", "sh", "-c", box, "sh", str(work), str(home / "bob"), *args], capture_output=True, text=True)
-    if r.returncode: sys.exit(f"Bob stopped:\n{(r.stdout + r.stderr)[-3000:]}")
+    r = subprocess.run(["unshare", "-r", "-n", "-m", "sh", "-c", box, "sh", str(work), str(program), *args], capture_output=True, text=True)
+    if r.returncode: sys.exit(f"{Path(program).name} stopped:\n{(r.stdout + r.stderr)[-3000:]}")
     return r.stdout + r.stderr
+def bob(home, work, *args): return boxed(work, home / "bob", *args)
 
 class Matrix: # 4x4 moves, turns and sizes; A @ B does B first
     def __new__(cls, rows): return np.array(rows, float)

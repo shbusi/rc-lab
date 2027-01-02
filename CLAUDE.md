@@ -17,10 +17,22 @@ tools/bob/product.py <that folder> <tray.stl> <stand.stl> <out.png>   # the name
 - `parts.py` also writes `models/fuel-parts.glb`, for `fuels.html`. Its own parts start with `x_`. Make their pictures with `cards.py` and that file, naming the `x_` parts, and raise the `?v=` after `fuel-parts.glb` in `fuels.html` and `fuel-scene.js`.
 - It also writes `models/body-parts.glb`, for `bodies.html` and bodies worn in the game. Its parts start with `b_` and have no pictures. When they change, raise the `?v=` after `body-parts.glb` in `bodies-page.js` and `build-page.js`. The body shell itself depends on what the visitor chooses, so `body-scene.js` draws it in the browser.
 - `tools/bob/kit.py` writes the scripts for Bob and packs its answers into one GLB. It stops if a part has a gap or is inside out.
-- Bob is a new program from an outside author. `kit.py` runs it without a network and lets it write only to its work folder: keep that. `setup.sh` pins one version and its checksum. Do not use Bob's own installer, and do not update on a schedule: try a new version, compare the pictures, then change both lines.
+- Bob is a new program from an outside author. `kit.py` runs it without a network and lets it write only to its work folder: keep that. `setup.sh` pins one version and its checksum. Do not use Bob's own installer, and do not update on a schedule: try a new version with the tool below, then change both lines.
 - A render is not a photo. Say so wherever one is shown to buyers.
 - Precise parts to print stay in Python and manifold3d, like `tools/pinion_tray.py`.
 - `tools/blender/` still starts Blender through the fork `shbusi/mcp-for-blender`, for work Bob can't do. The old Blender models are in git history. `run.py` sets `DISABLE_TELEMETRY=true`: keep it, and never pass it code from a web page or an issue.
+
+## A new version of Bob or Blender
+
+Make everything with one program, Bob. Compare only when a new version comes out:
+
+```
+tools/bob/setup.sh <new folder> <revision>        # or tools/blender/setup.sh <new folder> <version>
+tools/compare/compare.py <out folder> bob:<pinned folder> bob:<new folder> blender:<folder>     # under a minute for two
+```
+
+- It makes three parts from `tools/bob/parts.py` with each program, checks them for gaps itself, and writes one Korean page, `index.html`. `--parts wheel3+gear` takes others; `body1` can't be compared, because it has a step for Bob only.
+- Change the pinned version only if there are no gaps, the sizes agree, and the owner likes the pictures.
 
 The other forks, checked 2027-01-01:
 

@@ -13,6 +13,7 @@
 - `fuels.html` 연료별(배터리, 나이트로, 휘발유, 수소) 비교 화면. `fuels.js` 부품, 시동 순서, 비교 수치와 출처, `fuels-page.js` 화면, `fuel-scene.js` 차체를 벗긴 3D 트럭(`build-scene.js`의 부품을 함께 쓴다), `models/fuel-parts.glb` 그 부품 모양. 가격과 제원은 2027-01-02에 확인했다. 고치면 `fuels.js`와 `fuels.html`의 날짜도 함께 고친다.
 - `records.html` 기여 기록 확인 화면(메뉴에는 없고 배터리 화면에서 들어간다). `records-page.js` 영수증 검사와 목록, `fits.js` 서버와 주고받기, `ots.js` OpenTimestamps 증명 읽기와 쓰기(서버와 브라우저가 함께 쓴다)
 - `tools/bob/` 게임 부품(`parts.py`), 부품 그림(`cards.py`), 제품 그림(`product.py`)을 만드는 도구. Bob 2.0을 인터넷 없이 돌린다. 쓰는 법과 규칙은 `CLAUDE.md`.
+- `tools/compare/` 같은 부품을 Bob과 Blender, 또는 새 버전으로 만들어 숫자와 그림을 나란히 보여 주는 비교 시험. 새 버전이 나왔을 때만 돌린다.
 - `tools/blender/` 화면 없는 리눅스에서 Blender를 돌리는 도구. Bob으로 안 되는 일에만 쓴다.
 - `factory.html` 가상 공장 게임(메뉴에는 없고 `build.html`에서 들어간다). `factory.js` 규칙(작업 시간, 실수, 가격, 날마다 목표. 모두 게임용으로 정한 값이다), `factory-page.js` 화면, `factory-scene.js` 3D 공장. 가상 라인의 예측과 실제 근무 결과를 비교하고, 잰 시간을 예측에 되돌려 준다. 난이도를 바꾸면 `SHOW=1 node --test factory.test.js`로 열흘을 며칠 만에 끝내는지 본다
 - `bodies.html` 차체 디자인(메뉴에는 없고 `build.html`에서 들어간다). `bodies.js` 고를 수 있는 것과 디자인 코드, `body-scene.js` 고른 모양으로 차체를 그리는 3D, `bodies-page.js` 화면과 목록, `models/body-parts.glb` Bob으로 만든 부품, `deploy/designs.js` 게시와 기록(`/designs`). 영수증에 코드가 들어가므로 이미 있는 선택지의 순서나 뜻은 바꾸지 말고 끝에만 더한다. 게시된 디자인의 지문은 배터리 답과 같은 날짜 파일에 들어가 비트코인에 남는다. 이주의 차체: 한 사람이 매주 3표, 한 네트워크는 한 디자인에 2표까지, 3표 이상 받은 1위가 월요일 0시(UTC)에 뽑히고 결과도 기록된다(`/votes`). 문제 있는 디자인 숨기기: `curl -X DELETE "https://rc.trovanc.com/designs?hash=지문&key=STATS_KEY"`
