@@ -69,7 +69,7 @@ function home(note, quietly) {
   bench.tool(null); bench.whole();
   bench.home(); const left = PARTS.length - b.on.length; if (!left) return ready();
   const intro = rival && !b.on.length ? `${esc(called(rival, "Your friend"))} ${race(rival).stop === null ? "ran " + sec(race(rival).time) : score(race(rival))}. Build one to beat it.` : "Drag a part onto the truck, or tap it.";
-  show("bench", `<h2>${left === PARTS.length ? intro : left === 1 ? "Only the body left" : left + " parts to go"}</h2><p role="status" id="note">${note || (left === PARTS.length ? "The arms go on before the shocks and wheels. Drag the bench to look around." : "Drag a part onto the truck, or tap it.")}</p>
+  show("bench", `<h2>${left === PARTS.length ? intro : left === 1 ? "Only the body left" : left + " parts to go"}</h2><p role="status" id="note">${note || (left === PARTS.length ? "The arms go on before the shocks and wheels. Drag the bench to look around, or pinch to zoom." : "Drag a part onto the truck, or tap it.")}</p>
 ${b.on.length ? "" : '<p><button type="button" class="alt2" id="drive">Or drive the shop truck first</button></p>'}<div class="row parts">${PARTS.filter((p) => !b.on.includes(p.id)).map((p) => `<button type="button" data-part="${p.id}"${missing(b, p.id).length ? ' class="wait"' : ""}>${p.name}</button>`).join("")}</div>${b.on.length ? '<p style="margin:12px 0 0"><button type="button" class="plain" id="over">Start over</button></p>' : ""}`, quietly);
   panel.querySelectorAll("[data-part]").forEach((x) => (x.onclick = () => put(x.dataset.part)));
   if ($("over")) $("over").onclick = restart; else $("drive").onclick = collect;
@@ -365,7 +365,7 @@ ${mine.faults.length ? `<ul class="faults">${mine.faults.map((f) => `<li><span>$
 
 try {
   await loadKit();
-  bench = scene($("bench"), { free: () => step === "bench", pick: (id) => note(missing(b, id).length ? `Fit the ${id === "body" ? "other parts" : list(missing(b, id).map(low))} first.` : `Drop the ${low(id)} on the yellow shape.`), tap: put, place: put, miss: (id) => note(missing(b, id).length ? `The ${low(id)} can't go on yet.` : `Drop the ${low(id)} closer to the yellow shape.`), sized: () => { if (bench && step === "bench") bench.whole(); else if (bench && step === "shelf" && built()) bench.near(); } });
+  bench = scene($("bench"), { zoom: $("zoom"), free: () => step === "bench", pick: (id) => note(missing(b, id).length ? `Fit the ${id === "body" ? "other parts" : list(missing(b, id).map(low))} first.` : `Drop the ${low(id)} on the yellow shape.`), tap: put, place: put, miss: (id) => note(missing(b, id).length ? `The ${low(id)} can't go on yet.` : `Drop the ${low(id)} closer to the yellow shape.`), sized: () => { if (bench && step === "bench") bench.whole(); else if (bench && step === "shelf" && built()) bench.near(); } });
   bench.load(b); if (worn) try { await wearing(true); } catch { worn = false; } if (king && king !== monday()) king = null; bench.crown(!!king); home(null, true);
   // Someone may have taken the crown since the last visit.
   if (pid) ask().then((w) => { const p = panel.querySelector("[role=status]"); if (w.lost && (step === "ready" || step === "bench") && p) p.prepend(beaten(w) + " "); }, () => {});

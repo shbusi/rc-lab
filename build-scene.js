@@ -165,9 +165,16 @@ export function scene(canvas, on, table = 72) { // table: how wide the round tab
 
   // Camera: an orbit with a moving target
   const view = { a: 0.35, e: 0.72, r: 120, t: V(0, 4, 0) }, want = { a: 0.35, e: 0.72, r: 120, t: V(0, 4, 0) };
-  const look = (a, e, r, t) => { Object.assign(want, { a, e, r, t }); if (still) { Object.assign(view, { a, e, r }); view.t.copy(t); } dirty = true; };
+  // Zoom belongs to the shot: each view of the truck keeps its own, so the next part starts from its usual distance. It closes in on what is under the fingers, and zooming back out centers the truck again.
+  const shots = new Map(); let shot = { z: 1, p: V(0, 0, 0) }, zoomed = 1; const panned = V(0, 0, 0), NEAREST = 32, WIDEST = 1.5, wideOpen = () => NEAREST / want.r;
+  const marks = () => { if (!on.zoom) return; on.zoom.hidden = false; canvas.parentElement.classList.toggle("close", shot.z < 0.85); const [near, far] = on.zoom.children; near.setAttribute("aria-disabled", shot.z <= wideOpen() + 0.001); far.setAttribute("aria-disabled", shot.z >= WIDEST - 0.001); };
+  const slip = (x, y) => { const h = Math.tan((cam.fov * PI) / 360) * want.r; shot.p.addScaledVector(V(1, 0, 0).applyQuaternion(cam.quaternion), x * h * cam.aspect).addScaledVector(V(0, 1, 0).applyQuaternion(cam.quaternion), y * h); };
+  const zoomTo = (z, x = 0, y = 0, now) => { // x and y: the point to close in on, from -1 to 1
+    if (!bench.visible) return; const was = shot.z; shot.z = Math.min(WIDEST, Math.max(wideOpen(), z)); slip(x * (was - shot.z), y * (was - shot.z));
+    shot.p.clampLength(0, Math.max(0, 1 - shot.z) * table * 0.8); shot.p.y = Math.max(shot.p.y, 1 - want.t.y); if (now || still) { zoomed = shot.z; panned.copy(shot.p); } dirty = true; marks(); };
+  const look = (a, e, r, t) => { const k = [a, r, t.x, t.z].join(); if (!shots.has(k)) shots.set(k, { z: 1, p: V(0, 0, 0) }); shot = shots.get(k); if (still) { zoomed = shot.z; panned.copy(shot.p); } queueMicrotask(marks); Object.assign(want, { a, e, r, t }); if (still) { Object.assign(view, { a, e, r }); view.t.copy(t); } dirty = true; };
   const whole = () => { parts.body.visible = true; (tall ? look(0.12, 0.98, 200, V(0, 0, 8)) : look(0.2, 0.8, 122 * Math.max(1, 1.7 / cam.aspect), V(1, 0, -1))); };
-  const near = (k = 1) => { parts.body.visible = true; look(tall ? 0.45 : 0.5, 0.42, (tall ? 112 : 82) * k, V(0, 7, 0)); };
+  const near = (k) => { if (!k) shots.clear(); /* a new screen starts from the usual distance */ parts.body.visible = true; look(tall ? 0.45 : 0.5, 0.42, (tall ? 112 : 82) * (k || 1), V(0, 7, 0)); };
   const SHOT = { battery: [0.35, 0.85, 50, V(6, 6, 0)], shell: [0.85, 0.42, 92, V(0, 9, 0)], ends: [1.05, 0.3, 84, V(6, 6, 0)], cans: [PI + 0.25, 0.62, 44, V(-3.5, 7, -1)], tyres: [0.42, 0.24, 48, V(AX - 2, 6, 10)], rear: [0.5, 0.75, 62, V(-AX, 6, 0)], front: [0.3, 0.75, 62, V(AX, 6, 0)], motor: [-0.05, 0.28, 46, V(-6, 8, 4)], fl: [PI - 0.35, 0.3, 66, V(AX, 6, -12)], rl: [PI + 0.35, 0.3, 66, V(-AX, 6, -12)], fr: [0.35, 0.3, 66, V(AX, 6, 12)], rr: [-0.35, 0.3, 66, V(-AX, 6, 12)] };
   const focus = (id) => { parts.body.visible = id === "shell" || id === "ends"; // it would block the view of anything inside
     const [a, e, r, t] = SHOT[id]; look(a, e, tall ? r * 1.25 : r, t); };
@@ -186,17 +193,29 @@ export function scene(canvas, on, table = 72) { // table: how wide the round tab
   const top = (o) => { while (o && !o.userData.id) o = o.parent; return o; };
   const grab = (e) => { aim(e); const loose = PARTS.map((p) => p.id).filter((i) => !build.on.includes(i)); const h = ray.intersectObjects(loose.map((i) => parts[i]), true)[0]; if (h) return top(h.object).userData.id;
     let best = null, d = e.pointerType === "touch" ? 30 : 14; for (const i of loose) { const [x, y] = screen(parts[i].position), k = Math.hypot(x - e.clientX, y - e.clientY); if (k < d) { d = k; best = i; } } return best; };
+  // Two fingers: pinch to zoom, and move them together to look at another spot.
+  const tips = new Map(); let pinch = null;
+  const at = (x, y) => { const r = canvas.getBoundingClientRect(); return [((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2]; };
+  const span = () => { const [a, b] = [...tips.values()]; return { d: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), m: at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; };
+  const orbit = (p, x, y) => ({ id: null, x, y, a: want.a, e: want.e, p, moved: true });
+  canvas.addEventListener("touchstart", (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false }); // or the page scrolls instead
+  canvas.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoomTo(shot.z * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.008), ...at(e.clientX, e.clientY)); }, { passive: false }); // a trackpad pinch arrives as Ctrl and wheel; the wheel alone still scrolls the page
+  if (on.zoom) [...on.zoom.children].forEach((b, i) => (b.onclick = () => zoomTo(shot.z * (i ? 1.3 : 1 / 1.3))));
   canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" && bench.visible && tips.size < 2) { tips.set(e.pointerId, [e.clientX, e.clientY]); if (tips.size === 2) { canvas.setPointerCapture(e.pointerId); if (hold?.id) { showGhosts(null); if (hold.moved) move(parts[hold.id], V(...laid(hold.id)), LIE[hold.id] || [0, 0, 0], 300, 3); } hold = null; pinch = span(); return; } }
     if (busy || hold || e.button) return; const id = on.free() ? grab(e) : null; hold = { id, x: e.clientX, y: e.clientY, a: want.a, e: want.e, p: e.pointerId, moved: false }; canvas.setPointerCapture(e.pointerId);
     if (id) { canvas.style.cursor = "grabbing"; showGhosts(id); on.pick(id); }
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (tips.has(e.pointerId)) tips.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch) { const n = span(); slip((pinch.m[0] - n.m[0]) * shot.z, (pinch.m[1] - n.m[1]) * shot.z); zoomTo((shot.z * pinch.d) / n.d, ...n.m, true); pinch = n; return; }
     if (!hold) { if (!busy && e.pointerType === "mouse") canvas.style.cursor = on.free() && grab(e) ? "grab" : ""; return; }
     if (e.pointerId !== hold.p) return; if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 6) hold.moved = true;
     if (!hold.id) { view.a = want.a = hold.a - (e.clientX - hold.x) * 0.008; view.e = want.e = Math.min(1.45, Math.max(0.12, hold.e + (e.clientY - hold.y) * 0.006)); dirty = true; return; }
     aim(e); if (hold.moved && ray.ray.intersectPlane(ground, hitAt)) { const g = parts[hold.id]; g.position.copy(hitAt); g.rotation.set(0, 0, 0); dirty = true; }
   });
   const drop = (e) => {
+    if (tips.delete(e.pointerId) && pinch) { pinch = null; const [[p, [x, y]]] = tips; hold = orbit(p, x, y); return; } // the finger that stays turns the truck
     if (!hold || e.pointerId !== hold.p) return; const { id, moved } = hold; hold = null; canvas.style.cursor = ""; if (!id) return;
     let best = null, d = Math.max(64, canvas.clientWidth * 0.11);
     for (const g of ghosts.children) { const [x, y] = screen(g.position), k = Math.hypot(x - e.clientX, y - e.clientY); if (k < d) { d = k; best = g.userData.id; } }
@@ -301,8 +320,8 @@ export function scene(canvas, on, table = 72) { // table: how wide the round tab
   function frame(now) {
     loop = requestAnimationFrame(frame);
     if (anim.length) { const run = anim; anim = []; anim = [...run.filter((f) => f(now)), ...anim]; }
-    if (bench.visible) { let d = Math.abs(want.a - view.a) + Math.abs(want.e - view.e) + Math.abs(want.r - view.r) / 50 + want.t.distanceTo(view.t) / 20; if (d > 0.002) { for (const k of ["a", "e", "r"]) view[k] += (want[k] - view[k]) * 0.13; view.t.lerp(want.t, 0.13); dirty = true; }
-      if (dirty) { const c = Math.cos(view.e) * view.r; cam.position.set(view.t.x + Math.sin(view.a) * c, view.t.y + Math.sin(view.e) * view.r, view.t.z + Math.cos(view.a) * c); cam.lookAt(view.t); } }
+    if (bench.visible) { let d = Math.abs(want.a - view.a) + Math.abs(want.e - view.e) + Math.abs(want.r - view.r) / 50 + want.t.distanceTo(view.t) / 20 + Math.abs(shot.z - zoomed) + shot.p.distanceTo(panned) / 20; if (d > 0.002) { zoomed += (shot.z - zoomed) * 0.16; panned.lerp(shot.p, 0.16); for (const k of ["a", "e", "r"]) view[k] += (want[k] - view[k]) * 0.13; view.t.lerp(want.t, 0.13); dirty = true; }
+      if (dirty) { const r = view.r * zoomed, c = Math.cos(view.e) * r, t = view.t.clone().add(panned); cam.position.set(t.x + Math.sin(view.a) * c, t.y + Math.sin(view.e) * r, t.z + Math.cos(view.a) * c); cam.lookAt(t); } }
     if (dirty) { dirty = false; if (tidy) for (const id in parts) if (id !== "body" || !tidy(id)) parts[id].visible = tidy(id); gl.render(world, cam); }
   }
   const api = {

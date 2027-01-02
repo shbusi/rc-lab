@@ -26,7 +26,8 @@
 .over h1{font-size:clamp(24px,3vw,40px);max-width:12ch}.over button{pointer-events:auto}
 [data-step=hauled] .over h1,[data-step=result] .over h1,[data-step=upgrade] .over h1,[data-step=unbox] .over h1,[data-step=shelf] .over h1,[data-step=card] .over h1,[data-step=board] .over h1,[data-step=join] .over h1,[data-step=choice] .over h1{visibility:hidden}
 #clock{display:none;background:var(--deep);padding:8px 14px;border-radius:var(--r);font-size:clamp(20px,2.6vw,32px);font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
-.racing .over h1{display:none}.racing #clock{display:block}.racing #mute{display:none}
+.racing .over h1{display:none}.racing #clock{display:block}.racing #mute,.racing #zoom{display:none}
+#zoom{position:absolute;right:max(var(--edge),50% - 620px);bottom:12px;display:flex;gap:6px}#zoom button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:var(--r);background:#262d3e;color:#fff;font-size:24px;font-weight:600;line-height:1}#zoom [aria-disabled=true]{color:#8089a0}.view h1{transition:opacity .2s}.close h1{opacity:0}#zoom[hidden]{display:none}
 #clock i{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-radius:50%;margin-right:8px}
 .panel button:not(.go,.plain,.sw){background:var(--blue)}.panel{min-height:232px;padding-block:20px 24px}.panel h2{font-size:clamp(22px,2.4vw,28px);margin:0 0 4px}.panel h2:focus{outline:0}
 .panel p{margin-bottom:12px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -63,7 +64,7 @@
 <nav aria-label="Tools"><a href="index.html">Gearing</a><a href="battery-finder.html">Batteries</a><a href="repair-costs.html">Repairs</a><a href="decals.html">Decals</a><a href="prints.html">Prints</a><a href="build.html" aria-current="page">Build</a><a href="fuels.html">Fuels</a></nav></div></header>
 <main id="tool" tabindex="-1">
 <div class="game" id="game"><div class="view"><canvas id="bench" aria-label="3D workbench with the truck and its parts. Every part also has a button below."></canvas>
-<div class="over"><h1>Build it, then race it</h1><div id="clock" aria-hidden="true"></div><button type="button" id="mute" aria-pressed="false">Mute</button></div></div>
+<div class="over"><h1>Build it, then race it</h1><div id="clock" aria-hidden="true"></div><button type="button" id="mute" aria-pressed="false">Mute</button></div><div id="zoom" role="group" aria-label="Zoom" hidden><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div></div>
 <section class="band deep panel" aria-label="Current step"><div class="in" id="panel"><p>Setting up the bench.</p></div></section></div>
 <section class="band"><div class="in two">
 <div><h2>How you build decides the race</h2><p>A loose wheel nut costs you the wheel. A tight one drags. Jammed gears run hot, and gears set too far apart strip.</p><p>Every result tells you which part let you down, so you can fix it and run again.</p><p>Between races, take the truck out to collect bolts, springs and gears, then rebuild it in steel, aluminum and titanium. Better parts help you collect more. They never change a race.</p><p>Run it on a battery or on hydrogen. The battery is quicker and turns better. Hydrogen drives for longer and leaves only water behind.</p><p>Every drive has one crate with a topper for your roof, and it never holds one you already have. After the drive you can stop, or go on for more points: each extra stretch is faster and pays more, and one rock loses whatever you haven't banked. Parts, toppers and clean races raise your rank, from Rookie to Legend. The stars on your door show it.</p></div>

@@ -113,5 +113,5 @@ addEventListener("keydown", (e) => {
 $("odds").innerHTML = [...GRADES.map((g) => g + " part"), "Hydrogen cell", "Roof topper"].map((t, i) => `<tr><th scope="row">${t}</th><td>${ODDS[i]}%</td></tr>`).join("");
 if (!s.job && s.crates && !s.deal) Swipe.newJob(s, rnd);
 draw(); document.body.dataset.ready = 1;
-try { await loadKit(); bench = scene($("bench"), { free: () => false, pick() {}, place() {}, miss() {}, tap() {}, sized() {} }, 33); bench.tidy((id) => (id === "bumper" ? !!s.fit.bumper : truck.on.includes(id))); sync(); bench.load(truck); mode === "crate" ? front() : visit(place, true); document.body.dataset.truck = 1; }
+try { await loadKit(); bench = scene($("bench"), { free: () => false, pick() {}, place() {}, miss() {}, tap() {}, sized() {}, zoom: $("zoom") }, 33); bench.tidy((id) => (id === "bumper" ? !!s.fit.bumper : truck.on.includes(id))); sync(); bench.load(truck); mode === "crate" ? front() : visit(place, true); document.body.dataset.truck = 1; }
 catch (e) { console.warn(e); $("bench").hidden = true; } // without 3D the cards still work
