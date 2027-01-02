@@ -130,14 +130,14 @@ export function scene(canvas, on) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.toneMapping = T.NoToneMapping;
   const world = new T.Scene(); world.background = new T.Color(BLUE);
   const cam = new T.PerspectiveCamera(32, 1, 1, 2000), sun = new T.DirectionalLight(0xffffff, 2.6); sun.position.set(-30, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 260 }); sun.shadow.bias = -0.0006;
-  world.add(new T.HemisphereLight(0xffffff, 0x8fa4ea, 1.9), sun, sun.target);
+  const fill = new T.HemisphereLight(0xffffff, 0x8fa4ea, 1.9); world.add(fill, sun, sun.target);
   studio(gl);
   const bench = new T.Group(), strip = new T.Group(); strip.visible = false; world.add(bench, strip);
   // The bench: a mat with a printed grid
   const matTex = document.createElement("canvas"); matTex.width = matTex.height = 128; { const x = matTex.getContext("2d"); x.fillStyle = "#0933bf"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#1c4ae0"; x.lineWidth = 3; x.strokeRect(0, 0, 128, 128); }
   const mt = new T.CanvasTexture(matTex); mt.wrapS = mt.wrapT = T.RepeatWrapping; mt.repeat.set(60, 60); mt.colorSpace = T.SRGBColorSpace; mt.anisotropy = 8;
   const floor = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshStandardMaterial({ map: mt, roughness: 0.9 })); floor.rotation.x = -PI / 2; floor.receiveShadow = true; bench.add(floor);
-  bench.add(box(18, 2.6, 7, M(0x06206f), 0, 1.3, 0));
+  const stand = box(18, 2.6, 7, M(0x06206f), 0, 1.3, 0); bench.add(stand);
   const base = chassis(); bench.add(base);
   let parts = {}, build = Build.fresh(), tall = false, busy = false, dirty = true, hold = null, anim = [], loop = null, ghosts = new T.Group(), still = matchMedia("(prefers-reduced-motion:reduce)").matches, lifted = false, tidy = null;
   bench.add(ghosts);
@@ -308,6 +308,11 @@ export function scene(canvas, on) {
   const api = {
     load(b) { mine = build = b; lifted = false; driver.visible = false; setPinion(); for (const id in OWN) remake(id); remake("battery"); for (const p of PARTS) b.on.includes(p.id) ? seat(p.id) : lay(p.id); api.dress(); dirty = true; },
     tidy(shown) { tidy = shown; dirty = true; }, // for swipe.html: shows only the parts that `shown(id)` allows
+    showroom() { // for swipe.html: a dark, quiet room with a pool of light on a turntable, so the truck has the color to itself
+      const c = document.createElement("canvas"), DARK = "#11151f"; c.width = c.height = 512; const x = c.getContext("2d"), g = x.createRadialGradient(256, 256, 20, 256, 256, 256); for (const [k, a] of [[0, 1], [0.25, 0.82], [0.5, 0.4], [0.75, 0.1], [1, 0]]) g.addColorStop(k, `rgba(104,112,132,${a})`); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; floor.material = new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 1 }); floor.scale.setScalar(0.48); world.background.set(DARK);
+      const table = mesh(new T.CylinderGeometry(33, 33.6, 0.9, 96), M(0x2b3040, 0.55, 0.3), 0, 0.45, 0), edge = mesh(new T.CylinderGeometry(33.25, 33.25, 0.18, 96), M(0xb9bfcc, 0.35, 0.5), 0, 0.72, 0); bench.add(table, edge); stand.material = M(0x1b1f2b, 0.6);
+      fill.intensity = 1.15; fill.groundColor.set(0x3a4052); sun.color.set(0xfff3e0); sun.intensity = 3; const rim = new T.DirectionalLight(0xbfd0ff, 1.5); rim.position.set(40, 40, -80); world.add(rim); dirty = true; },
     dress() { trim(parts, build); dirty = true; },
     suit(design) { suit = design; remake("body"); if (build.on.includes("body") && !lifted) seat("body"); api.dress(); }, // your own design, or null for the standard body
     power() { remake("battery"); if (build.on.includes("battery")) seat("battery"); dirty = true; },

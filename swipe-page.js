@@ -22,7 +22,7 @@ const sync = () => { truck.on = Object.keys(IDS).filter((k) => s.fit[k]).flatMap
 const LOOK = { arm: "front", shock: "front", motor: "cans", wheel: "tyres", body: "shell", bumper: "ends", power: "battery", top: "shell", paint: "shell" };
 const hides = (slot) => ["arm", "shock", "motor", "power"].includes(slot); // the body covers these
 function show(slot, flash) { // puts what is fitted on the 3D truck, and sparks where it changed
-  sync(); if (!bench) return; const k = GRADED.indexOf(slot);
+  sync(); if (!bench) return; if (slot === "motor") bench.load(truck); /* its small gear comes with it */ const k = GRADED.indexOf(slot);
   if (k >= 0 && s.fit[slot]) bench.upgrade(k); else if (slot === "power") bench.power(); else if (slot === "top" && s.fit.top && s.fit.body && flash) bench.hat(); bench.dress();
 }
 const front = () => bench?.near(Math.max(1, 1.5 / Math.min(1.5, $("bench").clientWidth / $("bench").clientHeight)) ** 0.5 * 1.08);
@@ -113,5 +113,5 @@ addEventListener("keydown", (e) => {
 $("odds").innerHTML = [...GRADES.map((g) => g + " part"), "Hydrogen cell", "Roof topper"].map((t, i) => `<tr><th scope="row">${t}</th><td>${ODDS[i]}%</td></tr>`).join("");
 if (!s.job && s.crates && !s.deal) Swipe.newJob(s, rnd);
 draw(); document.body.dataset.ready = 1;
-try { await loadKit(); bench = scene($("bench"), { free: () => false, pick() {}, place() {}, miss() {}, tap() {}, sized() {} }); bench.tidy((id) => (id === "bumper" ? !!s.fit.bumper : truck.on.includes(id))); sync(); bench.load(truck); mode === "crate" ? front() : visit(place, true); document.body.dataset.truck = 1; }
+try { await loadKit(); bench = scene($("bench"), { free: () => false, pick() {}, place() {}, miss() {}, tap() {}, sized() {} }); bench.showroom(); bench.tidy((id) => (id === "bumper" ? !!s.fit.bumper : truck.on.includes(id))); sync(); bench.load(truck); mode === "crate" ? front() : visit(place, true); document.body.dataset.truck = 1; }
 catch (e) { console.warn(e); $("bench").hidden = true; } // without 3D the cards still work
