@@ -8,7 +8,7 @@ from kit import *
 
 home = Path(sys.argv[1]).resolve(); work = home / "product"; work.mkdir(exist_ok=True)
 for name, file in zip(("tray", "stand"), sys.argv[2:4]): shutil.copy(file, work / f"{name}.stl")
-PETG = 'smooth(30) | mat("petg", color="#1d1e21", roughness=0.34, metallic=0, shader="stripes", color2="#1a1b1e", scale=2, bump=0.15, wear=0)'
+PETG = 'smooth(30) | mat("petg", color="#1d1e21", roughness=0.34, metallic=0, shader="stripes", color2="#1a1b1e", scale=2, bump=0.15, wear=0, round=0)' # round=0: Bob's soft edges tear around letters and holes
 # Millimetres in the files, metres here. Each piece stands on the table, turned a little.
 text = "".join(f'{n}_ = load("{n}.stl") | align(x, center, 0) | align(y, center, 0) | align_z0(0) | rot(0, 0, {a}) | move({x}, {y}, 0) | scale(0.001) | {PETG}\n' for n, a, x, y in (("tray", 6.9, -48, 0), ("stand", -14.3, 72, 12)))
 text += 'table = plane(3, 3) | mat("table", color="#0b3bd9", roughness=0.6, wear=0)\n'
