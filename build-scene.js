@@ -26,7 +26,7 @@ function gear(teeth, width, mat, hole = 0.35) {
 
 // Graded parts and trail pieces, modelled with Bob by tools/bob/parts.py. A GLB is a short JSON list followed by raw numbers.
 const kit = {};
-export async function loadKit(file = "models/truck-parts.glb?v=7") {
+export async function loadKit(file = "models/truck-parts.glb?v=8") {
   const res = await fetch(file); if (!res.ok) throw new Error("parts: " + res.status);
   const buf = await res.arrayBuffer(), size = new DataView(buf).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, size)));
   const read = (i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], n = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type]; return new { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType](buf, 28 + size + (v.byteOffset || 0) + (a.byteOffset || 0), n); };

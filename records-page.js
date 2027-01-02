@@ -30,11 +30,13 @@ $("check").onsubmit = (e) => { e.preventDefault(); check($("text").value); };
 $("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 5000) { $("out").hidden = false; $("steps").replaceChildren(); $("result").textContent = "This isn't an RC Lab receipt"; return; } $("text").value = await f.text(); check($("text").value); };
 
 const name = (list, k, v) => list.find((x) => x[k] === v)?.name || v;
-Fits.ask().then(({ mine }) => {
+const STATE = { counts: "Confirmed. It counts toward your grade.", late: "Confirmed, but 5 owners said so before you.", other: "Most owners say the opposite.", waiting: "Waiting for more owners." };
+Fits.ask().then(({ mine, help }) => {
+  if (help.name) { $("grade").hidden = false; $("grade").textContent = Fits.grade(help); }
   $("none").hidden = mine.length > 0;
   $("mine").replaceChildren(...mine.map((m) => {
     const li = el("li", ""), s = el("span", `${name(Batteries.TRUCKS, "id", m.truck)}, ${when(m.at)}`), save = el("button", "Save receipt", { type: "button", onclick: () => Fits.receipt(m) }), test = el("button", "Check it", { type: "button", onclick: () => { $("text").value = m.text; check(m.text); $("out").scrollIntoView({ block: "center" }); } });
-    s.prepend(el("b", `${name(Batteries.PACKS, "sku", m.pack)}: ${m.fits ? "it fit" : "it didn't fit"}`)); li.append(s, save, test); return li;
+    s.prepend(el("b", `${name(Batteries.PACKS, "sku", m.pack)}: ${m.fits ? "it fit" : "it didn't fit"}`)); s.append(el("span", STATE[m.state], { className: "state" })); li.append(s, save, test); return li;
   }));
 }, () => {});
 get("/proofs").then((r) => r.json()).then(({ waiting, days }) => {

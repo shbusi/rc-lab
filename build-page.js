@@ -1,9 +1,10 @@
 // The steps of the build bench: pick a part, tighten it, set the gears, paint the body, race.
 import { scene, loadKit, star, COLORS } from "./build-scene.js";
-const { CELLS, PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, MOST, pace, stretch, total, worth, TOPPERS, RANKS, ALL, has, open, points, rank, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
+const { CELLS, PARTS, PART, PINIONS, FEET, KINDS, EXTRAS, GRADES, UPS, TRADES, MOST, pace, stretch, total, worth, TOPPERS, GIFTS, hat, RANKS, ALL, has, open, points, rank, perks, canMake, pay, course, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode } = Build;
 const $ = (i) => document.getElementById(i), panel = $("panel"), KEY = "rc-build", COLOR_NAMES = ["Yellow", "Red", "Orange", "Teal", "White", "Purple"];
 const HOUSE = decode("1_SHOP-TRUCK_4_17_58_66.74.62.78.66.72.80");
-let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, found = 0, wk = null, pid = null, king = null, lead = null, step = "bench", bench, rival = null;
+const mineToo = (g) => !!g && helped >= g.need; // a topper for helping owners
+let b = fresh(), best = null, stash = { bolt: 0, spring: 0, gear: 0 }, owned = 0, found = 0, wk = null, pid = null, king = null, helped = 0, lead = null, step = "bench", bench, rival = null;
 
 try {
   const o = JSON.parse(localStorage.getItem(KEY)), f = fresh();
@@ -13,13 +14,14 @@ try {
   for (const k of KINDS) if (o?.stash?.[k] > 0) stash[k] = Math.floor(o.stash[k]);
   if (o?.owned > 0) owned = o.owned & 15;
   if (o?.found > 0) found = o.found & ALL;
-  if (TOPPERS[o?.b?.topper - 1] && has(found, o.b.topper)) b.topper = +o.b.topper;
+  if (o?.helped > 0) helped = Math.floor(o.helped);
+  if (TOPPERS[o?.b?.topper - 1] ? has(found, o.b.topper) : mineToo(hat(o?.b?.topper))) b.topper = +o.b.topper;
   if (Array.isArray(o?.wk?.got)) wk = { week: o.wk.week, run: [o.wk.got] }; else if (Array.isArray(o?.wk?.run)) wk = o.wk;
   if (/^[0-9a-f-]{36}$/.test(o?.pid)) pid = o.pid;
   if (typeof o?.king === "string") king = o.king;
   if (o?.b?.extras) b.extras = o.b.extras & owned;
 } catch {}
-const tallyUp = () => points(b.up, found, owned, best), save = () => { b.rank = rank(tallyUp()); try { localStorage.setItem(KEY, JSON.stringify({ b, best, stash, owned, found, wk, pid, king })); } catch {} };
+const tallyUp = () => points(b.up, found, owned, best), save = () => { b.rank = rank(tallyUp()); try { localStorage.setItem(KEY, JSON.stringify({ b, best, stash, owned, found, wk, pid, king, helped })); } catch {} };
 b.rank = rank(tallyUp());
 const fromLink = () => decode(new URLSearchParams(location.hash.slice(1)).get("r"));
 rival = fromLink();
@@ -221,9 +223,19 @@ function shelf(said, quietly) {
   show("shelf", `<h2>${r.name}</h2><div class="rank"><div aria-hidden="true"><i style="width:${Math.round(full * 100)}%"></i></div><p>${up ? `${up.at - p} more ${up.at - p === 1 ? "point" : "points"} to ${up.name}. Every grade, topper and extra is a point${best ? "" : ", and finishing a race is two"}.` : "That's the top rank."}</p></div>
 <h3>Roof toppers, ${howMany()} of ${TOPPERS.length}</h3><p role="status">${said || (howMany() === TOPPERS.length ? "You have them all. Crates now hold 3 titanium gears." : "There's a yellow crate on every drive, and it always holds a new one.")}</p>
 <ul class="tops">${TOPPERS.map((t) => `<li class="${t.rare.toLowerCase()}">${has(found, t.id) ? `<button type="button" data-top="${t.id}" aria-pressed="${b.topper === t.id}"><img src="img/parts/top${t.id}.webp" alt="" width="96" height="96"><b>${t.name}</b><span>${b.topper === t.id ? "On the roof" : t.rare}</span></button>` : `<div><img src="img/parts/top${t.id}.webp" alt="" width="96" height="96" class="hidden"><b>Not found yet</b><span>${t.rare}</span></div>`}</li>`).join("")}</ul>
+<h3>For helping owners, ${GIFTS.filter(mineToo).length} of ${GIFTS.length}</h3><p>Say which battery fits your real truck. Your answer counts once 3 owners agree. <a href="battery-finder.html">Help other owners</a></p>
+<ul class="tops">${GIFTS.map((t) => `<li class="legendary">${mineToo(t) ? `<button type="button" data-top="${t.id}" aria-pressed="${b.topper === t.id}"><img src="img/parts/top${t.id}.webp" alt="" width="96" height="96"><b>${t.name}</b><span>${b.topper === t.id ? "On the roof" : "Helper"}</span></button>` : `<div><img src="img/parts/top${t.id}.webp" alt="" width="96" height="96" class="hidden"><b>${t.name}</b><span>${t.need} confirmed ${t.need === 1 ? "answer" : "answers"}</span></div>`}</li>`).join("")}</ul>
 <div class="row"><button type="button" class="go" id="drive">${howMany() < TOPPERS.length ? "Find the next one" : "Collect parts"}</button><button type="button" id="card">Show off your truck</button><button type="button" id="back">Done</button></div>`, quietly);
-  panel.querySelectorAll("[data-top]").forEach((x) => (x.onclick = () => { const id = +x.dataset.top, on = b.topper !== id; b.topper = on ? id : 0; save(); if (on) { snap(); bench.hat(); } else bench.dress(); shelf(on ? `${TOPPERS[id - 1].name} is on the roof.` : "Roof cleared.", true); panel.querySelector(`[data-top="${id}"]`).focus({ preventScroll: true }); }));
+  panel.querySelectorAll("[data-top]").forEach((x) => (x.onclick = () => { const id = +x.dataset.top, on = b.topper !== id; b.topper = on ? id : 0; save(); if (on) { snap(); bench.hat(); } else bench.dress(); shelf(on ? `${hat(id).name} is on the roof.` : "Roof cleared.", true); panel.querySelector(`[data-top="${id}"]`).focus({ preventScroll: true }); }));
   $("drive").onclick = collect; $("card").onclick = () => showOff(() => shelf()); $("back").onclick = back;
+}
+// Asks how many of this browser's battery answers were confirmed, and hands over what that earned.
+async function thanks() {
+  const { help } = await Fits.ask(), t = GIFTS.findLast((g) => help.n >= g.need && !mineToo(g)); if (!(help.n > helped)) return;
+  helped = help.n; const free = t && (step === "ready" || step === "bench"); if (free) b.topper = t.id; save(); if (!free) return;
+  bench.lift(false); bench.hat(); if (built()) bench.near();
+  show("unbox", `<div class="prize"><img src="img/parts/top${t.id}.webp" alt="" width="144" height="144" class="new"><div><h2>${t.name}</h2><p role="status">Other owners confirmed ${help.n === 1 ? "your battery answer" : `${help.n} of your battery answers`}. This is our thanks, and it's on your roof.</p></div></div>
+<div class="row"><button type="button" class="go" id="next">Nice</button><button type="button" id="card">Show it off</button></div>`, true); $("next").onclick = () => home(); $("card").onclick = () => showOff(() => home());
 }
 // A picture of the truck, its rank and the collection, made in the browser. Nothing is uploaded.
 async function showOff(then) {
@@ -244,7 +256,7 @@ const nextUp = (i) => GRADES[b.up[i] + 1], affordable = () => UPS.findIndex((u, 
 // The weekly board: the best single drive since Monday. Only players who join are on it.
 const monday = () => { const d = Math.floor(Date.now() / 864e5); return new Date((d - ((d + 3) % 7)) * 864e5).toISOString().slice(0, 10); };
 const nth = (v) => v + (v % 100 > 10 && v % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][v % 10] || "th");
-const ask = async (method = "GET") => { const r = await fetch("/board", { method, headers: { ...(pid && { "x-player": pid }), ...(method === "POST" && { "content-type": "application/json" }) }, ...(method === "POST" && { body: JSON.stringify({ build: encode(b), run: wk.run }) }) }); return crown(await r.json()); };
+const ask = async (method = "GET") => { const r = await fetch("/board", { method, headers: { ...(pid && { "x-player": pid }), ...(method === "POST" && b.topper > TOPPERS.length && Fits.key() && { "x-owner": Fits.key() }), ...(method === "POST" && { "content-type": "application/json" }) }, ...(method === "POST" && { body: JSON.stringify({ build: encode(b), run: wk.run }) }) }); return crown(await r.json()); };
 // Every answer from the board says who leads it. Tells the truck to put the crown on or take it off.
 const crown = (w) => {
   if (!w.top) return w; lead = w.top[0]?.score || 0; const on = w.me?.place === 1, had = king === w.week;
@@ -353,5 +365,6 @@ try {
   bench.load(b); if (king && king !== monday()) king = null; bench.crown(!!king); home(null, true);
   // Someone may have taken the crown since the last visit.
   if (pid) ask().then((w) => { const p = panel.querySelector("[role=status]"); if (w.lost && (step === "ready" || step === "bench") && p) p.prepend(beaten(w) + " "); }, () => {});
+  if (Fits.key()) thanks().catch(() => {});
   addEventListener("hashchange", () => { rival = fromLink(); if (step === "bench") home(); else if (step === "ready" || step === "result") ready(); });
 } catch (e) { console.error(e); panel.innerHTML = "<h2>The bench couldn't start</h2><p>Check your connection and reload. If that does not help, this browser may have WebGL turned off: try another one, or turn on hardware acceleration.</p>"; }

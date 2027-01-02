@@ -65,6 +65,7 @@ form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:
 <div><h2>Where the numbers come from</h2>
 <p>Truck and pack details were checked on January 1, 2027 at traxxas.com and horizonhobby.com. The one exception is the Granite V3 tray, which comes from a store listing.</p>
 <p>The list covers Traxxas and Spektrum packs that plug into one of these two brands. It isn't every pack on sale. For any other, use the size check above.</p>
+<p><a href="build.html">In our game</a>, confirmed answers unlock three roof toppers you can't find anywhere else. An answer counts for the first 5 owners who got it right.</p>
 <p>Owners add their own answers with the buttons under the drawing. Once 3 owners agree, we mark the pack as confirmed. Each answer gets a <a href="records.html">Bitcoin timestamp</a>.</p>
 <p>We left out the Arrma Senton, because its product page gives no tray size.</p>
 <p>Not affiliated with Traxxas, Arrma, Spektrum or Horizon Hobby, and these aren't affiliate links. The picture is an AI-generated illustration. We count visits and clicks to shops, with no personal details. An owner's answer is saved with a random code from your browser, not your name.</p></div></div></section>
@@ -91,8 +92,8 @@ function show(p,name){const t=T(),r=check(t,p);$('art').innerHTML=art(t,p,r);
 const owners=p=>Fits.say(F.counts[S.truck]?.[p.sku]);
 function vote(said){ // answers from people who own this truck and this pack
  const p=sel,m=F.mine.find(x=>x.truck===S.truck&&x.pack===p.sku),v=$('vote'),had=v.contains(document.activeElement);if(!ready){v.innerHTML='';return}
- v.innerHTML=`<h3>${m?`You said it ${m.fits?'fit':"didn't fit"}`:'Tried this pack in this truck?'}</h3><div class="row">${m?'<button type="button" id="save">Save receipt</button><button type="button" id="back">Take it back</button>':`<button type="button" id="yes">It fit</button><button type="button" id="no">It didn't fit</button>`}</div><p role="status" id="heard"></p><p>${m?'Its fingerprint goes to Bitcoin after midnight UTC. Your receipt proves the date.':'No name needed. Your answer gets a Bitcoin timestamp.'} <a href="records.html">How it works</a></p>`;
- $('heard').textContent=said||owners(p);
+ v.innerHTML=`<h3>${m?`You said it ${m.fits?'fit':"didn't fit"}`:'Tried this pack in this truck?'}</h3><div class="row">${m?'<button type="button" id="save">Save receipt</button><button type="button" id="back">Take it back</button>':`<button type="button" id="yes">It fit</button><button type="button" id="no">It didn't fit</button>`}</div><p role="status" id="heard"></p><p id="grade"></p><p>${m?'Its fingerprint goes to Bitcoin after midnight UTC. Your receipt proves the date.':'No name needed. Your answer gets a Bitcoin timestamp.'} <a href="records.html">How it works</a></p>`;
+ $('heard').textContent=said||owners(p);$('grade').textContent=Fits.grade(F.help);$('grade').hidden=!F.help?.name;
  const act=(method,body,after)=>async()=>{const t=S.truck;v.querySelectorAll('button').forEach(b=>b.disabled=true);try{F=await Fits.ask(method,{truck:t,pack:p.sku,...body});if(sel===p&&S.truck===t){list();vote(after);v.querySelector('button').focus({preventScroll:true})}}catch(e){if(sel===p&&S.truck===t)vote(/^[A-Z]/.test(e.message)&&e.name==='Error'?e.message:"That didn't save. Check your connection and try again.")}};
  if(m){$('save').onclick=()=>Fits.receipt(m);$('back').onclick=act('DELETE',{},'Taken back.')}else{$('yes').onclick=act('POST',{fits:true},'Thanks. Your answer is in.');$('no').onclick=act('POST',{fits:false},'Thanks. Your answer is in.')}}
 const list=()=>{for(const r of find(T(),S.cells)){const o=$('own-'+r.pack.sku);if(o)o.textContent=owners(r.pack)}};

@@ -47,6 +47,10 @@
   const ORDER = ["fits", "tight", "strap", "no"];
   const find = (truck, cells) => PACKS.filter((p) => !cells || p.cells === cells).map((pack) => ({ pack, ...check(truck, pack) }))
     .sort((a, b) => (a.state === "no") - (b.state === "no") || a.adapter - b.adapter || a.loose - b.loose || ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || a.pack.price - b.pack.price);
-  const api = { CHECKED, TRUCKS, PACKS, check, find };
+  // Owners' answers: settled once at least 3 say the same and they are three out of four. Used here and by the Worker.
+  const NEED = 3, settled = (yes, no) => (yes >= NEED && yes >= (yes + no) * 0.75 ? "fits" : no >= NEED && no >= (yes + no) * 0.75 ? "no" : null);
+  // What helping makes you. `at` counts confirmed answers, except the first step, which takes any answer. Kept low: most people own one or two trucks.
+  const HELP = [["Scout", 0], ["Tester", 1], ["Expert", 3], ["Master Tech", 6]].map(([name, at]) => ({ name, at })), FIRST = 5; // only the first 5 owners who got it right count, so nobody gains by repeating a settled answer
+  const api = { CHECKED, TRUCKS, PACKS, check, find, NEED, settled, HELP, FIRST };
   if (typeof module !== "undefined") module.exports = api; else root.Batteries = api;
 })(this);

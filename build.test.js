@@ -55,7 +55,7 @@ test("rank goes up with what you own, and its top is exactly everything", () => 
 });
 test("topper and rank travel in the link, and older links still open", () => {
   for (const more of [{ topper: 12, rank: 5 }, { topper: 0, rank: 1 }, { topper: 3, rank: 0, up: [1, 0, 0, 0, 0, 0] }]) { const b = good(more); assert.deepEqual(B.decode(B.encode(b)), b); }
-  assert.equal(B.decode(B.encode(good({ topper: 13 }))), null); assert.deepEqual(B.race(good({ topper: 12, rank: 5 })), B.race(good()));
+  assert.equal(B.decode(B.encode(good({ topper: 16 }))), null); assert.deepEqual(B.race(good({ topper: 12, rank: 5 })), B.race(good()));
   assert.equal(B.decode("1_SHOP-TRUCK_4_17_58_66.74.62.78.66.72.80_0_0000").topper, 0);
 });
 test("every extra stretch has a way through, and the same pieces for everyone", () => {
@@ -87,4 +87,8 @@ test("battery and hydrogen each have their own strength, and races ignore both",
   }
   for (const b of [good({ cell: 1 }), good({ cell: 1, topper: 4, rank: 2, up: [1, 2, 3, 0, 1, 2] })]) { assert.deepEqual(B.decode(B.encode(b)), b); assert.deepEqual(B.race(b), B.race({ ...b, cell: 0 })); }
   assert.ok(!B.encode(good({ rank: 1 })).endsWith("_0_1_0")); assert.equal(B.decode(B.encode(good({ cell: 1 })).slice(0, -1) + "2"), null);
+});
+test("the toppers for helping owners match the grades, stay out of crates and give no points", () => {
+  const H = require("./batteries.js").HELP; assert.deepEqual(B.GIFTS.map((g) => g.need), H.slice(1).map((h) => h.at)); assert.ok(B.GIFTS.every((g) => !B.TOPPERS.some((t) => t.id === g.id) && !(B.ALL & (1 << (g.id - 1)))));
+  for (const g of B.GIFTS) { const b = good({ topper: g.id }); assert.deepEqual(B.decode(B.encode(b)), b); assert.equal(B.hat(g.id), g); }
 });

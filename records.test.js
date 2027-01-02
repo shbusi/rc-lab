@@ -40,7 +40,7 @@ test("each file names the one before it", async () => {
 });
 test("taking an answer back deletes its words and keeps only the fingerprint; a blocked person no longer counts", async () => {
   const { rec, db } = await start(), { mine: [m] } = await rec.add("a", T, P, true, NOW); rec.drop("a", T, P);
-  assert.deepEqual(rec.view("a"), { counts: {}, mine: [] }); assert.equal(db.prepare("SELECT COUNT(*) AS n FROM fits").get().n, 0); await rec.work(NOW + DAY); assert.ok(rec.file("2027-01-06").body.includes(m.hash));
+  assert.deepEqual(rec.view("a"), { counts: {}, mine: [], help: { n: 0, name: null, next: { name: "Scout", at: 0 } } }); assert.equal(db.prepare("SELECT COUNT(*) AS n FROM fits").get().n, 0); await rec.work(NOW + DAY); assert.ok(rec.file("2027-01-06").body.includes(m.hash));
   await rec.add("b", T, P, true, NOW); rec.block("b"); assert.deepEqual(rec.view(null).counts, {}); assert.equal((await rec.add("b", T, P, false, NOW)).error, "blocked");
 });
 test("calendars named inside a proof are only asked when we know them, and broken proofs are refused", async () => {
@@ -51,4 +51,19 @@ test("calendars named inside a proof are only asked when we know them, and broke
 test("a pack is confirmed by three owners who mostly agree", () => {
   const { say } = require("./fits.js");
   for (const [c, want] of [[undefined, ""], [[1, 0], "1 owner says it fits."], [[0, 2], "2 owners say it doesn't fit."], [[2, 1], "2 owners say it fits, 1 says it doesn't."], [[3, 0], "Confirmed: 3 of 3 owners say it fits."], [[3, 1], "Confirmed: 3 of 4 owners say it fits."], [[3, 2], "3 owners say it fits, 2 say it doesn't."], [[1, 3], "Warning: 3 of 4 owners say it doesn't fit."]]) assert.equal(say(c), want);
+});
+test("confirmed answers raise your grade, for the first five who got it right", async () => {
+  const { rec } = await start(), help = (w) => rec.view(w).help, state = (w) => rec.view(w).mine[0].state;
+  await rec.add("a", T, P, true, NOW); assert.deepEqual(help("a"), { n: 0, name: "Scout", next: { name: "Tester", at: 1 } }); assert.equal(state("a"), "waiting");
+  await rec.add("no", T, P, false, NOW); for (const [i, w] of ["b", "c", "d", "e", "f"].entries()) await rec.add(w, T, P, true, NOW + i);
+  assert.deepEqual([state("a"), state("e"), state("f"), state("no")], ["counts", "counts", "late", "other"]); assert.equal(help("a").name, "Tester"); assert.equal(rec.helped("f"), 0); assert.equal(rec.helped("nobody"), 0);
+  for (const p of R.PACKS.slice(1, 7)) for (const w of ["a", "b", "c"]) await rec.add(w, T, p.sku, false, NOW); assert.deepEqual(help("a"), { n: 7, name: "Master Tech", next: null });
+  rec.block("b"); assert.equal(rec.helped("a"), 1, "a blocked person's agreement stops counting");
+});
+test("nobody can answer for more packs than a person could own", async () => {
+  const { rec } = await start(); let n = 0, last; for (const t of R.TRUCKS.slice(0, 2)) for (const p of R.PACKS) { last = await rec.add("a", t.id, p.sku, true, NOW); if (!last.error) n++; }
+  assert.equal(n, 20); assert.equal(last.error, "many"); assert.equal((await rec.add("a", T, P, false, NOW)).error, undefined, "changing one still works");
+});
+test("grades read well", () => {
+  const { grade } = require("./fits.js"); assert.equal(grade({ n: 0, name: "Scout", next: { name: "Tester", at: 1 } }), "You're a Scout. 1 more confirmed answer makes you a Tester."); assert.equal(grade({ n: 1, name: "Tester", next: { name: "Expert", at: 3 } }), "You're a Tester, with 1 confirmed answer. 2 more confirmed answers make you an Expert."); assert.equal(grade({ n: 6, name: "Master Tech", next: null }), "You're a Master Tech, with 6 confirmed answers."); assert.equal(grade({ n: 0, name: null }), "");
 });

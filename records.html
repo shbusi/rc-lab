@@ -20,7 +20,7 @@
 textarea{font:500 15px/1.5 ui-monospace,monospace;width:100%;min-height:190px;border:0;border-radius:var(--r);padding:12px;background:#fff;color:var(--ink);resize:vertical}
 input[type=file]{display:block;font:600 16px/1.2 Saira,system-ui,sans-serif;color:#fff;margin:6px 0 16px;min-height:44px;max-width:100%}input::file-selector-button{font:inherit;min-height:44px;border:0;border-radius:var(--r);padding:0 16px;margin-right:12px;background:var(--deep);color:#fff;cursor:pointer}
 #steps{list-style:none;padding:0;margin:8px 0 0}#steps li{padding:10px 0 10px 84px;position:relative;border-top:1px solid #fff5;overflow-wrap:anywhere}#steps b{position:absolute;left:0}#result{font-size:24px;font-weight:800;margin:8px 0}
-.rows li{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.rows li>span{flex:1 1 300px}.rows b{display:block}.rows a{color:var(--blue);font-weight:600;padding:10px 0}
+.rows li{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.rows li>span{flex:1 1 300px}.rows b,.state{display:block}.state{color:var(--muted)}.rows a{color:var(--blue);font-weight:600;padding:10px 0}
 .num{padding-left:22px;margin:0 0 12px;max-width:68ch}.num li{margin-bottom:8px}.deep code{overflow-wrap:anywhere}
 </style></head><body>
 <a class="skip" href="#tool">Skip to the tool</a>
@@ -30,13 +30,14 @@ input[type=file]{display:block;font:600 16px/1.2 Saira,system-ui,sans-serif;colo
 <section class="band top"><div class="in"><h1>Check a record</h1><p>When an owner tells us a battery fit, we stamp that answer into Bitcoin. After that, nobody can change the answer or its date without it showing. Not even us.</p>
 <form class="check" id="check"><label for="file">Open a receipt</label><input type="file" id="file" accept=".txt,text/plain"><label for="text">Or paste its text</label><textarea id="text" spellcheck="false" autocomplete="off" required></textarea><button class="go">Check it</button></form>
 <div class="check" id="out" hidden><p id="result" role="status"></p><ol id="steps"></ol></div></div></section>
-<section class="band"><div class="in"><h2>Your answers</h2><p id="none">Nothing yet from this browser. <a href="battery-finder.html">Pick your truck and a pack</a>, then say whether it fit.</p><ul class="list rows" id="mine"></ul></div></section>
+<section class="band"><div class="in"><h2>Your answers</h2><p id="none">Nothing yet from this browser. <a href="battery-finder.html">Pick your truck and a pack</a>, then say whether it fit.</p><p id="grade" hidden></p><ul class="list rows" id="mine"></ul></div></section>
 <section class="band" style="padding-top:0"><div class="in"><h2>Daily files</h2><p id="waiting">One file for each day that had answers. Each one names the file before it.</p><ul class="list rows" id="days"></ul></div></section>
 <section class="band deep"><div class="in two">
 <div><h2>How it works</h2><ol class="num"><li>You answer. We make a receipt and work out its fingerprint, a code that changes if a single letter does.</li><li>After midnight UTC, the day's fingerprints go into one public file.</li><li>That file's own fingerprint goes to <a href="https://opentimestamps.org" target="_blank" rel="noopener">OpenTimestamps</a>, a free service that writes it into a Bitcoin block. This usually takes a few hours.</li></ol>
 <p>There's no coin, no wallet and no fee.</p>
 <h2 style="margin-top:28px">Check it without us</h2><p>Download a daily file and its proof, and open both at opentimestamps.org. Your receipt's SHA-256 should be one of the lines in the file.</p></div>
 <div><h2>What it proves</h2><p>That this exact answer existed before the block was made.</p><p>It doesn't prove the answer is true. That's why we only mark a pack as confirmed once at least 3 owners, and three out of four, agree.</p>
+<h2 style="margin-top:28px">What you get</h2><p>Your first answer makes you a Scout. Confirmed answers make you a Tester at 1, an Expert at 3 and a Master Tech at 6. Each of those three unlocks a roof topper in <a href="build.html">our game</a>.</p><p>Only the first 5 owners who got it right count, so repeating a settled answer earns nothing.</p>
 <h2 style="margin-top:28px">Your privacy</h2><p>Your name is never asked for. A receipt holds a code made from a random key in your browser. Only the fingerprint is published, and nobody can read your answer from it.</p><p>If you take an answer back, we delete its words and stop counting it. The fingerprint stays, because that can't be undone.</p><p>Save your receipts. If you clear this browser's data, we can't tell which answers were yours.</p><p>When you check a receipt, your browser asks blockstream.info or mempool.space about one Bitcoin block. They don't see the receipt.</p></div></div></section>
 </main>
 <script src="count.js" data-page="records"></script><script src="batteries.js"></script><script src="fits.js"></script>

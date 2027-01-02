@@ -48,6 +48,8 @@
 
 3명 이상, 그리고 4분의 3 이상이 같은 답을 하면 확인된 것으로 표시한다. 한 브라우저가 한 표라서 작정하고 속이는 사람은 막지 못한다. `https://rc.trovanc.com/fits?key=<STATS_KEY>`에서 답변을 보고, `curl -X DELETE "https://rc.trovanc.com/fits?key=<STATS_KEY>&who=<who>"`로 그 사람의 답변을 모두 뺄 수 있다.
 
+기여 등급은 Scout(첫 답변), Tester(확인된 답변 1건), Expert(3건), Master Tech(6건)이다(`batteries.js`의 `HELP`). 먼저 맞힌 5명까지만 인정하고, 한 사람의 답변은 20건까지 받는다. Tester부터 등급마다 게임 지붕 장식을 하나씩 준다(`build.js`의 `GIFTS`, 그림과 모양은 `top13`~`top15`). 상자에서는 나오지 않고 칭호 점수에도 들어가지 않는다. 주간 순위표는 그 장식을 받을 자격이 있는지 서버에서 확인하고, 없으면 장식 없이 올린다. 친구에게 보내는 링크는 확인하지 않는다.
+
 `build.html`의 주간 순위표는 `/board`가 맡는다(`deploy/board.js`, 검사는 `board.test.js`). 월요일 00:00 UTC부터 한 주 동안 가장 좋은 주행 한 번의 점수를 겨룬다. 1등의 차는 본인 화면에서 왕관(`champ`)을 쓰고, 밀려나면 벗는다. 기본 주행 점수에, 챙기기에 성공한 추가 구간 점수(2배, 3배, …)를 더한다. 참가한 사람의 차 이름, 색, 장식, 칭호, 점수와 무작위 열쇠의 해시만 저장하고 5주쯤 지나면 지운다. 점수는 서버가 다시 계산하고, 그 차로 낼 수 없는 점수는 거절한다. 그 한도 안에서 지어낸 점수까지는 막지 못하므로 상품을 걸지 않는다.
 
 이름을 내리려면 `https://rc.trovanc.com/board?key=<STATS_KEY>`에서 그 줄의 `who`를 찾아 `curl -X DELETE "https://rc.trovanc.com/board?key=<STATS_KEY>&who=<who>"`를 실행한다. 내려간 참가자는 같은 브라우저로 그 주에 다시 올라오지 못한다.

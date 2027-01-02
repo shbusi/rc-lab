@@ -332,6 +332,25 @@ def crown():
     ball(0.55, 0, 0, 4.6, "A", seg=12)
 for i, (make_, foot) in enumerate([(cone, "D"), (duck, "D"), (burger, "D"), (donut, "D"), (cactus, "D"), (wrench, "D"), (shark, "S"), (rocket, "S"), (robot, "S"), (dino, "S"), (trophy, "A"), (crown, "A")]):
     rod(1.55, 0, 0.42, foot, 24, c=0.1); make_(); done(f"top{i + 1}", upright=True)
+# Three more on a blue foot. No crate holds them: they thank owners whose battery answers were confirmed.
+def battery():
+    rod(1.75, 0.5, 4.6, "#2fa84f", 28, c=0.25); rod(1.8, 1.0, 1.5, "#ffd400", 28); rod(1.8, 4.1, 4.45, "#ffd400", 28); rod(0.8, 4.5, 5.3, "S", 20, c=0.15)
+    for s_ in (-1, 1):
+        ball(0.52, 1.5, s_ * 0.66, 3.3, "#ffffff", 0.7, 1, 1.15, 14); ball(0.25, 1.86, s_ * 0.6, 3.3, "D", 0.6, 1, 1.1, 10)
+        cage([(0, s_ * 1.6, 2.6), (0.5, s_ * 2.5, 3.1), (0.6, s_ * 2.75, 4.3)], 0.2, "D", 1); ball(0.45, 0.6, s_ * 2.8, 4.5, "#ffffff", seg=10)
+    cage([(1.72, -0.55, 2.35), (1.85, -0.2, 2.1), (1.85, 0.2, 2.1), (1.72, 0.55, 2.35)], 0.11, "#ffffff", 1)
+def bulb():
+    rod(0.95, 0.4, 1.9, "S", 24, c=0.15); [ring(0.98, 0.14, z, "S", seg=24) for z in (0.8, 1.2, 1.6)]
+    lathe([(0.001, 1.8), (0.9, 1.8), (1.15, 2.5), (1.9, 3.5), (2.1, 4.4), (1.85, 5.4), (1.1, 6.2), (0.001, 6.45)], "#ffd400", 30)
+    for i in range(7):
+        a = math.radians(-120 + i * 40); q = lambda r: (0, r * math.sin(a), 4.3 + r * math.cos(a)); tube(q(2.55), q(3.3), 0.2, "#ff6a13", 8, 1) if abs(a) < 2 else None
+def owl():
+    B_, L_ = "#7a4a24", "#f0d3a0"; ball(1.9, 0, 0, 2.7, B_, 0.95, 1, 1.15); ball(1.45, 0.65, 0, 2.5, L_, 0.95, 0.85, 1.15); ball(1.65, 0.1, 0, 5.0, B_, 0.95, 1.1, 0.85)
+    for s_ in (-1, 1):
+        ball(0.85, 1.05, s_ * 0.8, 5.15, "#ffffff", 0.6, 1, 1, 16); ball(0.42, 1.52, s_ * 0.75, 5.15, "D", 0.5, 1, 1, 12); ring(0.88, 0.13, 0, "A", turn=Matrix.Translation((1.4, s_ * 0.85, 5.15)) @ Matrix.Rotation(math.pi / 2, "Y"), seg=22)
+        horn(0.5, (0.1, s_ * 1.1, 5.9), (0, s_ * 1.6, 7.1), B_, 8); ball(1.2, -0.1, s_ * 1.75, 2.8, "#5c3417", 0.8, 0.4, 1.25, 12); ball(0.45, 1.1, s_ * 0.7, 0.65, "#ff6a13", 1.3, 1, 0.55, 10)
+    horn(0.36, (1.35, 0, 4.75), (2.15, 0, 4.3), "#ff6a13", 8)
+for i, make_ in enumerate((battery, bulb, owl)): rod(1.55, 0, 0.42, "#0b3bd9", 24, c=0.1); make_(); done(f"top{i + 13}", upright=True)
 # The champion's crown, worn by whoever leads the weekly board. It sits on the roof in place of the topper.
 shell([(2.9, 0), (3.5, 0), (3.6, 0.35), (3.45, 0.6), (3.45, 1.5), (3.6, 1.75), (3.5, 2.1), (2.9, 2.1)], "A", 40); lathe([(0.001, 0.4), (2.9, 0.4), (3.0, 2.2), (2.5, 3.6), (1.4, 4.4), (0.001, 4.6)], "#e0182d", 28)
 for i in range(8):

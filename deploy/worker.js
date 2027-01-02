@@ -33,6 +33,7 @@ export class Tally extends DurableObject {
     if (this.flood(from)) return { error: "slow" };
     const out = await this.records.add(who, truck, pack, fits, Date.now()); await this.wake(); return out;
   }
+  helped(who) { return this.records.helped(who); }
   takeBack(who, truck, pack) { return this.records.drop(who, truck, pack); }
   answers() { return this.records.all(); }
   block(who) { this.records.block(who); }
@@ -58,8 +59,8 @@ const answer = (o, status = 200) => Response.json(o, { status, headers: { "cache
 const isOwner = (env, url) => !!env.STATS_KEY && url.searchParams.get("key") === env.STATS_KEY, HEX = /^[0-9a-f]{32}$/;
 const foreign = (req, url) => req.headers.get("origin") !== url.origin || +(req.headers.get("content-length") || 0) > 600;
 // A visitor's key stays in their browser: only this hash of it is kept.
-async function visitor(req) {
-  const id = req.headers.get("x-player") || "";
+async function visitor(req, name = "x-player") {
+  const id = req.headers.get(name) || "";
   return /^[0-9a-f-]{36}$/.test(id) ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)))].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join("") : null;
 }
 // GET reads the board, POST adds a drive, DELETE takes a player off.
@@ -72,6 +73,9 @@ async function board(req, env, url) {
   if (!who) return answer({ error: "bad" }, 400);
   if (req.method === "DELETE") { await week(env).leave(who); return answer({ left: true }); }
   const b = await req.json().catch(() => null); if (!b || typeof b.build !== "string") return answer({ error: "bad" }, 400);
+  // The toppers for helping owners are checked: the owner's key comes along, is looked up, and is not kept.
+  const t = B.decode(b.build), gift = B.GIFTS.find((g) => g.id === t?.topper);
+  if (gift) { const o = await visitor(req, "x-owner"); if (!o || (await book(env).helped(o)) < gift.need) b.build = B.encode({ ...t, topper: 0 }); }
   const out = await week(env).enter(who, b.build, b.run || [b.got], req.headers.get("cf-connecting-ip") || "");
   return answer(out, out.error ? { name: 422, slow: 429, full: 503 }[out.error] || 400 : 200);
 }
@@ -83,7 +87,7 @@ async function fits(req, env, url) {
   if (!b || typeof b.truck !== "string" || typeof b.pack !== "string") return answer({ error: "bad" }, 400);
   if (req.method === "DELETE") return answer(await book(env).takeBack(who, b.truck, b.pack));
   const out = await book(env).answer(who, b.truck, b.pack, b.fits, req.headers.get("cf-connecting-ip") || "");
-  return answer(out, out.error ? { slow: 429, full: 503, blocked: 403 }[out.error] || 400 : 200);
+  return answer(out, out.error ? { slow: 429, full: 503, blocked: 403, many: 422 }[out.error] || 400 : 200);
 }
 // The daily files: /proofs lists them, /proofs/2027-01-02.txt is one, and .txt.ots is its OpenTimestamps proof.
 async function proofs(env, path) {

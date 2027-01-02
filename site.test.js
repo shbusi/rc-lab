@@ -38,13 +38,13 @@ test("colors readers depend on have enough contrast", () => {
 });
 test("the game's model and part pictures exist, and both places ask for the same model version", () => {
   const glb = (p) => read(p).match(/models\/truck-parts\.glb\?v=\d+/)[0]; assert.equal(glb("build.html"), glb("build-scene.js"));
-  for (const n of ["bolt", "spring", "gear", "crate", "champ", "power0", "power1", ...Array.from({ length: 12 }, (_, i) => `top${i + 1}`), ...["arm", "shock", "motor", "wheel", "body", "bumper"].flatMap((k) => [0, 1, 2, 3].map((g) => k + g))]) assert.ok(fs.existsSync(`${__dirname}/img/parts/${n}.webp`), n);
+  for (const n of ["bolt", "spring", "gear", "crate", "champ", "power0", "power1", ...Array.from({ length: 15 }, (_, i) => `top${i + 1}`), ...["arm", "shock", "motor", "wheel", "body", "bumper"].flatMap((k) => [0, 1, 2, 3].map((g) => k + g))]) assert.ok(fs.existsSync(`${__dirname}/img/parts/${n}.webp`), n);
   for (const n of ["bolt", "spring", "gear", "upgrade", "smash", "heart"]) assert.ok(fs.existsSync(`${__dirname}/sounds/${n}.mp3`), n);
 });
 test("the model file holds every part the game asks for, with its numbers in place", () => {
   const f = fs.readFileSync(`${__dirname}/models/truck-parts.glb`), size = f.readUInt32LE(12), j = JSON.parse(f.subarray(20, 20 + size)), names = j.nodes.map((n) => n.name);
   assert.equal(f.readUInt32LE(8), f.length);
-  for (const n of ["bolt", "spring", "gear", "crate", "champ", "power0", "power1", ...Array.from({ length: 12 }, (_, i) => `top${i + 1}`), ...["arm", "shock", "motor", "wheel", "body", "bumper"].flatMap((k) => [0, 1, 2, 3].map((g) => k + g))]) assert.ok(names.includes(n), n);
+  for (const n of ["bolt", "spring", "gear", "crate", "champ", "power0", "power1", ...Array.from({ length: 15 }, (_, i) => `top${i + 1}`), ...["arm", "shock", "motor", "wheel", "body", "bumper"].flatMap((k) => [0, 1, 2, 3].map((g) => k + g))]) assert.ok(names.includes(n), n);
   for (const v of j.bufferViews) assert.ok(v.byteOffset % 4 === 0 && 28 + size + v.byteOffset + v.byteLength <= f.length);
   for (const m of j.meshes) for (const p of m.primitives) assert.equal("COLOR_0" in p.attributes, /^(arm|shock|motor|wheel|body|bumper)3$/.test(m.name), m.name); // only titanium is colored by heat
 });

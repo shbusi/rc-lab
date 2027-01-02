@@ -49,6 +49,8 @@
   const swerve = (z, vz, want, turn, dt) => { const w = turn / 14, far = (turn * Math.E) / w, gap = Math.max(-far, Math.min(far, z - want)), goal = z - gap, c = (vz + w * gap) * dt, fade = Math.exp(-w * dt); return [goal + (gap + c) * fade, (vz - w * c) * fade]; };
   // Roof toppers. Every drive has one crate, and a crate never holds one you already have. Looks only, like the extras.
   const TOPPERS = ["Traffic cone", "Rubber duck", "Burger", "Donut", "Cactus", "Wrench", "Shark fin", "Rocket", "Robot", "Dinosaur", "Trophy", "Crown"].map((name, i) => ({ id: i + 1, name, rare: i < 6 ? "Common" : i < 10 ? "Rare" : "Legendary" }));
+  // For owners whose battery answers were confirmed (battery-finder.html). `need` is how many, as in batteries.js. No crate holds these.
+  const GIFTS = [["Battery Buddy", 1], ["Bright Idea", 3], ["Wise Owl", 6]].map(([name, need], i) => ({ id: 13 + i, name, need })), hat = (id) => TOPPERS[id - 1] || GIFTS.find((g) => g.id === id);
   const CHANCE = { Common: 6, Rare: 3, Legendary: 1 }, ALL = (1 << TOPPERS.length) - 1, has = (found, id) => !!(found & (1 << (id - 1)));
   const open = (found, luck) => { const left = TOPPERS.filter((t) => !has(found, t.id)); let n = luck * left.reduce((s, t) => s + CHANCE[t.rare], 0); return left.find((t) => (n -= CHANCE[t.rare]) < 0) || left.at(-1) || null; };
   // Rank: a point for every grade, topper and extra, and two for a race with nothing broken. It only ever goes up.
@@ -132,8 +134,8 @@
     const m = /^1_([A-Z0-9-]{0,10})_(\d)_(\d\d)_(\d{1,3})_(\d{1,3}(?:\.\d{1,3}){6})(?:_(\d\d?)_([0-3]{4}(?:[0-3]{2})?)(?:_(\d\d?)_([0-5])(?:_(1))?)?)?$/.exec(String(s));
     if (!m) return null;
     const t = m[5].split(".").map(Number), b = { ...fresh(), name: cleanName(m[1].replace(/-/g, " ")), color: +m[2], pinion: +m[3], mesh: +m[4], turns: Object.fromEntries(TURNS.map((k, i) => [k, t[i]])), on: PARTS.map((p) => p.id), extras: +(m[6] || 0), up: [...(m[7] || "").padEnd(6, "0")].map(Number), topper: +(m[8] || 0), rank: +(m[9] || 0), cell: +(m[10] || 0) };
-    return b.extras < 16 && b.topper <= TOPPERS.length && b.color < COLORS && PINIONS.includes(b.pinion) && b.mesh <= 100 && t.every((v) => v <= 120) ? b : null;
+    return b.extras < 16 && (!b.topper || hat(b.topper)) && b.color < COLORS && PINIONS.includes(b.pinion) && b.mesh <= 100 && t.every((v) => v <= 120) ? b : null;
   }
-  const api = { CELLS, MOST, pace, stretch, total, POINTS, worth, limit, TOPPERS, RANKS, ALL, has, open, points, rank, TRAIL, PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
+  const api = { CELLS, MOST, pace, stretch, total, POINTS, worth, limit, TOPPERS, GIFTS, hat, RANKS, ALL, has, open, points, rank, TRAIL, PARTS, PART, TURNS, WHEELS, PINIONS, COLORS, KINDS, DRIVE, EXTRAS, GRADES, UPS, TRADES, perks, swerve, canMake, pay, course, SNUG, MESH, FEET, fresh, missing, grip, fit, race, ahead, cleanName, encode, decode };
   if (typeof module !== "undefined") module.exports = api; else root.Build = api;
 })(this);

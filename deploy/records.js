@@ -16,8 +16,13 @@ export function makeRecords(sql, R, get = (...a) => fetch(...a)) {
   sql("CREATE TABLE IF NOT EXISTS blocked (who TEXT PRIMARY KEY)");
   const shut = "who NOT IN (SELECT who FROM blocked)";
   const counts = () => { const out = {}; for (const r of sql(`SELECT truck, pack, SUM(fits) AS yes, COUNT(*) AS n FROM fits WHERE ${shut} GROUP BY truck, pack`)) (out[r.truck] ??= {})[r.pack] = [r.yes, r.n - r.yes]; return out; };
-  const mine = (who) => (who ? sql("SELECT truck, pack, fits, at, text, hash FROM fits WHERE who = ? ORDER BY at DESC", who) : []);
-  const view = (who) => ({ counts: counts(), mine: mine(who) });
+  // state: counts (confirmed, and among the first to say so), late (confirmed by enough others before), other (owners say the opposite), waiting
+  const mine = (who) => (who ? sql("SELECT truck, pack, fits, at, text, hash FROM fits WHERE who = ? ORDER BY at DESC", who) : []).map((m) => {
+    const all = sql(`SELECT who, fits FROM fits WHERE truck = ? AND pack = ? AND ${shut} ORDER BY at, rowid`, m.truck, m.pack), yes = all.filter((r) => r.fits).length, end = R.settled(yes, all.length - yes), place = all.filter((r) => r.fits === m.fits).findIndex((r) => r.who === who);
+    return { ...m, state: !end ? "waiting" : (end === "fits") !== !!m.fits ? "other" : place >= 0 && place < R.FIRST ? "counts" : "late" };
+  });
+  const grade = (list) => { const n = list.filter((m) => m.state === "counts").length, i = list.length ? R.HELP.findLastIndex((h) => n >= h.at) : -1; return { n, name: R.HELP[i]?.name || null, next: R.HELP[i + 1] || null }; };
+  const view = (who) => { const list = mine(who); return { counts: counts(), mine: list, help: grade(list) }; };
   const open = (today) => sql("SELECT DISTINCT day FROM prints WHERE day < ? AND day NOT IN (SELECT day FROM days) ORDER BY day", today);
 
   async function close(today) { // turns each finished day into its file
@@ -51,6 +56,7 @@ export function makeRecords(sql, R, get = (...a) => fetch(...a)) {
       if (sql("SELECT who FROM blocked WHERE who = ?", who).length) return { error: "blocked" };
       const same = () => sql("SELECT fits FROM fits WHERE who = ? AND truck = ? AND pack = ?", who, truck, pack)[0]?.fits === +fits;
       if (same()) return view(who);
+      if (sql("SELECT COUNT(*) AS n FROM fits WHERE who = ? AND NOT (truck = ? AND pack = ?)", who, truck, pack)[0].n >= 20) return { error: "many" }; // nobody owns this many, so it is a guess
       if (sql("SELECT COUNT(*) AS n FROM prints WHERE day = ?", day(now))[0].n >= 20000) return { error: "full" };
       const text = `RC Lab record\nTruck: ${t.name}\nPack: ${p.name}, ${p.sku}\nAnswer: ${fits ? "It fit" : "It didn't fit"}\nTime: ${iso(now).slice(0, 19)}Z\nContributor: ${who}\nRandom code: ${hex(crypto.getRandomValues(new Uint8Array(16)))}\n`, hash = hex(await sha256(text));
       if (same()) return view(who); // a second tap can arrive while the fingerprint is worked out
@@ -59,6 +65,7 @@ export function makeRecords(sql, R, get = (...a) => fetch(...a)) {
       return view(who);
     },
     drop(who, truck, pack) { sql("DELETE FROM fits WHERE who = ? AND truck = ? AND pack = ?", who, truck, pack); return view(who); },
+    helped(who) { return grade(mine(who)).n; },
     all() { return sql("SELECT who, truck, pack, fits, at FROM fits ORDER BY at DESC LIMIT 1000"); },
     block(who) { sql("INSERT OR IGNORE INTO blocked VALUES (?)", who); },
     days(now) { return { waiting: sql("SELECT COUNT(*) AS n FROM prints WHERE day NOT IN (SELECT day FROM days)")[0].n, days: sql("SELECT day, n, sha, state, height, time FROM days ORDER BY day DESC LIMIT 400") }; },
